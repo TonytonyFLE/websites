@@ -788,3 +788,31 @@ a.btn { text-decoration: none; }
 .ex-foot { border-top: 1px solid var(--d-gris1); }
 .ex-score { font-weight: 700; font-size: 20px; color: var(--d-rot); }
 .ex-score.is-full { background: var(--d-gruen); color: var(--d-noir); padding: 0 10px; border-radius: 999px; }
+
+/* v1.14 — partage sans serveur */
+body.ro .dock, body.ro .dock-show, body.ro .w-x, body.ro .w-resize, body.ro .w-opt { display: none !important; }
+body.ro { --dock-h: 0px; }
+body.ro .w-head { pointer-events: none; }
+.tx-tools.is-ro { display: none; }
+.sh-pages { display: grid; gap: 4px; max-height: 180px; overflow-y: auto; border: 1px solid var(--d-gris1); border-radius: var(--d-radius-s); padding: 8px; }
+.sh-pages .chk { font-size: 15px; }
+.sh-link { font-size: 12px; word-break: break-all; resize: vertical; }
+.sh-warn { color: var(--d-rot); font-weight: 700; margin: 0; }
+.sh-out { display: grid; gap: 10px; }
+.sh-out:empty { display: none; }
+.crs-tag { align-self: flex-start; font-size: 12px; font-weight: 700; border: 2px solid var(--d-noir); border-radius: 999px; padding: 0 8px; }
+.home-acts { display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* v1.14 — QCM */
+.ex-qcm { display: grid; gap: 14px; }
+.ex-qt { font-weight: 700; display: flex; gap: 8px; align-items: baseline; font-size: .85em; }
+.ex-opts { display: grid; gap: 6px; padding-left: 1.8em; }
+.ex-opt { appearance: none; font: inherit; font-size: .75em; display: flex; align-items: center; gap: 10px; text-align: left; border: 2px solid var(--d-gris2); border-radius: var(--d-radius-s); background: var(--d-blanc); padding: 6px 10px; cursor: pointer; color: var(--d-noir); }
+.ex-opt:hover { border-color: var(--d-noir); }
+.ex-box { width: 1em; height: 1em; border: 2px solid var(--d-noir); border-radius: 50%; flex: none; }
+.ex-box.is-sq { border-radius: 3px; }
+.ex-opt.is-on { border-color: var(--d-rot); }
+.ex-opt.is-on .ex-box { background: var(--d-rot); box-shadow: inset 0 0 0 2px var(--d-blanc); }
+.ex-opt.is-ok { background: var(--d-gruen); border-color: var(--d-noir); }
+.ex-opt.is-ko { background: var(--d-orange); border-color: var(--d-noir); }
+.ex-opt.is-miss { border: 2px dashed var(--d-noir); box-shadow: inset 6px 0 0 var(--d-gruen); }

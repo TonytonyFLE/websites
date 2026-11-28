@@ -717,6 +717,7 @@ const WIDGETS = {
         </div>
         <div class="tx-area" contenteditable="true" spellcheck="true" data-ph="${T('textPh')}"></div>`;
       const area = $('.tx-area', b);
+      if (isRO()) { area.contentEditable = 'false'; $('.tx-tools', b).classList.add('is-ro'); }
       area.innerHTML = st.html; area.style.fontSize = st.size + 'px';
       const store = () => { st.html = area.innerHTML; save(); };
       area.addEventListener('input', store);
@@ -1082,7 +1083,7 @@ const WIDGETS = {
     icon: 'task-list', w: 720, h: 480, init: () => ({ kind: 'gap', text: '', listId: '', view: 'edit', bank: true, play: null }),
     mount(b, wd) {
       const st = wd.state;
-      const KINDS = ['gap', 'match', 'order'];
+      const KINDS = ['gap', 'match', 'order', 'qcm'];
       const PAIR = ['blau', 'gelb', 'gruen', 'orange', 'pink', 'gris1'];
       const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
       const srcText = () => st.kind === 'match' && listById(st.listId) ? listById(st.listId).text : st.text;
@@ -1096,6 +1097,12 @@ const WIDGETS = {
           return { parts, gaps, n: gaps.length };
         }
         if (st.kind === 'match') { const P = listCards(t).filter(c => c.b); return { pairs: P, n: P.length }; }
+        if (st.kind === 'qcm') {
+          const qs = t.replace(/\r/g, '').split(/\n\s*\n/).map(bl => bl.split('\n').map(x => x.trim()).filter(Boolean)).filter(L => L.length >= 3)
+            .map(L => { const opts = L.slice(1).map(x => ({ t: x.replace(/^[*+]\s*/, ''), ok: /^[*+]/.test(x) })); return { q: L[0], opts, multi: opts.filter(o => o.ok).length > 1 }; })
+            .filter(q => q.opts.some(o => o.ok));
+          return { qs, n: qs.length };
+        }
         const L = t.split('\n').map(x => x.trim()).filter(Boolean);
         const items = L.length === 1 ? L[0].split(/\s+/) : L;
         return { items, words: L.length === 1, n: items.length };
@@ -1104,6 +1111,7 @@ const WIDGETS = {
         const M = model();
         if (st.kind === 'gap') st.play = { vals: M.gaps.map(() => ''), bank: shuf(M.gaps.map(g => g[0])), checked: false, sol: false, t0: Date.now() };
         if (st.kind === 'match') st.play = { right: shuf(M.pairs.map((_, i) => i)), links: {}, sel: null, checked: false, t0: Date.now() };
+        if (st.kind === 'qcm') st.play = { qo: M.qs.map(q => shuf(q.opts.map((_, i) => i))), pick: M.qs.map(() => []), checked: false, t0: Date.now() };
         if (st.kind === 'order') { let o = shuf(M.items.map((_, i) => i)); if (M.n > 1) while (o.every((v, i) => v === i)) o = shuf(o); st.play = { ord: o, sel: null, checked: false, t0: Date.now() }; }
       }
       function score() {
@@ -1111,6 +1119,7 @@ const WIDGETS = {
         if (st.kind === 'gap') M.gaps.forEach((g, i) => { if (g.some(x => norm(x) === norm(P.vals[i]))) ok++; });
         if (st.kind === 'match') M.pairs.forEach((_, i) => { if (P.links[i] === i) ok++; });
         if (st.kind === 'order') P.ord.forEach((v, i) => { if (M.items[v] === M.items[i]) ok++; });
+        if (st.kind === 'qcm') M.qs.forEach((q, k) => { const good = q.opts.map((o, i) => o.ok ? i : -1).filter(i => i >= 0); if (good.length === P.pick[k].length && good.every(i => P.pick[k].includes(i))) ok++; });
         return { ok, n: M.n };
       }
       function edit() {
@@ -1122,7 +1131,7 @@ const WIDGETS = {
           <div class="ctl"><span class="lbl-s ex-help">${T('exoHelp_' + st.kind)}</span><span style="flex:1"></span>
             ${st.kind === 'gap' ? `<label class="chk"><input type="checkbox" data-role="bank" ${st.bank ? 'checked' : ''}> ${T('exoBank')}</label>` : ''}
             <button class="btn" data-act="start">${T('exoStart')} (${model().n})</button></div>`;
-        $('[data-act=start]', b).disabled = model().n < (st.kind === 'gap' ? 1 : 2);
+        $('[data-act=start]', b).disabled = model().n < (st.kind === 'gap' || st.kind === 'qcm' ? 1 : 2);
       }
       function play() {
         const M = model(), P = st.play, ck = P.checked, sc = ck ? score() : null;
@@ -1144,20 +1153,26 @@ const WIDGETS = {
             ${M.words ? '' : `<span class="ex-pos">${i + 1}</span>`}<button class="ex-item" data-o="${i}">${esc(M.items[v])}</button>
             ${M.words ? '' : `<span class="ex-mv"><button class="tb" data-up="${i}" ${i ? '' : 'disabled'} aria-label="${T('moveUp')}">↑</button><button class="tb" data-dn="${i}" ${i < P.ord.length - 1 ? '' : 'disabled'} aria-label="${T('moveDown')}">↓</button></span>`}</div>`).join('')}</div>`;
         }
+        if (st.kind === 'qcm') {
+          body = `<div class="ex-qcm">${M.qs.map((q, k) => `<div class="ex-q"><div class="ex-qt"><span class="ex-pos">${k + 1}</span>${esc(q.q)}${q.multi ? ` <span class="lbl-s">(${T('exoMulti')})</span>` : ''}</div>
+            <div class="ex-opts">${(P.qo[k] || []).map(i => { const o = q.opts[i], on = P.pick[k].includes(i);
+              const cl = ck ? (on ? (o.ok ? 'is-ok' : 'is-ko') : (o.ok && !st.locked ? 'is-miss' : '')) : '';
+              return `<button class="ex-opt ${on ? 'is-on' : ''} ${cl}" data-qk="${k}" data-qi="${i}" aria-pressed="${on}"><span class="ex-box ${q.multi ? 'is-sq' : ''}"></span>${esc(o.t)}</button>`; }).join('')}</div></div>`).join('')}</div>`;
+        }
         b.innerHTML = `<div class="ex-play">${body}</div>
           <div class="ctl ex-foot">${sc ? `<span class="ex-score ${sc.ok === sc.n ? 'is-full' : ''}">${sc.ok} / ${sc.n}${sc.ok === sc.n ? ' ★' : ''}</span><span class="lbl-s">${fmtDur(P.dt)}</span>` : `<span class="lbl-s">${T('exoHint_' + st.kind)}</span>`}
             <span style="flex:1"></span>
             <button class="btn" data-act="check">${T('exoCheck')}</button>
-            ${st.kind === 'gap' ? `<button class="btn btn--ghost btn--s" data-act="sol">${P.sol ? T('exoHideSol') : T('exoSol')}</button>` : ''}
+            ${st.kind === 'gap' && !st.locked ? `<button class="btn btn--ghost btn--s" data-act="sol">${P.sol ? T('exoHideSol') : T('exoSol')}</button>` : ''}
             <button class="btn btn--ghost btn--s" data-act="again">${T('restart')}</button>
-            <button class="btn btn--ghost btn--s full-only" data-act="edit">${T('editList')}</button></div>`;
+            ${st.locked ? '' : `<button class="btn btn--ghost btn--s full-only" data-act="edit">${T('editList')}</button>`}</div>`;
       }
       const fmtDur = ms => { const s = Math.round((ms || 0) / 1000); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
-      const render = () => (st.view === 'play' && st.play ? play() : edit());
+      const render = () => { if (st.locked) { if (!st.play) newPlay(); st.view = 'play'; } return st.view === 'play' && st.play ? play() : edit(); };
       let focusGap = 0;
       b.addEventListener('focusin', e => { if (e.target.dataset.gap !== undefined) focusGap = +e.target.dataset.gap; });
       b.addEventListener('input', e => {
-        if (e.target.dataset.role === 'text') { st.text = e.target.value; save(); const s = $('[data-act=start]', b); if (s) { const n = model().n; s.textContent = `${T('exoStart')} (${n})`; s.disabled = n < (st.kind === 'gap' ? 1 : 2); } }
+        if (e.target.dataset.role === 'text') { st.text = e.target.value; save(); const s = $('[data-act=start]', b); if (s) { const n = model().n; s.textContent = `${T('exoStart')} (${n})`; s.disabled = n < (st.kind === 'gap' || st.kind === 'qcm' ? 1 : 2); } }
         if (e.target.dataset.gap !== undefined) { st.play.vals[+e.target.dataset.gap] = e.target.value; e.target.classList.remove('is-ok', 'is-ko'); save(); }
       });
       b.addEventListener('change', e => {
@@ -1166,6 +1181,7 @@ const WIDGETS = {
         if (r === 'listId') { st.listId = e.target.value; save(); edit(); }
         if (r === 'csv' && e.target.files[0]) readTextFile(e.target.files[0]).then(text => {
           if (st.kind === 'match') st.text = flashFromCSV(text).join('\n');
+          else if (st.kind === 'qcm') { const R = csvRows(text); if (R.length && /^(question|frage|domanda)$/i.test((R[0][0] || '').trim())) R.shift(); st.text = R.filter(r2 => r2[0] && r2[1]).map(r2 => [r2[0], '*' + r2[1], ...r2.slice(2).filter(Boolean)].join('\n')).join('\n\n'); }
           else st.text = csvRows(text).map(r2 => r2.filter(Boolean).join(' ')).join('\n');
           st.listId = ''; save(); edit();
         });
@@ -1180,12 +1196,15 @@ const WIDGETS = {
         if (r && P && P.sel !== null && st.kind === 'match') { const j = +r.dataset.r; Object.keys(P.links).forEach(x => { if (P.links[x] === j) delete P.links[x]; }); delete P.links[P.sel]; P.links[P.sel] = j; P.sel = null; save(); play(); return; }
         const o = e.target.closest('[data-o]');
         if (o && P) { const i = +o.dataset.o; if (P.sel === null || P.sel === i) P.sel = P.sel === i ? null : i; else { [P.ord[P.sel], P.ord[i]] = [P.ord[i], P.ord[P.sel]]; P.sel = null; save(); } P.checked = false; play(); return; }
+        const qo = e.target.closest('[data-qk]');
+        if (qo && P) { const k = +qo.dataset.qk, i = +qo.dataset.qi, q = model().qs[k], cur = P.pick[k];
+          P.pick[k] = q.multi ? (cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i]) : (cur.includes(i) ? [] : [i]); P.checked = false; save(); play(); return; }
         const up = e.target.closest('[data-up]'), dn = e.target.closest('[data-dn]');
         if ((up || dn) && P) { const i = +(up || dn).dataset[up ? 'up' : 'dn'], j = up ? i - 1 : i + 1; [P.ord[i], P.ord[j]] = [P.ord[j], P.ord[i]]; P.sel = null; P.checked = false; save(); play(); return; }
         const a = e.target.closest('[data-act]'); if (!a) return;
         const act = a.dataset.act;
         if (act === 'start' || act === 'again') { newPlay(); st.view = 'play'; }
-        if (act === 'edit') st.view = 'edit';
+        if (act === 'edit' && !st.locked) st.view = 'edit';
         if (act === 'check' && P) { P.checked = true; P.sol = false; P.dt = Date.now() - P.t0; }
         if (act === 'sol' && P) { P.sol = !P.sol; P.checked = false; }
         save(); render();
@@ -1659,6 +1678,8 @@ function renderTabs() {
     + (elsewhere.length ? `<h3 class="side-h">${T('otherCourses')}</h3>${elsewhere.map(row).join('')}` : '')
     + (all.length || elsewhere.length ? '' : `<p class="lbl-s side-none">${T('noPageFound')}</p>`);
   $('#sideTitle').textContent = `${T('pagesTitle')} (${mine.length})`;
+  const ccObj = courseById(cc), stu = ccObj && ccObj.shared && ccObj.shared.from === 'prof';
+  $('#sideShare').innerHTML = stu ? `${T('sendBack')} ↩` : `${T('share')} ↗`; $('#sideShare').classList.toggle('btn--ghost', !stu);
   const sc = $('#sideCourse'); sc.setAttribute('aria-label', T('course'));
   sc.innerHTML = S.courses.map(c => `<option value="${c.id}" ${c.id === cc ? 'selected' : ''}>${esc(courseName(c))}</option>`).join('') + `<option value="__new">+ ${T('newCourse')}</option>`;
   const cur = tabs.querySelector('[aria-current=page]'); if (cur) cur.scrollIntoView({ block: 'nearest' });
@@ -1695,13 +1716,14 @@ function applyHome() {
   $('#home').hidden = !HOME;
   const b = $('#btnHome'); b.innerHTML = `${HOME_SVG}<span class="lbl">${T('home')}</span>`; b.title = T('home'); b.setAttribute('aria-pressed', String(HOME));
   if (HOME) renderHome();
+  applyRO();
 }
 function renderHome() {
   const now = new Date(), fmtD = ts => ts ? new Date(ts).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) : '';
   const cards = S.courses.map(c => {
     const P = S.pages.filter(p => p.course === c.id), last = Math.max(0, ...P.map(p => p.opened || 0)), cls = classById(c.classId);
     return `<div class="crs" style="--c:var(--d-${COURSE_COLORS.includes(c.color) ? c.color : 'rot'})"><button class="crs-open" data-open="${c.id}"><span class="crs-band"></span>
-      <b class="crs-n">${esc(courseName(c))}</b><span class="lbl-s">${cls ? esc(cls.name) + ' · ' : ''}${T('nPages').replace('{n}', P.length)}</span>
+      <b class="crs-n">${esc(courseName(c))}</b>${c.shared ? `<span class="crs-tag">${c.shared.from === 'eleve' ? T('tagReturn') : c.shared.ro ? T('tagSharedRO') : T('tagShared')}</span>` : ''}<span class="lbl-s">${cls ? esc(cls.name) + ' · ' : ''}${T('nPages').replace('{n}', P.length)}</span>
       <span class="lbl-s">${last ? T('lastUsed') + ' ' + fmtD(last) : '&nbsp;'}</span></button>
       <button class="crs-edit" data-edit="${c.id}" title="${T('editCourse')}" aria-label="${T('editCourse')} : ${esc(courseName(c))}">✎</button></div>`;
   }).join('');
@@ -1712,11 +1734,12 @@ function renderHome() {
         <button class="home-q" data-h="prof"><span class="home-ic">${ICON('graduation-cap')}</span><span><b>${T('profSpace')}</b><span class="lbl-s">${T('homeProfD')}</span></span></button>
         <button class="home-q" data-h="classes"><span class="home-ic">${ICON('class-lesson')}</span><span><b>${T('classes')}</b><span class="lbl-s">${T('homeClassesD')}</span></span></button>
       </div></div>
-    <div class="home-h"><h2>${T('myCourses')}</h2><button class="btn" data-h="newCourse">+ ${T('newCourse')}</button></div>
+    <div class="home-h"><h2>${T('myCourses')}</h2><span class="home-acts"><label class="btn btn--ghost" title="${T('openSharedHint')}">${T('openShared')}<input type="file" accept=".didac,.json,application/json" hidden data-h-file="1"></label><button class="btn" data-h="newCourse">+ ${T('newCourse')}</button></span></div>
     <div class="home-grid">${cards}</div>
     <p class="lbl-s home-hint">${T('homeHint')}</p>
     <div class="home-foot"><div class="seg-top seg-side" role="group" aria-label="Langue / Sprache / Language / Lingua">${['fr', 'de', 'en', 'it'].map(l => `<button type="button" data-hlang="${l}" aria-pressed="${l === S.lang}">${l.toUpperCase()}</button>`).join('')}</div></div></div>`;
 }
+$('#home').addEventListener('change', e => { if (e.target.dataset.hFile && e.target.files[0]) { openShareFile(e.target.files[0]); e.target.value = ''; } });
 $('#home').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o) { openCourse(o.dataset.open); return; }
   const ed = e.target.closest('[data-edit]'); if (ed) { editCourse(ed.dataset.edit); return; }
@@ -1761,6 +1784,7 @@ $('#side').addEventListener('click', e => {
   if (t) { const i = +t.dataset.i; if (i === S.current) pageMenu(i); else { S.current = i; save(); renderBoard(); renderTabs(); setSide(true); } return; }
   const pn = e.target.closest('[data-pin]'); if (pn) { const p = S.pages[+pn.dataset.pin]; p.pinned = !isPinned(p); save(); renderTabs(); return; }
   if (e.target.closest('[data-act=catalog]')) { openCatalog(); return; }
+  if (e.target.closest('[data-act=share]')) { setSide(true); shareDlg(); return; }
   if (e.target.closest('[data-act=addPage]')) { newPage(); S.current = S.pages.length - 1; $('#sideQ').value = ''; save(); renderBoard(); renderTabs(); }
 });
 const fold = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -1824,7 +1848,7 @@ function renderBoard() {
   board.style.backgroundImage = p.bg === 'image' && p.bgImg ? `url("${p.bgImg}")` : '';
   p.widgets.forEach(wd => mountWidget(wd));
   $('#empty').hidden = p.widgets.length > 0;
-  renderDock();
+  renderDock(); applyRO();
 }
 function clampBox(wd) {
   const r = board.getBoundingClientRect();
@@ -1961,6 +1985,7 @@ function pageMenu(i) {
       <button class="btn btn--ghost btn--s" data-m="pin">${isPinned(p) ? '★ ' + T('unpinTab') : '☆ ' + T('pinTab')}</button>
       <button class="btn btn--ghost btn--s" data-m="dup">${T('duplicate')}</button>
       <button class="btn btn--ghost btn--s" data-m="tpl" ${p.widgets.length ? '' : 'disabled'}>${T('saveTpl')}</button>
+      <button class="btn btn--ghost btn--s" data-m="share">${T('share')} ↗</button>
       <button class="btn btn--ghost btn--s" data-m="tidy" ${p.widgets.length ? '' : 'disabled'}>${T('tidyPage')}</button>
       <button class="btn btn--ghost btn--s" data-m="clear">${T('clearPage')}</button>
       <button class="btn btn--black btn--s" data-m="del" ${S.pages.length < 2 ? 'disabled' : ''}>${T('deletePage')}</button>
@@ -1976,6 +2001,7 @@ function pageMenu(i) {
       if (m === 'tpl') { save(); renderTabs(); saveAsTemplate(i); return; }
       if (m === 'pin') p.pinned = !isPinned(p);
       if (m === 'tidy') tidyPage(p);
+      if (m === 'share') { closeDlg(); save(); renderTabs(); shareDlg(p.course); return; }
       if (m === 'dup') { const c = JSON.parse(JSON.stringify(p)); c.id = uid(); c.name = (p.name || pageName(p, i)) + ' (2)'; c.widgets.forEach(w => w.id = uid()); S.pages.splice(i + 1, 0, c); S.current = i + 1; }
       if (m === 'clear') { closeDlg(); if (await confirmBox(T('clearPageQ'))) { p.widgets = []; } }
       if (m === 'del') { closeDlg(); if (await confirmBox(T('deletePageQ').replace('{p}', esc(pageName(p, i))), T('deletePage'))) { S.pages.splice(i, 1); S.current = Math.max(0, Math.min(S.current, S.pages.length - 1)); } }
@@ -2174,6 +2200,170 @@ $('#btnFull').onclick = () => { if (document.fullscreenElement) document.exitFul
 document.addEventListener('fullscreenchange', applyStatic);
 let rzT; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { page().widgets.forEach(wd => { const m = mounted.get(wd.id); if (m) placeEl(m.el, fit(wd)); }); }, 150); });
 
+
+/* =====================================================================
+   PARTAGE SANS SERVEUR
+   Le prof choisit des pages → lien (#share=… compressé, jamais envoyé à un serveur : le # reste dans le navigateur)
+   ou fichier .didac. L'élève obtient sa propre copie (cours « partagé »), modifiable ou en lecture seule,
+   puis « Renvoie au prof » sa version complétée de la même façon.
+   ===================================================================== */
+const b64u = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = str => { const s = atob(str.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+async function packShare(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  if (window.CompressionStream) { const z = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); return 'z' + b64u(z); }
+  return 'j' + b64u(bytes);
+}
+async function unpackShare(code) {
+  const kind = code[0], bytes = unb64u(code.slice(1));
+  const raw = kind === 'z' ? new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : bytes;
+  return JSON.parse(new TextDecoder().decode(raw));
+}
+const SHARE_LINK_MAX = 8000; // au-delà, Teams / e-mail coupent souvent les liens → fichier conseillé
+const DATA_IMG = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/;
+const SHARE_BGS = ['blanc', 'gris1', 'rot', 'gelb', 'orange', 'blau', 'gruen', 'pink', 'image'];
+const FREE_KEYS = new Set(['text', 'title', 'label', 'q', 'list', 'name', 'n', 'url', 't', 'f', 'b', 'msg', 'labels', 'names', 'items', 'cls', 'topic']);
+// nettoie l'état d'un outil reçu par lien : nombres → nombres, textes libres gardés (toujours affichés échappés), le reste limité à des mots simples
+function cleanState(type, st) {
+  const base = WIDGETS[type].init();
+  if (type === 'seats' || type === 'rec') return base;
+  const walk = (v, key, d) => {
+    if (d > 5) return undefined;
+    if (v === null || typeof v === 'boolean') return v;
+    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+    if (typeof v === 'string') return /^[\w.:-]{0,64}$/.test(v) || FREE_KEYS.has(key) ? v.slice(0, 20000) : undefined;
+    if (Array.isArray(v)) return v.slice(0, 500).map(x => walk(x, key, d + 1)).filter(x => x !== undefined);
+    if (typeof v === 'object') { const o = {}; for (const k of Object.keys(v).slice(0, 80)) { if (!/^[\w-]{1,40}$/.test(k)) continue; const w = walk(v[k], k, d + 1); if (w !== undefined) o[k] = w; } return o; }
+    return undefined;
+  };
+  const out = Object.assign(base, walk(st || {}, '', 0) || {});
+  if (type === 'text') out.html = cleanRich(st && st.html);
+  if (type === 'image') out.src = st && DATA_IMG.test(st.src || '') ? st.src : '';
+  if (type === 'draw') out.img = st && DATA_IMG.test(st.img || '') ? st.img : '';
+  if (type === 'embed') { out.url = embedUrlOf(st && st.url); out.src = embedSrc(out.url); }
+  if (type === 'random' && out.classId !== '__list') { out.classId = '__list'; out.drawn = []; }
+  if (type === 'groups') { out.groups = []; }
+  return out;
+}
+// texte riche reçu : balises de mise en forme et tableaux seulement, aucun attribut sauf hl / colspan / rowspan
+function cleanRich(html) {
+  const doc = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html'), root = doc.body.firstChild;
+  const KEEP = new Set(['b', 'strong', 'i', 'em', 'u', 'br', 'div', 'p', 'span', 'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td']);
+  (function w(n) {
+    for (const c of [...n.childNodes]) {
+      if (c.nodeType === 3) continue;
+      if (c.nodeType !== 1) { c.remove(); continue; }
+      const tag = c.tagName.toLowerCase();
+      if (['script', 'style', 'iframe', 'object', 'embed', 'img', 'svg', 'math', 'link', 'meta', 'form', 'input', 'button', 'textarea', 'select'].includes(tag)) { c.remove(); continue; }
+      w(c);
+      if (!KEEP.has(tag)) { c.replaceWith(...c.childNodes); continue; }
+      for (const a of [...c.attributes]) {
+        const ok = (a.name === 'class' && /^(hl|tx-tbl)$/.test(a.value)) || ((a.name === 'colspan' || a.name === 'rowspan') && /^\d{1,2}$/.test(a.value));
+        if (!ok) c.removeAttribute(a.name);
+      }
+    }
+  })(root);
+  return root.innerHTML;
+}
+// paquet : pages + listes utilisées ; côté prof on remet à zéro les résultats du moment
+function buildShare(pageIdx, meta) {
+  const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [], running: false }, flash: { pos: 0, known: [], flipped: false, order: [] }, exo: { play: null, view: 'play' }, goose: { teams: [], view: 'setup', winner: null, card: null } };
+  const listIds = new Set(), pages = pageIdx.map(i => S.pages[i]).map(p => ({
+    name: p.name || pageName(p, S.pages.indexOf(p)), bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined,
+    widgets: p.widgets.filter(w => WIDGETS[w.type] && w.type !== 'rec').map(w => {
+      const st = JSON.parse(JSON.stringify(w.state || {}));
+      if (st.listId) listIds.add(st.listId);
+      if (meta.from === 'prof') { Object.assign(st, reset[w.type] || {}); if (w.type === 'exo') st.locked = true; if (w.type === 'seats') return null; }
+      return { type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, z: w.z, state: st };
+    }).filter(Boolean)
+  }));
+  const lists = [...listIds].map(listById).filter(Boolean).map(l => ({ id: l.id, name: l.name, text: l.text }));
+  return Object.assign({ app: 'didac-share', v: 1, at: Date.now(), pages, lists }, meta);
+}
+// réception : crée un cours avec sa propre copie des pages
+function acceptShare(pkg, group) {
+  if (!pkg || pkg.app !== 'didac-share' || !Array.isArray(pkg.pages) || !pkg.pages.length) throw new Error('format');
+  const fromStudent = pkg.from === 'eleve', title = String(pkg.title || T('sharedActivity')).slice(0, 120);
+  const listMap = {};
+  (pkg.lists || []).slice(0, 50).forEach(l => { if (!l || typeof l.text !== 'string') return; const nl = { id: uid(), name: String(l.name || '').slice(0, 120) || T('flashCards'), text: l.text.slice(0, 50000), created: Date.now() }; S.lists.push(nl); listMap[l.id] = nl.id; });
+  const c = { id: uid(), name: fromStudent ? `${title} · ${String(pkg.group || '?').slice(0, 60)}` : group ? `${title} · ${group}` : title, color: fromStudent ? 'orange' : 'blau', created: Date.now(),
+    shared: { title, group: fromStudent ? String(pkg.group || '').slice(0, 60) : group, ro: !fromStudent && !!pkg.ro, from: fromStudent ? 'eleve' : 'prof', at: Date.now() } };
+  S.courses.push(c);
+  let first = -1;
+  pkg.pages.slice(0, 40).forEach(pg => {
+    const p = newPage(String(pg.name || '').slice(0, 120), c.id); p.pinned = true;
+    p.bg = SHARE_BGS.includes(pg.bg) ? pg.bg : 'blanc'; if (p.bg === 'image') { if (DATA_IMG.test(pg.bgImg || '')) p.bgImg = pg.bgImg; else p.bg = 'blanc'; }
+    p.widgets = (Array.isArray(pg.widgets) ? pg.widgets : []).slice(0, 60).filter(w => w && WIDGETS[w.type]).map(w => {
+      const st = cleanState(w.type, w.state); if (st.listId) st.listId = listMap[st.listId] || '';
+      if (fromStudent && w.type === 'exo') st.locked = false;
+      const n = v => Number.isFinite(+v) ? Math.round(+v) : 0;
+      return { id: uid(), type: w.type, x: n(w.x), y: n(w.y), w: Math.max(180, n(w.w)), h: Math.max(120, n(w.h)), z: ++S.z, state: st };
+    });
+    if (first < 0) first = S.pages.length - 1;
+  });
+  save(true);
+  return c.id;
+}
+function shareDlg(courseId) {
+  const cid = courseId || curCourse(), c = courseById(cid), mineIdx = S.pages.map((p, i) => i).filter(i => S.pages[i].course === cid);
+  const isStudent = c && c.shared && c.shared.from === 'prof';
+  let ro = false;
+  openDlg(`<h2>${isStudent ? T('sendBack') : T('share')}</h2>
+    <p class="lbl-s" style="margin:0">${isStudent ? T('sendBackHint') : T('shareHint')}</p>
+    ${isStudent ? `<label class="field"><span>${T('shareGroup')}</span><input class="inp" id="shGroup" value="${esc(c.shared.group || '')}" placeholder="${T('shareGroupPh')}"></label>`
+      : `<label class="field"><span>${T('shareTitle')}</span><input class="inp" id="shTitle" value="${esc(c ? courseName(c) : '')}"></label>
+      <div class="field"><span>${T('sharePages')}</span><div class="sh-pages">${mineIdx.map(i => `<label class="chk"><input type="checkbox" data-pg="${i}" ${i === S.current || mineIdx.length <= 6 ? 'checked' : ''}> ${esc(pageName(S.pages[i], i))}</label>`).join('')}</div></div>
+      <div class="field"><span>${T('shareMode')}</span><div class="seg-s" role="group"><button data-ro="0" aria-pressed="true">${T('shareEdit')}</button><button data-ro="1" aria-pressed="false">${T('shareRO')}</button></div></div>`}
+    <div class="sh-out" id="shOut"></div>
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('close')}</button><button class="btn" id="shGo">${T('shareCreate')}</button></div>`, body => {
+    body.querySelectorAll('[data-ro]').forEach(bt => bt.onclick = () => { ro = bt.dataset.ro === '1'; body.querySelectorAll('[data-ro]').forEach(x => x.setAttribute('aria-pressed', x === bt)); });
+    $('#shGo', body).onclick = async () => {
+      let pkg, fname;
+      if (isStudent) {
+        const g = $('#shGroup', body).value.trim(); if (!g) { $('#shGroup', body).focus(); return; }
+        c.shared.group = g; save();
+        pkg = buildShare(mineIdx, { from: 'eleve', title: c.shared.title, group: g, ro: false }); fname = `${c.shared.title} - ${g}`;
+      } else {
+        const idx = [...body.querySelectorAll('[data-pg]:checked')].map(x => +x.dataset.pg); if (!idx.length) return;
+        const title = $('#shTitle', body).value.trim() || courseName(c);
+        pkg = buildShare(idx, { from: 'prof', title, ro }); fname = title;
+      }
+      const code = await packShare(pkg), link = location.href.replace(/#.*$/, '') + '#share=' + code, long = link.length > SHARE_LINK_MAX;
+      const safe = fname.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'activite';
+      $('#shOut', body).innerHTML = `<label class="field"><span>${T('shareLink')} (${Math.ceil(link.length / 1000)} k)</span><textarea class="inp sh-link" readonly rows="3">${esc(link)}</textarea></label>
+        ${long ? `<p class="lbl-s sh-warn">${T('shareTooLong')}</p>` : ''}
+        <div class="row"><button class="btn ${long ? 'btn--ghost' : ''}" data-sh="copy">${T('shareCopy')}</button><button class="btn ${long ? '' : 'btn--ghost'}" data-sh="file">${T('shareFile')}</button></div>
+        <p class="lbl-s" style="margin:0">${isStudent ? T('sendBackHow') : T('shareHow')}</p>`;
+      $('[data-sh=copy]', body).onclick = async e => { try { await navigator.clipboard.writeText(link); e.target.textContent = '✓ ' + T('shareCopied'); } catch (err) { const ta = $('.sh-link', body); ta.focus(); ta.select(); } };
+      $('[data-sh=file]', body).onclick = () => download(`${safe}.didac`, JSON.stringify(pkg), 'application/json');
+    };
+  }, true);
+}
+function receiveDlg(pkg) {
+  const fromStudent = pkg.from === 'eleve';
+  openDlg(`<h2>${fromStudent ? T('recvBackTitle') : T('recvTitle')}</h2>
+    <p><b>${esc(String(pkg.title || ''))}</b>${fromStudent && pkg.group ? ` · ${esc(String(pkg.group))}` : ''} · ${T('nPages').replace('{n}', (pkg.pages || []).length)}${pkg.ro && !fromStudent ? ` · ${T('shareRO')}` : ''}</p>
+    ${fromStudent ? '' : `<label class="field"><span>${T('shareGroup')}</span><input class="inp" id="rvGroup" placeholder="${T('shareGroupPh')}"></label>`}
+    <p class="lbl-s" style="margin:0">${fromStudent ? T('recvBackHint') : T('recvHint')}</p>
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn" id="rvOk">${T('recvOpen')}</button></div>`, body => {
+    const g = $('#rvGroup', body); if (g) g.focus();
+    $('#rvOk', body).onclick = () => {
+      try { const id = acceptShare(pkg, g ? g.value.trim() : ''); closeDlg(); openCourse(id); toast(T('recvDone')); }
+      catch (e) { closeDlg(); alertBox(T('importErr')); }
+    };
+  });
+}
+async function checkShareHash() {
+  const m = location.hash.match(/^#share=([zj][A-Za-z0-9_-]+)$/); if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  try { receiveDlg(await unpackShare(m[1])); } catch (e) { alertBox(T('shareBroken')); }
+}
+function openShareFile(file) {
+  readTextFile(file).then(t => { try { const pkg = JSON.parse(t); if (pkg.app !== 'didac-share') throw 0; receiveDlg(pkg); } catch (e) { alertBox(T('importErr')); } });
+}
+const isRO = () => { const c = courseById((S.pages[S.current] || {}).course); return !!(c && c.shared && c.shared.ro); };
+function applyRO() { document.body.classList.toggle('ro', !HOME && isRO()); }
+
 /* ---------- API partagée avec prof.js ---------- */
 window.DidacApp = {
   T, esc, cleanHTML, uid, h, $, LS, ICON, pad, todayISO, locale, download, exportPDF, openDlg, closeDlg, confirmBox, openClasses,
@@ -2185,6 +2375,7 @@ window.DidacApp = {
 
 S.sideHidden = true; // volet fermé à l'ouverture
 applyStatic(); renderTabs(); renderBoard(); applyDock();
+checkShareHash(); window.addEventListener('hashchange', checkShareHash);
 setTimeout(checkBackup, 4000);
 $('#emptyTpl').addEventListener('click', openTemplates);
 })();

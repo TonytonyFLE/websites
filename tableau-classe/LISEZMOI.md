@@ -145,3 +145,13 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
   LearningApps ; iframe sandbox ; « Ouvrir dans un onglet » si le site refuse l'intégration.
 - Exercice (exo) : texte lacunaire (*mot*, *a/b* alternatives, banque de mots), associations (paires « a ; b » ou Mes listes),
   remettre dans l'ordre (lignes, ou mots d'une phrase) ; Vérifier (vert/orange), score + temps, solution, import CSV.
+
+## v1.14.0 (28.11.2026) : partage sans serveur + QCM
+- Partager (volet des pages / réglages de page) : pages choisies → paquet JSON {app:'didac-share', from:'prof'|'eleve', title, ro, pages, lists}
+  compressé (deflate-raw, base64url) dans #share=… (le # n'est jamais envoyé au serveur) ou fichier .didac. Lien > 8000 car. → fichier conseillé.
+- Réception : dialogue (nom du groupe) → nouveau cours (bleu, course.shared). Lecture seule = body.ro (pas de barre d'outils, outils fixes, texte non éditable).
+  Exercices partagés par le prof verrouillés (st.locked : pas d'édition ni de solution).
+- Élève : « Renvoyer au prof » → même mécanisme (from:'eleve') → chez le prof, cours orange « Rendu ». Accueil : « Ouvrir un fichier reçu ».
+- Sécurité : tout contenu reçu est nettoyé (cleanState : nombres forcés, chaînes libres seulement pour les champs affichés échappés ;
+  cleanRich pour le texte ; images data:image seulement ; embed recalculé ; plan de classe et dictaphone jamais partagés).
+- Exercice : type QCM (blocs séparés par une ligne vide, *bonne réponse, plusieurs * = plusieurs réponses ; CSV question;juste;fausses…).
