@@ -73,6 +73,23 @@ function flashFromCSV(text) {
   if (rows.length > 1 && FLASH_HEAD.test(norm(rows[0][0] || ''))) rows.shift();
   return rows.filter(r => r[0]).map(r => { const f = r[0].replace(/;/g, ','), rest = r.slice(1).filter(Boolean); return rest.length ? `${f} ; ${rest.join(' ; ')}` : f; });
 }
+/* Intégrer : lien ou code <iframe> → adresse affichable dans un cadre (https seulement) */
+function embedUrlOf(raw) { raw = String(raw || '').trim(); const m = raw.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i); return m ? m[1].replace(/&amp;/g, '&') : raw; }
+function embedSrc(raw) {
+  let u; try { u = new URL(embedUrlOf(raw)); } catch (e) { return ''; }
+  if (u.protocol !== 'https:') return '';
+  const h = u.hostname.replace(/^www\.|^m\./, '');
+  let id;
+  if ((h === 'youtube.com' || h === 'youtube-nocookie.com') && (id = u.searchParams.get('v'))) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}${u.searchParams.get('t') ? '?start=' + parseInt(u.searchParams.get('t')) : ''}`;
+  if (h === 'youtube.com' && (id = u.pathname.match(/^\/(?:shorts|live)\/([\w-]+)/))) return `https://www.youtube-nocookie.com/embed/${id[1]}`;
+  if (h === 'youtu.be') return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(u.pathname.slice(1))}${u.searchParams.get('t') ? '?start=' + parseInt(u.searchParams.get('t')) : ''}`;
+  if (h === 'vimeo.com' && (id = u.pathname.match(/^\/(\d+)/))) return `https://player.vimeo.com/video/${id[1]}`;
+  if (h === 'docs.google.com') return u.href.replace(/\/(edit|view)(\?.*|#.*)?$/, /\/presentation\//.test(u.pathname) ? '/embed' : '/preview');
+  if (h === 'drive.google.com' && (id = u.pathname.match(/\/file\/d\/([\w-]+)/))) return `https://drive.google.com/file/d/${id[1]}/preview`;
+  if (h === 'learningapps.org' && (id = u.searchParams.get('v'))) return `https://learningapps.org/watch?v=${encodeURIComponent(id)}`;
+  if (h === 'learningapps.org' && (id = u.pathname.match(/^\/(\d+)/))) return `https://learningapps.org/watch?app=${id[1]}`;
+  return u.href;
+}
 /* Dictaphone : petite base IndexedDB locale */
 const AudioDB = (() => {
   const db = () => new Promise((res, rej) => { const r = indexedDB.open('didac-audio', 1); r.onupgradeneeded = () => r.result.createObjectStore('clips', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -1032,6 +1049,151 @@ const WIDGETS = {
     }
   },
 
+  /* ----- Intégrer : page externe dans un cadre (YouTube, LearningApps, Wordwall, Google Slides…) ----- */
+  embed: {
+    icon: 'computer-pc-desktop', w: 720, h: 460, compact: true, init: () => ({ url: '', src: '', compact: false }),
+    mount(b, wd) {
+      const st = wd.state;
+      function render() {
+        if (!st.src) {
+          b.innerHTML = `<div class="em-set"><label class="field"><span>${esc(T('embedUrl'))}</span><input class="inp" data-role="url" value="${esc(st.url)}" placeholder="https://…"></label>
+            <div class="ctl" style="padding:0;justify-content:flex-start"><button class="btn" data-act="show">${T('embedShow')}</button></div>
+            <p class="lbl-s" style="margin:0">${T('embedHint')}</p>${st.err ? `<p class="lbl-s rc-err" style="margin:0">${T('embedBad')}</p>` : ''}</div>`;
+          const i = $('[data-role=url]', b); i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-act=show]', b).click(); } };
+          return;
+        }
+        b.innerHTML = `<div class="em-box"><iframe src="${esc(st.src)}" title="${T('w_embed')}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation allow-popups-to-escape-sandbox" allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+          <div class="ctl full-only"><span class="lbl-s em-u">${esc(st.url)}</span><span style="flex:1"></span>
+            <a class="btn btn--ghost btn--s" href="${esc(st.url)}" target="_blank" rel="noopener">${T('embedOpen')} ↗</a>
+            <button class="btn btn--ghost btn--s" data-act="change">${T('embedChange')}</button></div>`;
+      }
+      b.addEventListener('click', e => {
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'show') { const raw = $('[data-role=url]', b).value; const src = embedSrc(raw); st.err = !src; if (src) { st.src = src; st.url = embedUrlOf(raw); } save(); render(); }
+        if (a.dataset.act === 'change') { st.src = ''; save(); render(); }
+      });
+      render();
+    }
+  },
+
+  /* ----- Exercices : texte lacunaire, associations, remettre dans l'ordre ----- */
+  exo: {
+    icon: 'task-list', w: 720, h: 480, init: () => ({ kind: 'gap', text: '', listId: '', view: 'edit', bank: true, play: null }),
+    mount(b, wd) {
+      const st = wd.state;
+      const KINDS = ['gap', 'match', 'order'];
+      const PAIR = ['blau', 'gelb', 'gruen', 'orange', 'pink', 'gris1'];
+      const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const srcText = () => st.kind === 'match' && listById(st.listId) ? listById(st.listId).text : st.text;
+      const norm = x => String(x).trim().replace(/\s+/g, ' ').replace(/[’`]/g, "'").toLowerCase();
+      // modèle de l'exercice
+      function model() {
+        const t = srcText();
+        if (st.kind === 'gap') {
+          const parts = t.split(/\*([^*\n]+)\*/); const gaps = [];
+          for (let i = 1; i < parts.length; i += 2) gaps.push(parts[i].split('/').map(x => x.trim()).filter(Boolean));
+          return { parts, gaps, n: gaps.length };
+        }
+        if (st.kind === 'match') { const P = listCards(t).filter(c => c.b); return { pairs: P, n: P.length }; }
+        const L = t.split('\n').map(x => x.trim()).filter(Boolean);
+        const items = L.length === 1 ? L[0].split(/\s+/) : L;
+        return { items, words: L.length === 1, n: items.length };
+      }
+      function newPlay() {
+        const M = model();
+        if (st.kind === 'gap') st.play = { vals: M.gaps.map(() => ''), bank: shuf(M.gaps.map(g => g[0])), checked: false, sol: false, t0: Date.now() };
+        if (st.kind === 'match') st.play = { right: shuf(M.pairs.map((_, i) => i)), links: {}, sel: null, checked: false, t0: Date.now() };
+        if (st.kind === 'order') { let o = shuf(M.items.map((_, i) => i)); if (M.n > 1) while (o.every((v, i) => v === i)) o = shuf(o); st.play = { ord: o, sel: null, checked: false, t0: Date.now() }; }
+      }
+      function score() {
+        const M = model(), P = st.play; let ok = 0;
+        if (st.kind === 'gap') M.gaps.forEach((g, i) => { if (g.some(x => norm(x) === norm(P.vals[i]))) ok++; });
+        if (st.kind === 'match') M.pairs.forEach((_, i) => { if (P.links[i] === i) ok++; });
+        if (st.kind === 'order') P.ord.forEach((v, i) => { if (M.items[v] === M.items[i]) ok++; });
+        return { ok, n: M.n };
+      }
+      function edit() {
+        const lists = S.lists || [];
+        b.innerHTML = `<div class="ctl ex-head"><div class="seg-s" role="group" aria-label="${T('exoKind')}">${KINDS.map(k => `<button data-kind="${k}" aria-pressed="${st.kind === k}">${T('exo_' + k)}</button>`).join('')}</div>
+            ${st.kind === 'match' ? `<select class="inp" data-role="listId" aria-label="${T('myLists')}"><option value="">${T('listHere')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>` : ''}
+            <label class="btn btn--ghost btn--s" title="${T('exoCsvHint')}">${T('flashCsvBtn')}<input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden data-role="csv"></label></div>
+          <textarea class="inp rn-list ex-ta" data-role="text" placeholder="${T('exoPh_' + st.kind)}" aria-label="${T('exo_' + st.kind)}" ${st.kind === 'match' && listById(st.listId) ? 'readonly' : ''}>${esc(srcText())}</textarea>
+          <div class="ctl"><span class="lbl-s ex-help">${T('exoHelp_' + st.kind)}</span><span style="flex:1"></span>
+            ${st.kind === 'gap' ? `<label class="chk"><input type="checkbox" data-role="bank" ${st.bank ? 'checked' : ''}> ${T('exoBank')}</label>` : ''}
+            <button class="btn" data-act="start">${T('exoStart')} (${model().n})</button></div>`;
+        $('[data-act=start]', b).disabled = model().n < (st.kind === 'gap' ? 1 : 2);
+      }
+      function play() {
+        const M = model(), P = st.play, ck = P.checked, sc = ck ? score() : null;
+        let body = '';
+        if (st.kind === 'gap') {
+          let g = 0;
+          body = `<div class="ex-gap">${M.parts.map((p, i) => i % 2 === 0 ? esc(p).replace(/\n/g, '<br>') : (() => { const k = g++, good = M.gaps[k].some(x => norm(x) === norm(P.vals[k]));
+            return P.sol ? `<span class="ex-in is-sol">${esc(M.gaps[k][0])}</span>` : `<input class="ex-in ${ck ? (good ? 'is-ok' : 'is-ko') : ''}" data-gap="${k}" value="${esc(P.vals[k])}" size="${Math.max(4, ...M.gaps[k].map(x => x.length)) + 1}" autocomplete="off" spellcheck="false" aria-label="${T('exoGap')} ${k + 1}">`; })()).join('')}</div>
+            ${st.bank && !P.sol ? `<div class="ex-bank">${P.bank.map((w, i) => `<button class="chip ex-w ${P.vals.some(v => norm(v) === norm(w)) ? 'is-used' : ''}" data-bw="${i}">${esc(w)}</button>`).join('')}</div>` : ''}`;
+        }
+        if (st.kind === 'match') {
+          const col = i => { const k = Object.keys(P.links).indexOf(String(i)); return k < 0 ? '' : `style="background:var(--d-${PAIR[k % PAIR.length]})"`; };
+          const colR = j => { const i = Object.keys(P.links).find(k => P.links[k] === j); return i === undefined ? '' : col(+i); };
+          body = `<div class="ex-match"><div class="ex-col">${M.pairs.map((p, i) => `<button class="ex-card ${P.sel === i ? 'is-sel' : ''} ${ck && P.links[i] !== undefined ? (P.links[i] === i ? 'is-ok' : 'is-ko') : ''}" data-l="${i}" ${col(i)}>${esc(p.f)}</button>`).join('')}</div>
+            <div class="ex-col">${P.right.map(j => `<button class="ex-card" data-r="${j}" ${colR(j)}>${esc(M.pairs[j].b)}</button>`).join('')}</div></div>`;
+        }
+        if (st.kind === 'order') {
+          body = `<div class="ex-order ${M.words ? 'is-words' : ''}">${P.ord.map((v, i) => `<div class="ex-row ${P.sel === i ? 'is-sel' : ''} ${ck ? (M.items[v] === M.items[i] ? 'is-ok' : 'is-ko') : ''}">
+            ${M.words ? '' : `<span class="ex-pos">${i + 1}</span>`}<button class="ex-item" data-o="${i}">${esc(M.items[v])}</button>
+            ${M.words ? '' : `<span class="ex-mv"><button class="tb" data-up="${i}" ${i ? '' : 'disabled'} aria-label="${T('moveUp')}">↑</button><button class="tb" data-dn="${i}" ${i < P.ord.length - 1 ? '' : 'disabled'} aria-label="${T('moveDown')}">↓</button></span>`}</div>`).join('')}</div>`;
+        }
+        b.innerHTML = `<div class="ex-play">${body}</div>
+          <div class="ctl ex-foot">${sc ? `<span class="ex-score ${sc.ok === sc.n ? 'is-full' : ''}">${sc.ok} / ${sc.n}${sc.ok === sc.n ? ' ★' : ''}</span><span class="lbl-s">${fmtDur(P.dt)}</span>` : `<span class="lbl-s">${T('exoHint_' + st.kind)}</span>`}
+            <span style="flex:1"></span>
+            <button class="btn" data-act="check">${T('exoCheck')}</button>
+            ${st.kind === 'gap' ? `<button class="btn btn--ghost btn--s" data-act="sol">${P.sol ? T('exoHideSol') : T('exoSol')}</button>` : ''}
+            <button class="btn btn--ghost btn--s" data-act="again">${T('restart')}</button>
+            <button class="btn btn--ghost btn--s full-only" data-act="edit">${T('editList')}</button></div>`;
+      }
+      const fmtDur = ms => { const s = Math.round((ms || 0) / 1000); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
+      const render = () => (st.view === 'play' && st.play ? play() : edit());
+      let focusGap = 0;
+      b.addEventListener('focusin', e => { if (e.target.dataset.gap !== undefined) focusGap = +e.target.dataset.gap; });
+      b.addEventListener('input', e => {
+        if (e.target.dataset.role === 'text') { st.text = e.target.value; save(); const s = $('[data-act=start]', b); if (s) { const n = model().n; s.textContent = `${T('exoStart')} (${n})`; s.disabled = n < (st.kind === 'gap' ? 1 : 2); } }
+        if (e.target.dataset.gap !== undefined) { st.play.vals[+e.target.dataset.gap] = e.target.value; e.target.classList.remove('is-ok', 'is-ko'); save(); }
+      });
+      b.addEventListener('change', e => {
+        const r = e.target.dataset.role;
+        if (r === 'bank') { st.bank = e.target.checked; save(); }
+        if (r === 'listId') { st.listId = e.target.value; save(); edit(); }
+        if (r === 'csv' && e.target.files[0]) readTextFile(e.target.files[0]).then(text => {
+          if (st.kind === 'match') st.text = flashFromCSV(text).join('\n');
+          else st.text = csvRows(text).map(r2 => r2.filter(Boolean).join(' ')).join('\n');
+          st.listId = ''; save(); edit();
+        });
+      });
+      b.addEventListener('click', e => {
+        const k = e.target.closest('[data-kind]'); if (k) { st.kind = k.dataset.kind; st.play = null; save(); edit(); return; }
+        const P = st.play;
+        const bw = e.target.closest('[data-bw]');
+        if (bw && P) { const w = P.bank[+bw.dataset.bw]; let i = P.vals[focusGap] ? P.vals.findIndex(v => !v) : focusGap; if (i < 0) i = focusGap; P.vals[i] = w; P.checked = false; const nx = P.vals.findIndex(v => !v); focusGap = nx < 0 ? i : nx; save(); play(); const f = b.querySelector(`[data-gap="${focusGap}"]`); if (f) f.focus(); return; }
+        const l = e.target.closest('[data-l]'); if (l && P) { P.sel = +l.dataset.l; P.checked = false; play(); return; }
+        const r = e.target.closest('[data-r]');
+        if (r && P && P.sel !== null && st.kind === 'match') { const j = +r.dataset.r; Object.keys(P.links).forEach(x => { if (P.links[x] === j) delete P.links[x]; }); delete P.links[P.sel]; P.links[P.sel] = j; P.sel = null; save(); play(); return; }
+        const o = e.target.closest('[data-o]');
+        if (o && P) { const i = +o.dataset.o; if (P.sel === null || P.sel === i) P.sel = P.sel === i ? null : i; else { [P.ord[P.sel], P.ord[i]] = [P.ord[i], P.ord[P.sel]]; P.sel = null; save(); } P.checked = false; play(); return; }
+        const up = e.target.closest('[data-up]'), dn = e.target.closest('[data-dn]');
+        if ((up || dn) && P) { const i = +(up || dn).dataset[up ? 'up' : 'dn'], j = up ? i - 1 : i + 1; [P.ord[i], P.ord[j]] = [P.ord[j], P.ord[i]]; P.sel = null; P.checked = false; save(); play(); return; }
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        const act = a.dataset.act;
+        if (act === 'start' || act === 'again') { newPlay(); st.view = 'play'; }
+        if (act === 'edit') st.view = 'edit';
+        if (act === 'check' && P) { P.checked = true; P.sol = false; P.dt = Date.now() - P.t0; }
+        if (act === 'sol' && P) { P.sol = !P.sol; P.checked = false; }
+        save(); render();
+      });
+      render();
+    }
+  },
+
   /* ----- Calculatrice ----- */
   calc: {
     glyph: '+−×÷', w: 340, h: 440, init: () => ({ expr: '', res: '' }),
@@ -1336,7 +1498,7 @@ const WIDGETS = {
     }
   }
 };
-const ORDER = ['clock', 'timer', 'schedule', 'stopwatch', 'random', 'flash', 'groups', 'seats', 'dice', 'goose', 'countdown', 'plan', 'homework', 'work', 'light', 'poll', 'rec', 'text', 'sticker', 'image', 'calc', 'draw'];
+const ORDER = ['clock', 'timer', 'schedule', 'stopwatch', 'random', 'flash', 'exo', 'groups', 'seats', 'dice', 'goose', 'countdown', 'plan', 'homework', 'work', 'light', 'poll', 'rec', 'text', 'sticker', 'image', 'embed', 'calc', 'draw'];
 
 /* ---------- Choix d'une icône Didac (planning, stickers) ---------- */
 function iconPicker(current, onPick) {

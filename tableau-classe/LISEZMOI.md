@@ -139,3 +139,9 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.12.1 (28.11.2026) : import CSV des flashcards
 - Flashcards : « Importer un CSV » (col. 1 recto, col. 2 verso, colonnes suivantes ajoutées au verso ; ; , ou tabulation ;
   UTF-8 ou Windows-1252 ; ligne d'en-tête reconnue et ignorée) → nouvelle liste dans Mes listes (nom = nom du fichier). « Modèle CSV » à télécharger.
+
+## v1.13.0 (28.11.2026) : Intégrer + Exercices
+- Intégrer (embed) : lien ou code <iframe> (https) ; YouTube → youtube-nocookie, Vimeo, Google Slides/Docs/Drive → embed/preview,
+  LearningApps ; iframe sandbox ; « Ouvrir dans un onglet » si le site refuse l'intégration.
+- Exercice (exo) : texte lacunaire (*mot*, *a/b* alternatives, banque de mots), associations (paires « a ; b » ou Mes listes),
+  remettre dans l'ordre (lignes, ou mots d'une phrase) ; Vérifier (vert/orange), score + temps, solution, import CSV.
