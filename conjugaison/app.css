@@ -25,7 +25,9 @@ p { margin: 0 0 .8em; }
 .brand img { height: 38px; display: block; }
 .brand { padding: 6px 4px; }
 .top-title { font-weight: 700; color: var(--rot); font-size: 1.15rem; flex: 1; min-width: 160px; }
-.top-nav { display: flex; gap: 10px; align-items: center; }
+.top-nav { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.home-btn span[aria-hidden] { font-size: 1.25em; line-height: 1; }
+.home-btn[aria-current="page"] { background: var(--rot); color: var(--blanc); }
 .lang { display: inline-flex; border: 2px solid var(--noir); border-radius: 999px; overflow: hidden; }
 .lang button { border: 0; background: var(--blanc); padding: 6px 12px; cursor: pointer; font-weight: 700; }
 .lang button[aria-pressed="true"] { background: var(--noir); color: var(--blanc); }
@@ -157,7 +159,8 @@ table.list th { background: var(--g1); font-weight: 700; }
 
 @media (max-width: 640px) {
   .top-title { order: 3; flex-basis: 100%; }
-  .top-nav { margin-left: auto; }
+  .top-nav { margin-left: auto; gap: 6px; }
+  .top-nav .btn { padding: 8px 12px; }
   .trow { grid-template-columns: 82px 1fr; }
   .pron { font-size: 1rem; }
   .prof-item { grid-template-columns: auto 1fr; }

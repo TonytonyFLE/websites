@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = window.Conj;
-  var VERSION = '1.0';
+  var VERSION = '1.1';
   var KEY = 'didac-conjugaison-v1';
 
   /* ---------- Listes Didac proposées au départ ---------- */
@@ -147,6 +147,7 @@
   });
   function go(v) { view = v; session = v === 'train' ? session : null; rerender(); app.focus({ preventScroll: true }); window.scrollTo(0, 0); }
   function rerender() {
+    var hb = document.querySelector('.home-btn'); if (hb) { if (view === 'home') hb.setAttribute('aria-current', 'page'); else hb.removeAttribute('aria-current'); }
     if (view === 'home') renderHome();
     else if (view === 'prof') renderProf();
     else if (view === 'train') renderTrain();
@@ -630,6 +631,6 @@
   })();
 
   applyLang();
-  renderHome();
+  rerender();
   window.DidacConj = { version: VERSION };
 })();

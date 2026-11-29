@@ -1,4 +1,4 @@
-# Entraîneur de conjugaison Didac – v1.0 (29.11.2026)
+# Entraîneur de conjugaison Didac – v1.1 (29.11.2026) – v1.1 : bouton Accueil dans l’en-tête
 
 Site statique, sans serveur ni source externe : à mettre tel quel dans un dossier (GitHub Pages : websites/conjugaison/).
 
