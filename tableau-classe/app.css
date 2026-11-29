@@ -864,7 +864,7 @@ body.ro .w-head { pointer-events: none; }
 .ve-opt.is-ok { outline-width: 3px; }
 
 /* ---------- v1.17 activités façon LearningApps ---------- */
-.w.is-max { left: 8px !important; top: 8px !important; width: calc(100% - 16px) !important; height: calc(100% - 16px) !important; z-index: 3000 !important; }
+.w.is-max { left: 8px !important; top: 8px !important; right: 8px !important; bottom: 8px !important; width: auto !important; height: auto !important; z-index: 3000 !important; }
 .w.is-max .w-resize { display: none; }
 .ex-type { display: inline-flex; align-items: center; gap: 6px; }
 .ex-gl { font-weight: 700; color: var(--d-rot); letter-spacing: .02em; font-size: 15px; white-space: nowrap; }
@@ -1050,3 +1050,6 @@ body.ro .w-col, body.ro .w-cols { display: none !important; }
 .guide-s > .btn { flex: none; }
 .guide-show { margin: 0; }
 @media (max-width: 700px) { .guide-s { flex-wrap: wrap; } .guide-t { flex: 1 1 calc(100% - 50px); } .guide-s > .btn { margin-left: 44px; } }
+
+/* v1.23 : la page s'adapte à l'écran (télé, projecteur) d'un seul bloc */
+.board > .w { zoom: var(--z, 1); }

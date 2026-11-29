@@ -2582,9 +2582,24 @@ function openCatalog() {
 }
 
 function unmountAll() { mounted.forEach(m => { try { m.cleanup && m.cleanup(); } catch (e) { } m.el.remove(); }); mounted.clear(); }
+/* Mise à l'échelle : chaque page garde la taille d'écran où elle a été mise en page (p.ref).
+   Sur un écran plus grand (télé, projecteur) ou plus petit, toute la page est agrandie ou réduite
+   d'un seul bloc (zoom CSS), sans jamais modifier les positions enregistrées. */
+let ZS = 1;
+function applyScale() {
+  const p = page(), r = board.getBoundingClientRect();
+  if (r.width < 50 || r.height < 50) return ZS; // tableau caché : ne rien changer
+  if (!p.ref || !(p.ref.w > 50) || !(p.ref.h > 50)) { p.ref = { w: Math.round(r.width), h: Math.round(r.height) }; save(); }
+  ZS = p.noScale ? 1 : Math.max(.3, Math.min(4, Math.min(r.width / p.ref.w, r.height / p.ref.h)));
+  board.style.setProperty('--z', ZS);
+  return ZS;
+}
+// zone visible du tableau, en unités de la page (avant zoom)
+function viewBox() { const r = board.getBoundingClientRect(); return { W: r.width / ZS, H: r.height / ZS, ok: r.width >= 50 && r.height >= 50 }; }
 function renderBoard() {
   unmountAll();
   const p = page();
+  applyScale();
   p.opened = Date.now();
   S.recent = [p.id, ...(S.recent || []).filter(id => id !== p.id && S.pages.some(x => x.id === id))].slice(0, 4);
   board.dataset.bg = p.bg || 'blanc';
@@ -2594,9 +2609,9 @@ function renderBoard() {
   renderDock(); applyRO();
 }
 const WCOLS = ['blanc', 'rot', 'gelb', 'orange', 'blau', 'gruen', 'pink'];
-function clampBox(wd) {
-  const r = board.getBoundingClientRect();
-  if (r.width < 50 || r.height < 50) return; // tableau caché (accueil, espace prof) : ne jamais toucher aux positions
+function clampBox(wd, B) {
+  const v = B || viewBox(), r = { width: v.W, height: v.H };
+  if (!B && !v.ok) return; // tableau caché (accueil, espace prof) : ne jamais toucher aux positions
   wd.w = Math.min(Math.max(180, wd.w), Math.max(180, r.width));
   wd.h = Math.min(Math.max(120, wd.h), Math.max(120, r.height));
   wd.x = Math.min(Math.max(0, wd.x), Math.max(0, r.width - wd.w));
@@ -2606,7 +2621,7 @@ function clampBox(wd) {
 function fit(wd) { const c = { x: wd.x, y: wd.y, w: wd.w, h: wd.h, z: wd.z }; clampBox(c); return c; }
 // « Ranger les outils » : grille régulière qui remplit le tableau
 function tidyPage(p) {
-  const r = board.getBoundingClientRect(); if (r.width < 50) return;
+  const v = viewBox(); if (!v.ok) return; const r = { width: v.W, height: v.H };
   const n = p.widgets.length; if (!n) return;
   const cols = Math.ceil(Math.sqrt(n * r.width / r.height / 1.3)), rows = Math.ceil(n / cols), g = 12;
   const cw = (r.width - g * (cols + 1)) / cols, ch = (r.height - g * (rows + 1)) / rows;
@@ -2652,7 +2667,7 @@ function dragify(handle, move, getStart) {
     e.preventDefault();
     const sx = e.clientX, sy = e.clientY, start = getStart();
     handle.setPointerCapture(e.pointerId);
-    const mv = ev => move(ev.clientX - sx, ev.clientY - sy, start);
+    const mv = ev => move((ev.clientX - sx) / ZS, (ev.clientY - sy) / ZS, start);
     const up = () => { handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); save(); };
     handle.addEventListener('pointermove', mv); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
   });
@@ -2662,7 +2677,7 @@ function remount(wd) {
   mountWidget(wd);
 }
 function addWidget(type, state) {
-  const def = WIDGETS[type], p = page(), r = board.getBoundingClientRect();
+  const def = WIDGETS[type], p = page(), v = viewBox(), r = { width: v.W, height: v.H };
   const n = p.widgets.length;
   const wd = { id: uid(), type, w: def.w, h: def.h, x: Math.max(8, (r.width - def.w) / 2 + (n % 6) * 28 - 70), y: Math.max(8, (r.height - def.h) / 2 + (n % 6) * 28 - 70), z: ++S.z, state: Object.assign(def.init(), state || {}) };
   p.widgets.push(wd); save(); mountWidget(wd); $('#empty').hidden = true;
@@ -2769,13 +2784,18 @@ function pageMenu(i) {
       <button class="btn btn--ghost btn--s" data-m="clear">${T('clearPage')}</button>
       <button class="btn btn--black btn--s" data-m="del" ${S.pages.length < 2 ? 'disabled' : ''}>${T('deletePage')}</button>
     </div>
+    <div class="field"><span>${T('scaleTitle')}</span><label class="chk"><input type="checkbox" id="pgScale" ${p.noScale ? '' : 'checked'}> ${T('scaleFit')}</label>
+      <p class="lbl-s" style="margin:2px 0 6px">${T('scaleFitHint')}${p.ref && i === S.current && !p.noScale ? ` (${Math.round(ZS * 100)} %)` : ''}</p>
+      <div class="row"><button class="btn btn--ghost btn--s" data-m="refHere" ${i === S.current ? '' : 'disabled'}>${T('scaleHere')}</button></div></div>
     <div class="row row--end"><button class="btn" data-m="ok">${T('ok')}</button></div>`, body => {
     const inp = $('#pgName', body); inp.focus(); inp.select();
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-m=ok]', body).click(); } };
     body.onclick = async e => {
       const b = e.target.closest('[data-m]'); if (!b) return;
       p.name = inp.value.trim(); p.course = $('#pgCourse', body).value || p.course;
+      if ($('#pgScale', body).checked) delete p.noScale; else p.noScale = true;
       const m = b.dataset.m;
+      if (m === 'refHere') { const r = board.getBoundingClientRect(); if (r.width >= 50 && r.height >= 50) p.ref = { w: Math.round(r.width), h: Math.round(r.height) }; }
       if (m === 'left' || m === 'right') { const j = sib(m === 'left' ? -1 : 1); if (j >= 0) { [S.pages[i], S.pages[j]] = [S.pages[j], S.pages[i]]; S.current = j; } }
       if (m === 'tpl') { save(); renderTabs(); saveAsTemplate(i); return; }
       if (m === 'pin') p.pinned = !isPinned(p);
@@ -2822,16 +2842,16 @@ const BUILTIN_TPL = [
 function boardBox() { const r = board.getBoundingClientRect(); return { W: Math.max(600, r.width), H: Math.max(400, r.height) }; }
 function pageFromTemplate(tpl) {
   const { W, H } = boardBox();
-  const p = newPage(tpl.builtin ? T(tpl.name) : tpl.name); p.bg = tpl.bg || 'blanc'; if (tpl.bgImg) p.bgImg = tpl.bgImg;
+  const p = newPage(tpl.builtin ? T(tpl.name) : tpl.name); p.bg = tpl.bg || 'blanc'; if (tpl.bgImg) p.bgImg = tpl.bgImg; p.ref = { w: Math.round(W), h: Math.round(H) };
   p.widgets = tpl.widgets.filter(w => WIDGETS[w[0]]).map(([type, x, y, w, h, st]) => {
     const wd = { id: uid(), type, x: Math.round(x * W), y: Math.round(y * H), w: Math.round(w * W), h: Math.round(h * H), z: ++S.z,
       state: Object.assign(WIDGETS[type].init(), typeof st === 'function' ? st() : JSON.parse(JSON.stringify(st || {}))) };
-    clampBox(wd); return wd;
+    clampBox(wd, { W, H }); return wd;
   });
   return p;
 }
 function saveAsTemplate(i) {
-  const p = S.pages[i], { W, H } = boardBox();
+  const p = S.pages[i], bb = boardBox(), W = p.ref ? p.ref.w : bb.W, H = p.ref ? p.ref.h : bb.H;
   openDlg(`<h2>${T('saveTpl')}</h2>
     <label class="field"><span>${T('tplName')}</span><input class="inp" id="tplName" value="${esc(p.name || '')}" required></label>
     <p class="lbl-s" style="margin:0">${T('saveTplHint')}</p>
@@ -2977,7 +2997,7 @@ if (!window.DIDAC_I18N[S.lang]) setLang(S.lang);
 $('#btnClasses').onclick = () => openClasses();
 $('#btnFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); };
 document.addEventListener('fullscreenchange', applyStatic);
-let rzT; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { page().widgets.forEach(wd => { const m = mounted.get(wd.id); if (m) placeEl(m.el, fit(wd)); }); }, 150); });
+let rzT; new ResizeObserver(() => { clearTimeout(rzT); rzT = setTimeout(() => { applyScale(); page().widgets.forEach(wd => { const m = mounted.get(wd.id); if (m) placeEl(m.el, fit(wd)); }); }, 150); }).observe(board);
 
 
 /* =====================================================================
@@ -3049,7 +3069,7 @@ function cleanRich(html) {
 function buildShare(pageIdx, meta) {
   const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [], running: false }, flash: { pos: 0, known: [], flipped: false, order: [] }, exo: { play: null, view: 'play' }, goose: { teams: [], view: 'setup', winner: null, card: null, decks: {}, deck: [] } };
   const listIds = new Set(), pages = pageIdx.map(i => S.pages[i]).map(p => ({
-    name: p.name || pageName(p, S.pages.indexOf(p)), bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined,
+    name: p.name || pageName(p, S.pages.indexOf(p)), bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, ref: p.ref,
     widgets: p.widgets.filter(w => WIDGETS[w.type] && w.type !== 'rec').map(w => {
       const st = JSON.parse(JSON.stringify(w.state || {}));
       if (st.listId) listIds.add(st.listId); if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) listIds.add(t.listId); });
@@ -3072,6 +3092,7 @@ function acceptShare(pkg, group) {
   let first = -1;
   pkg.pages.slice(0, 40).forEach(pg => {
     const p = newPage(String(pg.name || '').slice(0, 120), c.id); p.pinned = true;
+    if (pg.ref && +pg.ref.w > 50 && +pg.ref.h > 50 && +pg.ref.w < 10000 && +pg.ref.h < 10000) p.ref = { w: Math.round(+pg.ref.w), h: Math.round(+pg.ref.h) };
     p.bg = SHARE_BGS.includes(pg.bg) ? pg.bg : 'blanc'; if (p.bg === 'image') { if (DATA_IMG.test(pg.bgImg || '')) p.bgImg = pg.bgImg; else p.bg = 'blanc'; }
     p.widgets = (Array.isArray(pg.widgets) ? pg.widgets : []).slice(0, 60).filter(w => w && WIDGETS[w.type]).map(w => {
       const st = cleanState(w.type, w.state); if (st.listId) st.listId = listMap[st.listId] || ''; if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) t.listId = listMap[t.listId] || ''; });

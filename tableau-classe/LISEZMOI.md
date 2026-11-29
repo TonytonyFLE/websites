@@ -210,3 +210,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.22.0 (29.11.2026)
 - Accueil : carte « Premiers pas » (FR/DE/EN/IT), 8 étapes dans l’ordre (classes, mot de passe, sauvegarde, emploi du temps, agenda, cours, partage, quotidien), cochées automatiquement quand c’est détectable, sinon à la main ; masquable (S.guide).
 - Cours de démonstration marqué demo: true.
+
+## v1.23.0 (29.11.2026)
+- Chaque page retient la taille d’écran de sa mise en page (p.ref, fixée au premier affichage). Sur un écran plus grand ou plus petit (télé, projecteur, barre latérale ouverte), la page entière est agrandie/réduite par zoom CSS (--z sur .board, .board > .w { zoom }) sans toucher aux positions. Déplacements convertis en unités de page (/ZS). Réglages de la page : case « Agrandir ou réduire selon l’écran » (p.noScale) et bouton « Taille normale sur cet écran » (p.ref = écran actuel). ref transmis au partage et aux modèles.
