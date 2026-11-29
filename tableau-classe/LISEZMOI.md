@@ -213,3 +213,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.23.0 (29.11.2026)
 - Chaque page retient la taille d’écran de sa mise en page (p.ref, fixée au premier affichage). Sur un écran plus grand ou plus petit (télé, projecteur, barre latérale ouverte), la page entière est agrandie/réduite par zoom CSS (--z sur .board, .board > .w { zoom }) sans toucher aux positions. Déplacements convertis en unités de page (/ZS). Réglages de la page : case « Agrandir ou réduire selon l’écran » (p.noScale) et bouton « Taille normale sur cet écran » (p.ref = écran actuel). ref transmis au partage et aux modèles.
+
+## v1.23.1 (29.11.2026)
+- Mind map : boutons renommés « Sous-idée » (Tab) et « Idée au même niveau » (Entrée) ; le second est désactivé quand le sujet central est choisi.

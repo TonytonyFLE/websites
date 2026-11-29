@@ -1707,6 +1707,7 @@ const WIDGETS = {
       let editing = null;
       function draw() {
         const r = area.getBoundingClientRect(), W = r.width || 1, H = r.height || 1;
+        const sb = $('[data-act=sib]', b), sn = byId(st.sel); if (sb) sb.disabled = !sn || !sn.p; // le sujet central n'a pas d'idée voisine
         svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
         svg.innerHTML = st.nodes.filter(n => n.p && byId(n.p)).map(n => { const p = byId(n.p), x1 = p.x * W, y1 = p.y * H, x2 = n.x * W, y2 = n.y * H, mx = (x1 + x2) / 2;
           return `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" stroke="var(--d-${branchCol(n)})" stroke-width="${depth(n) === 1 ? 6 : 3}" fill="none" stroke-linecap="round"/>`; }).join('');
@@ -1756,7 +1757,7 @@ const WIDGETS = {
       // glisser un nœud
       box.addEventListener('pointerdown', e => {
         const el = e.target.closest('[data-n]'); if (!el || editing === el.dataset.n || e.button !== 0) return;
-        const n = byId(el.dataset.n); if (st.sel !== n.id) { st.sel = n.id; box.querySelectorAll('.mm-n').forEach(x => x.classList.toggle('is-sel', x === el)); }
+        const n = byId(el.dataset.n); if (st.sel !== n.id) { st.sel = n.id; box.querySelectorAll('.mm-n').forEach(x => x.classList.toggle('is-sel', x === el)); const sb = $('[data-act=sib]', b); if (sb) sb.disabled = !n.p; }
         const r = area.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, x0 = n.x, y0 = n.y; let moved = false;
         el.setPointerCapture(e.pointerId);
         const mv = ev => { const dx = ev.clientX - sx, dy = ev.clientY - sy; if (!moved && Math.hypot(dx, dy) < 4) return; moved = true; n.x = clamp(x0 + dx / r.width); n.y = clamp(y0 + dy / r.height); el.style.left = n.x * 100 + '%'; el.style.top = n.y * 100 + '%'; draw(); };
