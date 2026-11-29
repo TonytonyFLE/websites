@@ -2269,6 +2269,7 @@ function renderBoard() {
   $('#empty').hidden = p.widgets.length > 0;
   renderDock(); applyRO();
 }
+const WCOLS = ['blanc', 'rot', 'gelb', 'orange', 'blau', 'gruen', 'pink'];
 function clampBox(wd) {
   const r = board.getBoundingClientRect();
   if (r.width < 50 || r.height < 50) return; // tableau caché (accueil, espace prof) : ne jamais toucher aux positions
@@ -2292,7 +2293,7 @@ function placeEl(el, wd) { el.style.left = wd.x + 'px'; el.style.top = wd.y + 'p
 function mountWidget(wd) {
   const def = WIDGETS[wd.type]; if (!def) return;
   const el = h(`<section class="w" data-id="${wd.id}" aria-label="${T('w_' + wd.type)}">
-    <div class="w-head"><span class="w-title">${T('w_' + wd.type)}</span>${def.big ? `<button class="w-opt w-max" data-act="max" aria-pressed="${!!wd.max}" title="${T('maximize')}">${wd.max ? T('reduce') : T('maximize')}</button>` : ''}${def.compact ? `<button class="w-opt" data-act="compact" aria-pressed="${!!wd.state.compact}">${wd.state.compact ? T('fullView') : T('lightView')}</button>` : ''}<button class="w-x" title="${T('close')}" aria-label="${T('close')}">×</button></div>
+    <div class="w-head"><span class="w-title">${T('w_' + wd.type)}</span>${def.big ? `<button class="w-opt w-max" data-act="max" aria-pressed="${!!wd.max}" title="${T('maximize')}">${wd.max ? T('reduce') : T('maximize')}</button>` : ''}${def.compact ? `<button class="w-opt" data-act="compact" aria-pressed="${!!wd.state.compact}">${wd.state.compact ? T('fullView') : T('lightView')}</button>` : ''}<button class="w-col" data-act="wcol" title="${T('wColor')}" aria-label="${T('wColor')}" aria-expanded="false"></button><span class="w-cols" role="group" aria-label="${T('wColor')}">${WCOLS.map(c => `<button class="sw" data-wc="${c}" style="background:var(--d-${c})" aria-label="${T('bg_' + c)}" aria-pressed="${(wd.color || 'blanc') === c}"></button>`).join('')}</span><button class="w-x" title="${T('close')}" aria-label="${T('close')}">×</button></div>
     <div class="w-body"></div><div class="w-resize" title="${T('resize')}"></div></section>`);
   board.appendChild(el); placeEl(el, fit(wd));
   const body = $('.w-body', el);
@@ -2300,6 +2301,11 @@ function mountWidget(wd) {
   el.classList.toggle('is-compact', !!wd.state.compact);
   if (def.cls) el.classList.add(def.cls);
   el.classList.toggle('is-max', !!wd.max);
+  if (WCOLS.includes(wd.color) && wd.color !== 'blanc') el.dataset.col = wd.color;
+  const head = $('.w-head', el), colBtn = $('.w-col', el);
+  colBtn.onclick = () => { const on = !head.classList.contains('is-pick'); head.classList.toggle('is-pick', on); colBtn.setAttribute('aria-expanded', on); };
+  $('.w-cols', el).onclick = e => { const b2 = e.target.closest('[data-wc]'); if (!b2) return; wd.color = b2.dataset.wc; if (wd.color === 'blanc') { delete wd.color; delete el.dataset.col; } else el.dataset.col = wd.color;
+    el.querySelectorAll('[data-wc]').forEach(x => x.setAttribute('aria-pressed', x === b2)); head.classList.remove('is-pick'); colBtn.setAttribute('aria-expanded', false); save(); };
   const mxb = $('.w-max', el); if (mxb) mxb.onclick = () => { wd.max = !wd.max; save(); remount(wd); };
   const cleanup = def.mount(body, wd, ctx);
   mounted.set(wd.id, { el, cleanup });
@@ -2724,7 +2730,7 @@ function buildShare(pageIdx, meta) {
       const st = JSON.parse(JSON.stringify(w.state || {}));
       if (st.listId) listIds.add(st.listId);
       if (meta.from === 'prof') { Object.assign(st, reset[w.type] || {}); if (w.type === 'exo') st.locked = true; if (w.type === 'seats') return null; }
-      return { type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, z: w.z, state: st };
+      return { type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, z: w.z, color: w.color, state: st };
     }).filter(Boolean)
   }));
   const lists = [...listIds].map(listById).filter(Boolean).map(l => ({ id: l.id, name: l.name, text: l.text }));
@@ -2747,7 +2753,7 @@ function acceptShare(pkg, group) {
       const st = cleanState(w.type, w.state); if (st.listId) st.listId = listMap[st.listId] || '';
       if (fromStudent && w.type === 'exo') st.locked = false;
       const n = v => Number.isFinite(+v) ? Math.round(+v) : 0;
-      return { id: uid(), type: w.type, x: n(w.x), y: n(w.y), w: Math.max(180, n(w.w)), h: Math.max(120, n(w.h)), z: ++S.z, state: st };
+      return Object.assign({ id: uid(), type: w.type, x: n(w.x), y: n(w.y), w: Math.max(180, n(w.w)), h: Math.max(120, n(w.h)), z: ++S.z, state: st }, WCOLS.includes(w.color) && w.color !== 'blanc' ? { color: w.color } : {});
     });
     if (first < 0) first = S.pages.length - 1;
   });

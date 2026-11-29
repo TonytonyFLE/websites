@@ -971,3 +971,23 @@ body.ro .w-head { pointer-events: none; }
 .ex-cw-l ol { list-style: none; padding: 0; margin: 4px 0 12px; display: grid; gap: 4px; }
 .ex-cw-l li { cursor: pointer; padding: 2px 4px; border-radius: 4px; }
 .ex-cw-l li:hover { outline: 2px solid var(--d-rot); }
+
+/* ---------- v1.18 couleur de chaque outil (cadre + en-tête ; l'intérieur reste blanc pour le contraste) ---------- */
+.w-col { appearance: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; color: var(--d-noir); cursor: pointer; flex: none; padding: 0;
+  background: conic-gradient(var(--d-rot) 0 25%, var(--d-gelb) 0 50%, var(--d-blau) 0 75%, var(--d-gruen) 0); }
+.w-cols { display: none; gap: 4px; align-items: center; flex-wrap: wrap; }
+.w-cols .sw { width: 22px; height: 22px; }
+.w-head.is-pick .w-cols { display: inline-flex; }
+.w[data-col] { box-shadow: 0 6px 24px rgba(0,0,0,.18), inset 0 0 0 5px var(--wc); }
+.w[data-col] .w-head { background: var(--wc); border-bottom-color: var(--wc); }
+.w[data-col] .w-title { color: var(--d-noir); font-weight: 700; }
+.w[data-col] .w-body { margin: 0 5px 5px; border-radius: 0 0 calc(var(--d-radius) - 5px) calc(var(--d-radius) - 5px); background: var(--d-blanc); }
+.w[data-col="rot"] { --wc: var(--d-rot); }
+.w[data-col="rot"] .w-title, .w[data-col="rot"] .w-x { color: var(--d-blanc); }
+.w[data-col="rot"] .w-col { border-color: var(--d-blanc); }
+.w[data-col="rot"] .w-x:hover { background: var(--d-rot-h); }
+.w[data-col="gelb"] { --wc: var(--d-gelb); } .w[data-col="orange"] { --wc: var(--d-orange); } .w[data-col="blau"] { --wc: var(--d-blau); }
+.w[data-col="gruen"] { --wc: var(--d-gruen); } .w[data-col="pink"] { --wc: var(--d-pink); }
+.w[data-col]:not([data-col="rot"]) .w-x:hover { background: var(--d-blanc); }
+body.ro .w-col, body.ro .w-cols { display: none !important; }
+.w.is-compact .w-col { width: 18px; height: 18px; }

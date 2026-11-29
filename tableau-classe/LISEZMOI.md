@@ -177,3 +177,7 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - « Exemple CSV » : fichier modèle par type (en-tête dans la langue de l’interface), à remplir dans Excel ou par une IA. L’import ignore l’en-tête.
 - Lacunaire : apostrophe = fin de mot (j’ | ai) ; surligner une partie d’un mot crée un trou précis (m*ang*é).
 - Partage : les réponses des élèves (play.vals) gardent les espaces ; st.texts / v_* / qcm ne sont pas partagés.
+
+## v1.18.0 (29.11.2026) : couleur de chaque outil
+- Pastille dans l'en-tête de chaque outil → palette (blanc, Rot, gelb, orange, blau, grün, pink). wd.color colore l'en-tête et un cadre de 5 px ;
+  l'intérieur reste blanc (contraste). Titre blanc sur Rot, noir sur les autres. Gardé dans le partage (couleur validée par WCOLS).
