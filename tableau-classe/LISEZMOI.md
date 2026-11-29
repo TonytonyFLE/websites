@@ -225,3 +225,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.26.0 (29.11.2026)
 - Réordonner : glisser les cartes de cours sur l’accueil et les pages épinglées dans le volet (souris : tout l’élément ; tactile : poignée ⠿ ; clavier : Alt + flèches). Une page non épinglée déposée parmi les épinglées est épinglée.
+
+## v1.27.0 (29.11.2026)
+- Nouvel outil « PDF » (Contenu) : choisir ou glisser un PDF, affiché par la visionneuse du navigateur, bouton « Ouvrir dans un onglet », « Agrandir ». Le fichier reste sur cet ordinateur (IndexedDB, même base que le dictaphone) : pas dans la sauvegarde ni dans les partages (le nom est gardé, le destinataire rechoisit le fichier).

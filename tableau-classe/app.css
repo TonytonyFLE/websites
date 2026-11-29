@@ -1064,3 +1064,7 @@ body.sorting, body.sorting * { user-select: none; cursor: grabbing !important; }
 .side-row.drop-a { box-shadow: 0 3px 0 var(--d-rot); }
 .crs.drop-b { box-shadow: -4px 0 0 var(--d-rot); border-radius: var(--d-radius-m, 12px); }
 .crs.drop-a { box-shadow: 4px 0 0 var(--d-rot); border-radius: var(--d-radius-m, 12px); }
+
+/* v1.27 PDF */
+.pdf-drop .btn { margin-top: 10px; }
+.pdf-over { outline: 3px dashed var(--d-rot); outline-offset: -8px; }

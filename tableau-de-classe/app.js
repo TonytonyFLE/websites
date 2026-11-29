@@ -2119,9 +2119,44 @@ const WIDGETS = {
       }
       render();
     }
+  },
+
+  /* ----- PDF : le fichier reste sur cet ordinateur (IndexedDB), affiché par la visionneuse du navigateur ----- */
+  pdf: {
+    glyph: 'PDF', w: 640, h: 560, big: true, init: () => ({ id: '', name: '' }),
+    mount(b, wd) {
+      const st = wd.state; let url = null;
+      const pick = `<label class="btn">${T('pdfChoose')}<input type="file" accept="application/pdf,.pdf" hidden data-role="pdf"></label>`;
+      async function render() {
+        if (url) { URL.revokeObjectURL(url); url = null; }
+        const rec = st.id ? await AudioDB.get(st.id).catch(() => null) : null;
+        if (!rec) {
+          b.innerHTML = `<div class="big pdf-drop"><div>${st.name ? `<p class="lbl-s"><b>${esc(st.name)}</b><br>${T('pdfMissing')}</p>` : `<p class="lbl-s">${T('pdfHint')}</p>`}${pick}</div></div>`;
+          return;
+        }
+        url = URL.createObjectURL(rec.blob);
+        b.innerHTML = `<div class="em-box"><iframe src="${url}#view=FitH" title="${esc(st.name || T('w_pdf'))}"></iframe></div>
+          <div class="ctl full-only"><span class="lbl-s em-u">${esc(st.name)}</span><span style="flex:1"></span>
+            <button class="btn btn--ghost btn--s" data-act="pdfOpen">${T('embedOpen')} ↗</button>
+            <label class="btn btn--ghost btn--s">${T('pdfChange')}<input type="file" accept="application/pdf,.pdf" hidden data-role="pdf"></label></div>`;
+      }
+      async function take(file) {
+        if (!file || !(/pdf$/i.test(file.type) || /\.pdf$/i.test(file.name))) { alertBox(T('pdfBad')); return; }
+        const id = uid();
+        try { await AudioDB.put({ id, blob: new Blob([file], { type: 'application/pdf' }) }); } catch (e) { alertBox(T('storageFull')); return; }
+        st.id = id; st.name = file.name.replace(/\.pdf$/i, '').slice(0, 120); save(); render();
+      }
+      b.addEventListener('change', e => { if (e.target.dataset.role === 'pdf' && e.target.files[0]) take(e.target.files[0]); });
+      b.addEventListener('click', e => { if (e.target.closest('[data-act=pdfOpen]') && url) window.open(url, '_blank', 'noopener'); });
+      b.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); b.classList.add('pdf-over'); } });
+      b.addEventListener('dragleave', () => b.classList.remove('pdf-over'));
+      b.addEventListener('drop', e => { b.classList.remove('pdf-over'); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) { e.preventDefault(); take(f); } });
+      render();
+      return () => { if (url) URL.revokeObjectURL(url); };
+    }
   }
 };
-const ORDER = ['clock', 'timer', 'schedule', 'stopwatch', 'random', 'flash', 'exo', 'groups', 'seats', 'dice', 'goose', 'countdown', 'plan', 'homework', 'work', 'light', 'poll', 'rec', 'text', 'sticker', 'image', 'embed', 'calc', 'draw'];
+const ORDER = ['clock', 'timer', 'schedule', 'stopwatch', 'random', 'flash', 'exo', 'groups', 'seats', 'dice', 'goose', 'countdown', 'plan', 'homework', 'work', 'light', 'poll', 'rec', 'text', 'sticker', 'image', 'pdf', 'embed', 'calc', 'draw'];
 
 /* ---------- Choix d'une icône (planning, stickers) ---------- */
 function iconPicker(current, onPick) {
@@ -2820,7 +2855,7 @@ function removeWidget(id) {
 const BGS = [['blanc', '#FFFFFF'], ['gris1', '#DADADA'], ['rot', '#88004A'], ['gelb', '#F5C300'], ['orange', '#F07D00'], ['blau', '#29B8D8'], ['gruen', '#8CC63F'], ['pink', '#E8507A']];
 /* Outils rangés en familles ; la barre du bas montre seulement les favoris + « Tous les outils » */
 const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'poll', 'plan', 'homework']],
-  ['act', ['flash', 'exo', 'goose', 'dice']], ['content', ['text', 'mind', 'image', 'embed', 'sticker', 'draw', 'rec', 'calc']]];
+  ['act', ['flash', 'exo', 'goose', 'dice']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'sticker', 'draw', 'rec', 'calc']]];
 const DEFAULT_FAV = ['clock', 'timer', 'random', 'groups', 'flash', 'exo', 'text', 'image'];
 const favs = () => (Array.isArray(S.favTools) ? S.favTools : DEFAULT_FAV).filter(k => WIDGETS[k]);
 const toolVis = k => { const d = WIDGETS[k]; return d.icon ? ICON(d.icon) : `<span class="glyph" aria-hidden="true">${d.glyph}</span>`; };
@@ -3166,6 +3201,7 @@ function cleanState(type, st) {
   const out = Object.assign(base, walk(st || {}, '', 0) || {});
   if (type === 'text') out.html = cleanRich(st && st.html);
   if (type === 'image') out.src = st && DATA_IMG.test(st.src || '') ? st.src : '';
+  if (type === 'pdf') return { id: '', name: String((st && st.name) || '').slice(0, 120) }; // le fichier n'est pas partagé
   if (type === 'draw') out.img = st && DATA_IMG.test(st.img || '') ? st.img : '';
   if (type === 'embed') { out.url = embedUrlOf(st && st.url); out.src = embedSrc(out.url); }
   if (type === 'random' && out.classId !== '__list') { out.classId = '__list'; out.drawn = []; }
