@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conjugaison – Didac Schulen</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="app.css?v=1.0">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#" data-go="home" aria-label="Accueil"><img src="assets/logo.png" alt="didac"></a>
+  <div class="top-title" data-t="appTitle">Entraîneur de conjugaison</div>
+  <nav class="top-nav">
+    <div class="lang" role="group" aria-label="Langue / Sprache">
+      <button type="button" data-lang="fr">FR</button><button type="button" data-lang="de">DE</button>
+    </div>
+    <button type="button" class="btn ghost" data-go="prof" data-t="profBtn">Espace prof</button>
+  </nav>
+</header>
+<div id="banner" class="banner" hidden></div>
+<main id="app" tabindex="-1"></main>
+<footer class="foot">
+  <img src="assets/bande.png" alt="" class="bande">
+  <div>Didac Schulen | Effingerstrasse 31 | 3008 Bern</div>
+</footer>
+<div id="modal" class="modal" hidden><div class="modal-box" role="dialog" aria-modal="true"><div id="modal-body"></div></div></div>
+<script src="conj.js?v=1.0"></script>
+<script src="app.js?v=1.0"></script>
+</body>
+</html>
