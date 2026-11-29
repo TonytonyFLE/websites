@@ -1027,6 +1027,24 @@ body.ro .w-col, body.ro .w-cols { display: none !important; }
 .mm-hint { position: absolute; left: 8px; bottom: 4px; pointer-events: none; font-size: 11px; }
 .w.is-compact .mm-hint { display: none; }
 
+/* v1.22 : Premiers pas (guide de mise en place) */
+.guide { border: 2px solid var(--d-rot); border-radius: var(--d-radius); padding: 14px 18px 8px; background: var(--d-blanc); }
+.guide-h { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.guide-h h2 { margin: 0; font-size: 22px; color: var(--d-rot); }
+.guide-n { font-weight: 700; }
+.guide-l { list-style: none; margin: 10px 0 0; padding: 0; }
+.guide-s { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(0,0,0,.1); }
+.guide-ck { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--d-rot); background: var(--d-blanc); color: var(--d-rot); font-weight: 700; cursor: pointer; }
+.guide-ck:disabled { cursor: default; }
+.guide-s.is-ok .guide-ck { background: var(--d-rot); color: var(--d-blanc); }
+.guide-s.is-ok .guide-t { opacity: .6; }
+.guide-s.is-next { background: rgba(245,195,0,.14); margin: 0 -10px; padding: 9px 10px; border-radius: 8px; }
+.guide-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.guide-t span { font-size: 14px; line-height: 1.35; }
+.guide-s > .btn { flex: none; }
+.guide-show { margin: 0; }
+@media (max-width: 700px) { .guide-s { flex-wrap: wrap; } .guide-t { flex: 1 1 calc(100% - 50px); } .guide-s > .btn { margin-left: 44px; } }
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */

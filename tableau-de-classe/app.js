@@ -2317,7 +2317,7 @@ function addDemoCourse() {
   const r = board.getBoundingClientRect();
   const W = r.width > 300 ? r.width : Math.max(900, innerWidth), H = r.height > 200 ? r.height : Math.max(520, innerHeight - 160);
   const box = (fx, fy, fw, fh) => ({ x: Math.round(fx * W) + 8, y: Math.round(fy * H) + 8, w: Math.max(180, Math.round(fw * W) - 16), h: Math.max(120, Math.round(fh * H) - 16) });
-  const c = { id: uid(), name: T('demoCourse'), color: 'rot', created: Date.now() };
+  const c = { id: uid(), name: T('demoCourse'), color: 'rot', created: Date.now(), demo: true };
   S.courses.push(c);
   const list = (name, lines) => { const l = { id: uid(), name, text: lines.join('\n'), created: Date.now() }; S.lists.push(l); return l.id; };
   const exo = (kind, text, extra) => ({ type: 'exo', state: Object.assign(WIDGETS.exo.init(), { kind, text, texts: { [kind]: text }, pick: false, view: 'play' }, extra || {}) });
@@ -2448,6 +2448,7 @@ function renderHome() {
         <button class="home-q" data-h="prof"><span class="home-ic">${ICON('graduation-cap')}</span><span><b>${T('profSpace')}</b><span class="lbl-s">${T('homeProfD')}</span></span></button>
         <button class="home-q" data-h="classes"><span class="home-ic">${ICON('class-lesson')}</span><span><b>${T('classes')}</b><span class="lbl-s">${T('homeClassesD')}</span></span></button>
       </div></div>
+    ${guideHTML()}
     <div class="home-h"><h2>${T('myCourses')}</h2><span class="home-acts"><label class="btn btn--ghost" title="${T('openSharedHint')}">${T('openShared')}<input type="file" accept=".tableau,.didac,.json,application/json" hidden data-h-file="1"></label><button class="btn btn--ghost" data-h="demo" title="${T('demoAddHint')}">${T('demoAdd')}</button><button class="btn" data-h="newCourse">+ ${T('newCourse')}</button></span></div>
     <div class="home-grid">${cards}</div>
     <p class="lbl-s home-hint">${T('homeHint')}</p>
@@ -2458,7 +2459,10 @@ $('#home').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o) { openCourse(o.dataset.open); return; }
   const ed = e.target.closest('[data-edit]'); if (ed) { editCourse(ed.dataset.edit); return; }
   const hl = e.target.closest('[data-hlang]'); if (hl) { setLang(hl.dataset.hlang); return; }
+  const gd = e.target.closest('[data-gdone]'); if (gd) { const G = guideState(), k = gd.dataset.gdone; G.done[k] = !G.done[k]; save(); renderHome(); return; }
+  const gt = e.target.closest('[data-gtoggle]'); if (gt) { guideState().hidden = gt.dataset.gtoggle === 'hide'; save(); renderHome(); return; }
   const a = e.target.closest('[data-h]'); if (!a) return;
+  if (a.dataset.h === 'backup') { exportBoard().then(renderHome); return; }
   if (a.dataset.h === 'prof') { HOME = false; applyHome(); renderBoard(); renderTabs(); $('#btnProf').click(); }
   if (a.dataset.h === 'classes') openClasses();
   if (a.dataset.h === 'newCourse') editCourse(null);
@@ -2466,6 +2470,30 @@ $('#home').addEventListener('click', e => {
 });
 $('#btnHome').onclick = () => { if (HOME) { HOME = false; applyHome(); renderBoard(); renderTabs(); } else goHome(); };
 $('#btnProf').addEventListener('click', () => { if (HOME) { HOME = false; applyHome(); renderBoard(); renderTabs(); } });
+/* ---------- Premiers pas : guide de mise en place, dans l'ordre (cases cochées auto ou à la main) ---------- */
+function guideState() { S.guide = S.guide && typeof S.guide === 'object' ? S.guide : { done: {}, hidden: false }; S.guide.done = S.guide.done || {}; return S.guide; }
+function guideSteps() {
+  const mine = S.courses.filter(c => !c.shared && !c.demo).map(c => c.id);
+  return [
+    ['classes', S.classes.some(k => !k.demo), 'classes'],
+    ['pw', !!LS.get('tdc-tableau-vault', null), 'prof'],
+    ['backup', !!S.lastBackup, 'backup'],
+    ['tt', !!(S.schedule && S.schedule.cells && Object.keys(S.schedule.cells).length), 'prof'],
+    ['agenda', (S.events || []).length > 0 || (S.homework || []).length > 0, 'prof'],
+    ['course', S.pages.some(p => mine.includes(p.course) && p.widgets.length), 'newCourse'],
+    ['share', false, 'demo'],
+    ['routine', false, null]];
+}
+function guideHTML() {
+  const G = guideState(), st = guideSteps(), ok = st.map(([k, auto]) => auto || !!G.done[k]), n = ok.filter(Boolean).length;
+  if (G.hidden) return `<p class="guide-show"><button class="btn btn--ghost btn--s" data-gtoggle="show">${T('guideShow')} (${n}/${st.length})</button></p>`;
+  const next = ok.indexOf(false);
+  return `<section class="guide" aria-label="${T('guideTitle')}"><div class="guide-h"><h2>${T('guideTitle')}</h2><span class="guide-n">${n} / ${st.length}</span><span class="lbl-s">${T('guideHint')}</span><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-gtoggle="hide">${T('guideHide')}</button></div>
+    <ol class="guide-l">${st.map(([k, auto, act], i) => `<li class="guide-s ${ok[i] ? 'is-ok' : ''} ${i === next ? 'is-next' : ''}">
+      <button class="guide-ck" data-gdone="${k}" ${auto ? 'disabled' : ''} aria-pressed="${ok[i]}" title="${auto ? T('guideAuto') : T('guideMark')}">${ok[i] ? '✓' : i + 1}</button>
+      <div class="guide-t"><b>${T('gT_' + k)}</b><span>${T('gD_' + k)}</span></div>
+      ${act ? `<button class="btn ${i === next ? '' : 'btn--ghost'} btn--s" data-h="${act}">${T('gB_' + k)}</button>` : ''}</li>`).join('')}</ol></section>`;
+}
 function editCourse(id) {
   const c = id ? courseById(id) : null, n = c ? S.pages.filter(p => p.course === c.id).length : 0;
   let color = c ? c.color || 'rot' : COURSE_COLORS[S.courses.length % COURSE_COLORS.length];

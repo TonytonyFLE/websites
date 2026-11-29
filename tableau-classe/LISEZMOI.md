@@ -206,3 +206,7 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.21.0 (29.11.2026)
 - Exercices : case « Correction visible » (éditeur) et « Les élèves peuvent voir la correction » (partage). Décochée : ni « Vérifier » ni solution, le quiz enregistre les réponses sans les noter. Au retour chez le prof, la correction redevient disponible.
 - Version neutre sans branding générée par /mnt/project-files/tableau-classe-neutre/_build.py, publiée dans websites/tableau-de-classe/.
+
+## v1.22.0 (29.11.2026)
+- Accueil : carte « Premiers pas » (FR/DE/EN/IT), 8 étapes dans l’ordre (classes, mot de passe, sauvegarde, emploi du temps, agenda, cours, partage, quotidien), cochées automatiquement quand c’est détectable, sinon à la main ; masquable (S.guide).
+- Cours de démonstration marqué demo: true.
