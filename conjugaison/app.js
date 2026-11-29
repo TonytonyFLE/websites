@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = window.Conj;
-  var VERSION = '1.1';
+  var VERSION = '1.2';
   var KEY = 'didac-conjugaison-v1';
 
   /* ---------- Listes Didac proposées au départ ---------- */
@@ -34,9 +34,10 @@
       verbs: 'verbes', modeTable: 'Tableau', modeRandom: 'Au hasard', adapt: 'Adapter les temps…',
       modeTableHelp: 'Un verbe, un temps : tu remplis les 6 personnes.', modeRandomHelp: 'Une forme à la fois, verbes, temps et personnes mélangés.',
       ownTitle: 'Ma sélection', ownText: 'Tape les verbes de ton choix et choisis les temps.',
-      ownVerbs: 'Verbes (un par ligne ou séparés par des virgules)', tenses: 'Temps', mode: 'Mode', start: 'C’est parti !',
+      ownVerbs: 'Verbes', addVerb: 'Ajouter un verbe', addPh: 'Commence à écrire : man… , etre…', addHelp: 'Écris le début du verbe, puis choisis dans la liste (flèches + Entrée, ou clic). Les accents ne sont pas obligatoires.', remove: 'Retirer', noMatch: 'Aucun verbe connu ne commence ainsi.', pasteMany: 'Coller plusieurs verbes d’un coup', tenses: 'Temps', mode: 'Mode', start: 'C’est parti !',
       nq: 'Nombre de questions (mode « au hasard »)', accents: 'Accents', accStrict: 'Comptés', accTol: 'Tolérés',
       accHelp: '« Tolérés » : une faute d’accent compte comme juste, avec un rappel.',
+      voice: 'Voix', voiceAuto: 'Lecture auto', voiceManual: 'Sur demande', voiceHelp: '« Lecture auto » : la bonne réponse est lue après chaque vérification. Sinon, clique sur 🔊.', listen: 'Écouter', listenAll: 'Écouter le tableau', noVoice: 'Ce navigateur n’a pas de voix française.',
       chooseTense: 'Choisis au moins un temps.', chooseVerb: 'Ajoute au moins un verbe connu.',
       quit: 'Quitter', check: 'Vérifier', next: 'Suivant', finish: 'Voir le résultat',
       enterHint: 'Touche Entrée pour vérifier, puis pour continuer.', tableHint: 'Entrée : ligne suivante. Sur la dernière ligne, Entrée vérifie.',
@@ -47,7 +48,7 @@
       colVerb: 'Verbe', colTense: 'Temps', colYour: 'Ta réponse', colRight: 'Correct',
       msg100: 'Parfait, une longueur d’avance !', msg80: 'Très bien, continue comme ça !', msg50: 'Bon travail, refais tes erreurs pour progresser.', msg0: 'Courage ! Refais tes erreurs, ça va venir.',
       profTitle: 'Espace prof : gérer les listes', profIntro: 'Les listes sont enregistrées dans ce navigateur, sans serveur. Pour les donner aux élèves, envoie-leur un lien (par Teams, par exemple) : en l’ouvrant, ils reçoivent les listes en un clic.',
-      newList: '+ Nouvelle liste', import: 'Importer un fichier', exportAll: 'Exporter mes listes (fichier)', restore: 'Rétablir les listes Didac',
+      newList: '+ Nouvelle liste', exportAll: 'Exporter mes listes (fichier)', restore: 'Rétablir les listes Didac',
       edit: 'Modifier', dup: 'Dupliquer', del: 'Supprimer', up: 'Monter', down: 'Descendre',
       shareSel: 'Lien pour les élèves', shareHelp: 'Coche les listes à partager, puis crée le lien.', copy: 'Copier', copied: 'Copié !',
       shareNone: 'Coche au moins une liste.', lookup: 'Vérifier un verbe', lookupHelp: 'Tape un verbe pour voir toute sa conjugaison (pour contrôler avant de créer une liste).',
@@ -56,6 +57,13 @@
       vOk: 'connu', vWarn: 'à vérifier', vBad: 'inconnu, ignoré',
       vLegend: 'Clique sur un verbe pour voir sa conjugaison. « À vérifier » : verbe en -ir conjugué comme « finir » ; contrôle le tableau.',
       confirmDel: 'Supprimer la liste', yes: 'Oui, supprimer', no: 'Non',
+      import: 'Importer (CSV, PDF, JSON)',
+      impTitle: 'Importer des listes', impText: 'Depuis Excel : enregistre le tableau en « CSV (séparateur : point-virgule) ». Une ligne par verbe, avec les colonnes liste, niveau, temps, verbe. Tu peux aussi importer un PDF (fiche, dossier) : la page repère les verbes à l’infinitif et tu choisis lesquels garder.',
+      impEx: 'Exemples à télécharger :', ex1: 'Une ligne par verbe (plusieurs listes)', ex2: 'Une ligne par liste', ex3: 'Verbes seuls (une liste)',
+      impPreview: 'Aperçu de l’import', impDo: 'Importer', impReplace: 'remplace la liste du même nom', impUnknown: 'inconnus, ignorés :',
+      pdfTitle: 'Verbes trouvés dans le PDF', pdfText: 'Coche les verbes à garder. Les verbes connus sont cochés ; les mots en -er/-ir/-re que l’entraîneur ne connaît pas sont décochés.',
+      pdfLoading: 'Lecture du PDF…', pdfNone: 'Aucun verbe à l’infinitif trouvé. Si le PDF est une image scannée, le texte ne peut pas être lu : copie les verbes dans une nouvelle liste.',
+      pdfErr: 'Impossible de lire ce PDF (protégé ou scanné ?).', pdfAll: 'Tout cocher', pdfNoneBtn: 'Tout décocher', pdfCreate: 'Créer la liste', pdfOnline: 'La lecture des PDF a besoin d’une connexion Internet (outil pdf.js).',
       imported: 'liste(s) ajoutée(s).', importErr: 'Ce fichier ne contient pas de listes valides.', received: 'liste(s) de ton prof ajoutée(s) !', ok: 'OK',
       restored: 'Listes Didac rétablies.', saved: 'Liste enregistrée.', unknownVerb: 'Verbe inconnu. L’entraîneur connaît les verbes en -er, les verbes comme « finir » et environ 200 verbes irréguliers.',
       dataTitle: 'D’où viennent les conjugaisons ?', dataText: 'Tout est intégré dans la page : les règles des verbes en -er et -ir, et les tableaux des verbes irréguliers. Pas de connexion à un site extérieur, pas de compte, aucune donnée d’élève envoyée.',
@@ -70,9 +78,10 @@
       verbs: 'Verben', modeTable: 'Tabelle', modeRandom: 'Zufällig', adapt: 'Zeiten anpassen…',
       modeTableHelp: 'Ein Verb, eine Zeit: Du füllst alle 6 Personen aus.', modeRandomHelp: 'Eine Form nach der anderen, Verben, Zeiten und Personen gemischt.',
       ownTitle: 'Meine Auswahl', ownText: 'Gib deine Verben ein und wähle die Zeiten.',
-      ownVerbs: 'Verben (eines pro Zeile oder mit Kommas getrennt)', tenses: 'Zeiten', mode: 'Modus', start: 'Los geht’s!',
+      ownVerbs: 'Verben', addVerb: 'Verb hinzufügen', addPh: 'Anfang tippen: man… , etre…', addHelp: 'Tippe den Anfang des Verbs und wähle aus der Liste (Pfeiltasten + Enter oder Klick). Akzente sind nicht nötig.', remove: 'Entfernen', noMatch: 'Kein bekanntes Verb beginnt so.', pasteMany: 'Mehrere Verben auf einmal einfügen', tenses: 'Zeiten', mode: 'Modus', start: 'Los geht’s!',
       nq: 'Anzahl Fragen (Modus «Zufällig»)', accents: 'Akzente', accStrict: 'Zählen', accTol: 'Toleriert',
       accHelp: '«Toleriert»: Ein Akzentfehler zählt als richtig, mit Hinweis.',
+      voice: 'Stimme', voiceAuto: 'Automatisch', voiceManual: 'Auf Klick', voiceHelp: '«Automatisch»: Die richtige Antwort wird nach jeder Prüfung vorgelesen. Sonst auf 🔊 klicken.', listen: 'Anhören', listenAll: 'Tabelle anhören', noVoice: 'Dieser Browser hat keine französische Stimme.',
       chooseTense: 'Wähle mindestens eine Zeit.', chooseVerb: 'Gib mindestens ein bekanntes Verb ein.',
       quit: 'Beenden', check: 'Prüfen', next: 'Weiter', finish: 'Zum Resultat',
       enterHint: 'Enter zum Prüfen, dann Enter zum Weitermachen.', tableHint: 'Enter: nächste Zeile. In der letzten Zeile prüft Enter.',
@@ -83,7 +92,7 @@
       colVerb: 'Verb', colTense: 'Zeit', colYour: 'Deine Antwort', colRight: 'Richtig',
       msg100: 'Perfekt, du hast einen Vorsprung!', msg80: 'Sehr gut, weiter so!', msg50: 'Gute Arbeit! Wiederhole deine Fehler.', msg0: 'Nur Mut! Wiederhole deine Fehler, das kommt.',
       profTitle: 'Lehrpersonen: Listen verwalten', profIntro: 'Die Listen werden in diesem Browser gespeichert, ohne Server. Für die Lernenden: Link schicken (z. B. per Teams). Beim Öffnen erhalten sie die Listen mit einem Klick.',
-      newList: '+ Neue Liste', import: 'Datei importieren', exportAll: 'Meine Listen exportieren (Datei)', restore: 'Didac-Listen wiederherstellen',
+      newList: '+ Neue Liste', exportAll: 'Meine Listen exportieren (Datei)', restore: 'Didac-Listen wiederherstellen',
       edit: 'Bearbeiten', dup: 'Duplizieren', del: 'Löschen', up: 'Nach oben', down: 'Nach unten',
       shareSel: 'Link für Lernende', shareHelp: 'Listen ankreuzen, dann Link erstellen.', copy: 'Kopieren', copied: 'Kopiert!',
       shareNone: 'Kreuze mindestens eine Liste an.', lookup: 'Verb prüfen', lookupHelp: 'Verb eingeben und die ganze Konjugation ansehen (zur Kontrolle vor dem Erstellen einer Liste).',
@@ -92,6 +101,13 @@
       vOk: 'bekannt', vWarn: 'prüfen', vBad: 'unbekannt, ignoriert',
       vLegend: 'Klick auf ein Verb zeigt die Konjugation. «Prüfen»: Verb auf -ir, wie «finir» konjugiert; bitte kontrollieren.',
       confirmDel: 'Liste löschen', yes: 'Ja, löschen', no: 'Nein',
+      import: 'Importieren (CSV, PDF, JSON)',
+      impTitle: 'Listen importieren', impText: 'Aus Excel: Tabelle als «CSV (Trennzeichen-getrennt)» speichern. Eine Zeile pro Verb, mit den Spalten liste, niveau, temps, verbe. Auch ein PDF (Arbeitsblatt, Dossier) geht: Die Seite findet die Verben im Infinitiv und du wählst aus.',
+      impEx: 'Beispiele zum Herunterladen:', ex1: 'Eine Zeile pro Verb (mehrere Listen)', ex2: 'Eine Zeile pro Liste', ex3: 'Nur Verben (eine Liste)',
+      impPreview: 'Vorschau des Imports', impDo: 'Importieren', impReplace: 'ersetzt die Liste mit gleichem Namen', impUnknown: 'unbekannt, ignoriert:',
+      pdfTitle: 'Gefundene Verben im PDF', pdfText: 'Kreuze die Verben an, die du behalten willst. Bekannte Verben sind angekreuzt; unbekannte Wörter auf -er/-ir/-re nicht.',
+      pdfLoading: 'PDF wird gelesen…', pdfNone: 'Kein Verb im Infinitiv gefunden. Ist das PDF ein eingescanntes Bild, kann der Text nicht gelesen werden: Verben in eine neue Liste kopieren.',
+      pdfErr: 'Dieses PDF kann nicht gelesen werden (geschützt oder gescannt?).', pdfAll: 'Alle ankreuzen', pdfNoneBtn: 'Alle abwählen', pdfCreate: 'Liste erstellen', pdfOnline: 'Für PDFs braucht es eine Internetverbindung (Werkzeug pdf.js).',
       imported: 'Liste(n) hinzugefügt.', importErr: 'Diese Datei enthält keine gültigen Listen.', received: 'Liste(n) deiner Lehrperson hinzugefügt!', ok: 'OK',
       restored: 'Didac-Listen wiederhergestellt.', saved: 'Liste gespeichert.', unknownVerb: 'Unbekanntes Verb. Der Trainer kennt die Verben auf -er, die Verben wie «finir» und rund 200 unregelmässige Verben.',
       dataTitle: 'Woher kommen die Konjugationen?', dataText: 'Alles ist in der Seite eingebaut: die Regeln der Verben auf -er und -ir und die Tabellen der unregelmässigen Verben. Keine Verbindung zu einer externen Website, kein Konto, keine Daten von Lernenden werden gesendet.',
@@ -202,7 +218,9 @@
     });
     h += '</div>';
     h += '<h2>' + esc(t('ownTitle')) + '</h2><div class="panel" id="own"><p>' + esc(t('ownText')) + '</p>' +
-      '<div class="field"><label for="own-verbs">' + esc(t('ownVerbs')) + '</label><textarea id="own-verbs" spellcheck="false" autocapitalize="off">' + esc((S.own && S.own.verbs || []).join('\n')) + '</textarea><div class="chips" id="own-chips"></div></div>' +
+      '<div class="field"><label for="own-add">' + esc(t('addVerb')) + '</label>' + suggestHtml('own-add') + '<p class="muted small" style="margin:0">' + esc(t('addHelp')) + '</p>' +
+      '<div class="chips" id="own-chips" aria-live="polite"></div>' +
+      '<details class="small"><summary>' + esc(t('pasteMany')) + '</summary><textarea id="own-verbs" spellcheck="false" autocapitalize="off" aria-label="' + esc(t('ownVerbs')) + '">' + esc((S.own && S.own.verbs || []).join('\n')) + '</textarea></details></div>' +
       '<div class="field"><span class="lbl">' + esc(t('tenses')) + '</span>' + tenseChecks('own-t', (S.own && S.own.tenses) || ['pres']) + '</div>' +
       settingsHtml() +
       '<div class="row"><button type="button" class="btn" data-own="table">▶ ' + esc(t('modeTable')) + '</button><button type="button" class="btn ghost" data-own="random">▶ ' + esc(t('modeRandom')) + '</button><span class="muted small" id="own-msg" role="status"></span></div></div>';
@@ -214,8 +232,17 @@
     });
     app.querySelectorAll('[data-adapt]').forEach(function (b) { b.onclick = function () { adaptModal(+b.getAttribute('data-adapt')); }; });
     var ta = app.querySelector('#own-verbs');
-    var upd = function () { verbChips(app.querySelector('#own-chips'), splitVerbs(ta.value)); };
-    ta.addEventListener('input', upd); upd();
+    var upd = function () {
+      verbChips(app.querySelector('#own-chips'), splitVerbs(ta.value), false, function (v) {
+        ta.value = splitVerbs(ta.value).filter(function (x) { return x !== v; }).join('\n'); upd(); saveOwn();
+      });
+    };
+    var saveOwn = function () { S.own = { verbs: splitVerbs(ta.value), tenses: checked(app, 'own-t') }; save(); };
+    ta.addEventListener('input', function () { upd(); saveOwn(); }); upd();
+    attachSuggest(app.querySelector('#own-add'), function (v) {
+      var cur = splitVerbs(ta.value); if (cur.indexOf(v) < 0) cur.push(v);
+      ta.value = cur.join('\n'); upd(); saveOwn();
+    });
     bindSettings(app);
     app.querySelectorAll('[data-own]').forEach(function (b) {
       b.onclick = function () {
@@ -227,17 +254,56 @@
       };
     });
   }
+  /* ---------- Voix (synthèse vocale du navigateur, aucune donnée envoyée par la page) ---------- */
+  var CAN_SPEAK = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+  var frVoice = null;
+  function pickVoice() {
+    if (!CAN_SPEAK) return null;
+    var vs = speechSynthesis.getVoices().filter(function (v) { return /^fr/i.test(v.lang); });
+    var pref = ['fr-FR', 'fr-CH', 'fr-BE', 'fr-CA'];
+    vs.sort(function (a, b) { var ia = pref.indexOf(a.lang.replace('_', '-')), ib = pref.indexOf(b.lang.replace('_', '-')); ia = ia < 0 ? 9 : ia; ib = ib < 0 ? 9 : ib; return ia - ib || (b.localService - a.localService); });
+    frVoice = vs[0] || null; return frVoice;
+  }
+  if (CAN_SPEAK) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) { } }
+  function speak(text, queue) {
+    if (!CAN_SPEAK || !text) return;
+    try {
+      if (!queue) speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = (frVoice && frVoice.lang) || 'fr-FR'; if (frVoice) u.voice = frVoice; u.rate = 0.9;
+      speechSynthesis.speak(u);
+    } catch (e) { }
+  }
+  function sayBtn(text, label) {
+    if (!CAN_SPEAK) return '';
+    return '<button type="button" class="say" data-say="' + esc(text) + '" aria-label="' + esc((label || t('listen')) + ' : ' + text.replace(/\n/g, ', ')) + '" title="' + esc(t('listen')) + '">🔊</button>';
+  }
+  function joinLab(lab, ans) {
+    if (/^\(/.test(lab)) return ans;
+    lab = lab.split(' / ')[0];
+    return /'$/.test(lab) ? lab + ans : lab + ' ' + ans;
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-say]'); if (!b) return;
+    e.preventDefault();
+    b.getAttribute('data-say').split('\n').forEach(function (p, i) { speak(p, i > 0); });
+  });
+
   function settingsHtml() {
     return '<div class="row" style="gap:24px;margin-bottom:14px">' +
       '<div class="field" style="margin:0"><span class="lbl">' + esc(t('accents')) + '</span><div class="seg">' +
       '<label><input type="radio" name="acc" value="strict"' + (S.accents !== 'tol' ? ' checked' : '') + '><span>' + esc(t('accStrict')) + '</span></label>' +
       '<label><input type="radio" name="acc" value="tol"' + (S.accents === 'tol' ? ' checked' : '') + '><span>' + esc(t('accTol')) + '</span></label></div></div>' +
       '<div class="field" style="margin:0"><label for="nq">' + esc(t('nq')) + '</label><select id="nq" style="width:auto">' +
-      [10, 20, 30, 50].map(function (n) { return '<option' + (S.nq === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div></div>' +
-      '<p class="muted small">' + esc(t('accHelp')) + '</p>';
+      [10, 20, 30, 50].map(function (n) { return '<option' + (S.nq === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div>' +
+      (CAN_SPEAK ? '<div class="field" style="margin:0"><span class="lbl">🔊 ' + esc(t('voice')) + '</span><div class="seg">' +
+      '<label><input type="radio" name="voice" value="manual"' + (S.voice !== 'auto' ? ' checked' : '') + '><span>' + esc(t('voiceManual')) + '</span></label>' +
+      '<label><input type="radio" name="voice" value="auto"' + (S.voice === 'auto' ? ' checked' : '') + '><span>' + esc(t('voiceAuto')) + '</span></label></div></div>' : '') + '</div>' +
+      '<p class="muted small">' + esc(t('accHelp')) + (CAN_SPEAK ? ' ' + esc(t('voiceHelp')) : '') + '</p>';
   }
   function bindSettings(root) {
     root.querySelectorAll('input[name="acc"]').forEach(function (r) { r.onchange = function () { S.accents = r.value; save(); }; });
+    root.querySelectorAll('input[name="voice"]').forEach(function (r) { r.onchange = function () { S.voice = r.value; save(); }; });
     var nq = root.querySelector('#nq'); if (nq) nq.onchange = function () { S.nq = +nq.value; save(); };
   }
   function adaptModal(i) {
@@ -254,12 +320,70 @@
       };
     });
   }
-  function verbChips(el, verbs, clickable) {
+  function verbChips(el, verbs, clickable, onRemove) {
     el.innerHTML = verbs.map(function (v) {
       var p = C.parse(v), cls = !p.ok ? 'bad' : p.guess ? 'warn' : 'ok', lab = !p.ok ? t('vBad') : p.guess ? t('vWarn') : '';
-      return '<button type="button" class="chip ' + cls + '" data-v="' + esc(v) + '" title="' + esc(lab || t('vOk')) + '">' + (p.ok ? '' : '✗ ') + (p.guess ? '⚠ ' : '') + esc(v) + (lab ? ' · ' + esc(lab) : '') + '</button>';
+      var chip = '<button type="button" class="chip ' + cls + '" data-v="' + esc(v) + '" title="' + esc(lab || t('vOk')) + '">' + (p.ok ? '' : '✗ ') + (p.guess ? '⚠ ' : '') + esc(v) + (lab ? ' · ' + esc(lab) : '') + '</button>';
+      return onRemove ? '<span class="chip-wrap">' + chip + '<button type="button" class="chip-x" data-rm="' + esc(v) + '" aria-label="' + esc(t('remove') + ' ' + v) + '">×</button></span>' : chip;
     }).join('');
     el.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { if (C.parse(b.getAttribute('data-v')).ok) conjModal(b.getAttribute('data-v'), !modal.hidden); }; });
+    if (onRemove) el.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { onRemove(b.getAttribute('data-rm')); }; });
+  }
+
+  /* ---------- Écriture prédictive des verbes ---------- */
+  var SUGG = null;
+  function suggIndex() {
+    if (SUGG) return SUGG;
+    var f = function (s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe'); };
+    SUGG = C.suggestions().map(function (v) { var base = v.replace(/^se /, '').replace(/^s'/, ''); return { v: v, f: f(v), b: f(base) }; });
+    SUGG.fold = f;
+    return SUGG;
+  }
+  function suggestHtml(id) {
+    return '<div class="sugg"><input type="text" id="' + id + '" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="' + id + '-list" placeholder="' + esc(t('addPh')) + '"' + inputAttrs() + '>' +
+      '<ul class="sugg-list" id="' + id + '-list" role="listbox" hidden></ul></div>';
+  }
+  function attachSuggest(inp, onPick) {
+    var list = document.getElementById(inp.id + '-list'), items = [], cur = -1;
+    function close() { list.hidden = true; inp.setAttribute('aria-expanded', 'false'); cur = -1; }
+    function render() {
+      var idx = suggIndex(), q = idx.fold(inp.value.trim().replace(/[’`´]/g, "'"));
+      if (q.length < 1) { items = []; close(); return; }
+      var a = [], b = [];
+      idx.forEach(function (x) {
+        if (x.f.indexOf(q) === 0 || x.b.indexOf(q) === 0) a.push(x.v);
+        else if (q.length >= 3 && x.f.indexOf(q) > 0) b.push(x.v);
+      });
+      a.sort(function (x, y) { return x.length - y.length || x.localeCompare(y, 'fr'); });
+      items = a.concat(b).slice(0, 8);
+      cur = items.length ? 0 : -1;
+      if (!items.length && q.length < 3) { close(); return; }
+      list.innerHTML = items.length ? items.map(function (v, i) { return '<li role="option" id="' + inp.id + '-o' + i + '" data-i="' + i + '"' + (i === cur ? ' aria-selected="true"' : '') + '>' + esc(v) + '</li>'; }).join('')
+        : '<li class="none">' + esc(t('noMatch')) + '</li>';
+      list.hidden = false; inp.setAttribute('aria-expanded', 'true');
+      if (cur >= 0) inp.setAttribute('aria-activedescendant', inp.id + '-o' + cur); else inp.removeAttribute('aria-activedescendant');
+    }
+    function mark() {
+      list.querySelectorAll('[role=option]').forEach(function (li, i) { if (i === cur) { li.setAttribute('aria-selected', 'true'); li.scrollIntoView({ block: 'nearest' }); } else li.removeAttribute('aria-selected'); });
+      if (cur >= 0) inp.setAttribute('aria-activedescendant', inp.id + '-o' + cur);
+    }
+    function pick(v) { if (!v) return; onPick(v); inp.value = ''; close(); inp.focus(); }
+    inp.addEventListener('input', render);
+    inp.addEventListener('focus', function () { if (inp.value.trim()) render(); });
+    inp.addEventListener('blur', function () { setTimeout(close, 150); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); if (list.hidden) render(); cur = (cur + 1) % items.length; mark(); }
+      else if (e.key === 'ArrowUp' && items.length) { e.preventDefault(); cur = (cur - 1 + items.length) % items.length; mark(); }
+      else if (e.key === 'Enter' || e.key === 'Tab' && !list.hidden && items.length) {
+        if (e.key === 'Tab' && !inp.value.trim()) return;
+        e.preventDefault();
+        if (cur >= 0 && items[cur]) pick(items[cur]);
+        else { var raw = C.norm(inp.value); if (raw && C.parse(raw).ok) pick(raw); }
+      } else if (e.key === 'Escape') { if (!list.hidden) { e.stopPropagation(); close(); } }
+    });
+    list.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    document.addEventListener('pointerdown', function (e) { if (!list.hidden && !inp.parentNode.contains(e.target)) close(); });
+    list.addEventListener('click', function (e) { var li = e.target.closest('[data-i]'); if (li) pick(items[+li.getAttribute('data-i')]); });
   }
 
   /* ---------- Séances ---------- */
@@ -362,7 +486,7 @@
     var s = session; if (!s) return go('home');
     if (!s.queue.length) { view = 'result'; return renderResult(); }
     var cur = s.queue[0], it = cur.it;
-    var h = bar() + '<section class="qcard"><div class="qhead">' + tenseHtml(it.t) + '</div><div class="verb">' + esc(it.v) + '</div>';
+    var h = bar() + '<section class="qcard"><div class="qhead">' + tenseHtml(it.t) + '</div><div class="verb">' + esc(it.v) + ' ' + sayBtn(it.v) + '</div>';
     if (s.mode === 'table') {
       h += '<div class="tbl">';
       it.tb.forEach(function (cell, k) {
@@ -385,6 +509,7 @@
     function doCheck() {
       checkedOnce = true;
       var anyWrong = false;
+      var spoken = [];
       if (s.mode === 'table') {
         app.querySelectorAll('.trow').forEach(function (row) {
           var k = +row.getAttribute('data-k'), cell = it.tb[k], inp = row.querySelector('.ans'), fix = row.querySelector('.fix');
@@ -397,7 +522,10 @@
             fix.hidden = false; fix.innerHTML = (r === 'accent' ? esc(t('accent')) + ' ' : '✗ ' + esc(t('solution')) + ' ') + '<b>' + esc(answersFor(cell, k, { both: true }).slice(0, 2).join(' / ')) + '</b>';
             s.errors.push({ v: it.v, t: it.t, k: k, fem: false, given: inp.value, right: cell.m[0], label: subjLabel(k, cell, it, { both: true }) });
           }
+          var full = joinLab(subjLabel(k, cell, it, { both: true }), cell.m[0]); spoken.push(full);
+          if (CAN_SPEAK) row.insertAdjacentHTML('beforeend', '<span class="say-cell">' + sayBtn(full) + '</span>');
         });
+        if (CAN_SPEAK) app.querySelector('.qfoot').insertAdjacentHTML('afterbegin', '<button type="button" class="btn ghost" data-say="' + esc(spoken.join('\n')) + '">🔊 ' + esc(t('listenAll')) + '</button>');
         s.queue.shift();
         if (anyWrong && cur.retry < 1) { cur.retry++; s.queue.push(cur); s.total++; }
         s.done++;
@@ -407,13 +535,14 @@
         inp.readOnly = true;
         if (r === 'ok' || r === 'acok') {
           s.ok++; s.streak++; s.best = Math.max(s.best, s.streak); row.classList.add(r === 'ok' ? 'ok' : 'ac');
-          fb.innerHTML = '<div class="feedback ' + (r === 'ok' ? 'ok' : 'ac') + '">✓ ' + esc(r === 'ok' ? t('correct') : t('accentOk')) + ' <span class="corr">' + esc(subjLabel(cur.k, cell, it, { fem: cur.fem })) + ' ' + esc(right) + '</span></div>';
+          fb.innerHTML = '<div class="feedback ' + (r === 'ok' ? 'ok' : 'ac') + '">✓ ' + esc(r === 'ok' ? t('correct') : t('accentOk')) + ' <span class="corr">' + esc(joinLab(subjLabel(cur.k, cell, it, { fem: cur.fem }), right)) + '</span> ' + sayBtn(joinLab(subjLabel(cur.k, cell, it, { fem: cur.fem }), right)) + '</div>';
         } else {
           anyWrong = true; s.ko++; s.streak = 0; row.classList.add(r === 'accent' ? 'ac' : 'ko');
           fb.innerHTML = '<div class="feedback ' + (r === 'accent' ? 'ac' : 'ko') + '">' + (r === 'accent' ? esc(t('accent')) : '✗ ' + esc(t('wrong'))) + ' ' + esc(t('solution')) +
-            ' <span class="corr">' + esc(subjLabel(cur.k, cell, it, { fem: cur.fem })) + ' ' + esc(right) + '</span>' + (cur.retry < 1 ? '<br><span class="small">' + esc(t('again')) + '</span>' : '') + '</div>';
+            ' <span class="corr">' + esc(joinLab(subjLabel(cur.k, cell, it, { fem: cur.fem }), right)) + '</span> ' + sayBtn(joinLab(subjLabel(cur.k, cell, it, { fem: cur.fem }), right)) + (cur.retry < 1 ? '<br><span class="small">' + esc(t('again')) + '</span>' : '') + '</div>';
           s.errors.push({ v: it.v, t: it.t, k: cur.k, fem: cur.fem, given: inp.value, right: right, label: subjLabel(cur.k, cell, it, { fem: cur.fem }) });
         }
+        spoken.push(joinLab(subjLabel(cur.k, cell, it, { fem: cur.fem }), right));
         s.queue.shift();
         if (anyWrong && cur.retry < 1) { cur.retry++; s.queue.splice(Math.min(3, s.queue.length), 0, cur); s.total++; }
         s.done++;
@@ -423,6 +552,7 @@
       app.querySelector('.train-bar').replaceWith(tmp.firstChild);
       app.querySelector('#quit').onclick = function () { view = 'result'; renderResult(); };
       btn.textContent = s.queue.length ? t('next') + ' →' : t('finish') + ' →';
+      if (S.voice === 'auto') spoken.forEach(function (p, i) { speak(p, i > 0); });
       btn.focus();
     }
     btn.onclick = function () { if (!checkedOnce) doCheck(); else renderTrain(); };
@@ -447,7 +577,7 @@
     if (s.errors.length) {
       h += '<h2>' + esc(t('resultErrors')) + '</h2><div class="tablewrap"><table class="list"><thead><tr><th>' + esc(t('colVerb')) + '</th><th>' + esc(t('colTense')) + '</th><th>' + esc(t('colYour')) + '</th><th>' + esc(t('colRight')) + '</th></tr></thead><tbody>';
       s.errors.forEach(function (e) {
-        h += '<tr><td><button type="button" class="linkbtn" data-v="' + esc(e.v) + '">' + esc(e.v) + '</button></td><td>' + esc(tenseName(e.t)) + '</td><td class="wrong">' + esc(e.given || '—') + '</td><td><b>' + esc(e.label + ' ' + e.right) + '</b></td></tr>';
+        h += '<tr><td><button type="button" class="linkbtn" data-v="' + esc(e.v) + '">' + esc(e.v) + '</button></td><td>' + esc(tenseName(e.t)) + '</td><td class="wrong">' + esc(e.given || '—') + '</td><td><b>' + esc(joinLab(e.label, e.right)) + '</b> ' + sayBtn(joinLab(e.label, e.right)) + '</td></tr>';
       });
       h += '</tbody></table></div>';
     } else h += '<p class="infobox">' + esc(t('resultNone')) + '</p>';
@@ -468,12 +598,15 @@
     C.TENSES.forEach(function (x) {
       var tb = C.table(info, x.id); if (!tb || !tb.some(Boolean)) return;
       var it = { t: x.id, info: info };
-      h += '<div class="box"><h4>' + esc(x.fr) + '</h4>' + tb.map(function (cell, k) {
+      var lines = [];
+      var body = tb.map(function (cell, k) {
         if (!cell) return '';
         var lab = subjLabel(k, cell, it, { both: true });
+        lines.push(joinLab(lab, cell.m[0]));
         if (x.id === 'imp') return '<div>' + esc(cell.m[0]) + '</div>';
         return '<div>' + esc(lab) + (/'$/.test(lab) ? '' : ' ') + esc(cell.m.slice(0, 2).join(' / ')) + '</div>';
-      }).join('') + '</div>';
+      }).join('');
+      h += '<div class="box"><h4>' + esc(x.fr) + ' ' + sayBtn(lines.join('\n'), x.fr) + '</h4>' + body + '</div>';
     });
     return h + '</div>';
   }
@@ -491,8 +624,10 @@
   function renderProf() {
     var h = '<h1>' + esc(t('profTitle')) + '</h1><p>' + esc(t('profIntro')) + '</p>' +
       '<div class="row"><button type="button" class="btn" id="new">' + esc(t('newList')) + '</button>' +
-      '<label class="btn ghost" tabindex="0">' + esc(t('import')) + '<input type="file" id="imp" accept=".json,application/json" hidden></label>' +
+      '<button type="button" class="btn ghost" id="imp-btn">' + esc(t('import')) + '</button><input type="file" id="imp" accept=".csv,.txt,.json,.pdf,text/csv,application/json,application/pdf" hidden>' +
       '<button type="button" class="btn ghost" id="exp">' + esc(t('exportAll')) + '</button><button type="button" class="btn ghost" id="rest">' + esc(t('restore')) + '</button></div>';
+    h += '<div class="panel"><h3>' + esc(t('impTitle')) + '</h3><p class="small">' + esc(t('impText')) + '</p><p class="small" style="margin:0"><b>' + esc(t('impEx')) + '</b></p><ul class="small ex-links">' +
+      '<li><a href="exemples/exemple-une-ligne-par-verbe.csv" download>' + esc(t('ex1')) + '</a></li><li><a href="exemples/exemple-une-ligne-par-liste.csv" download>' + esc(t('ex2')) + '</a></li><li><a href="exemples/exemple-verbes-seuls.csv" download>' + esc(t('ex3')) + '</a></li></ul></div>';
     h += '<h2>' + esc(t('lists')) + '</h2><p class="muted small">' + esc(t('shareHelp')) + '</p><div class="prof-list">';
     S.lists.forEach(function (l, i) {
       var vv = validVerbs(l.verbs);
@@ -513,13 +648,8 @@
       DEFAULTS.forEach(function (d) { if (names.indexOf(d.name) < 0) S.lists.push(clone(d)); });
       save(); renderProf(); flash(t('restored'));
     };
-    app.querySelector('#imp').onchange = function (e) {
-      var f = e.target.files[0]; if (!f) return;
-      var rd = new FileReader();
-      rd.onload = function () { var n = mergeLists(rd.result); if (n) { renderProf(); flash(n + ' ' + t('imported')); } else flash(t('importErr')); };
-      rd.readAsText(f);
-    };
-    app.querySelector('label.btn').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); app.querySelector('#imp').click(); } });
+    app.querySelector('#imp-btn').onclick = function () { app.querySelector('#imp').click(); };
+    app.querySelector('#imp').onchange = function (e) { var f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); };
     app.querySelectorAll('[data-a]').forEach(function (b) {
       b.onclick = function () {
         var i = +b.getAttribute('data-i'), a = b.getAttribute('data-a'), L = S.lists;
@@ -553,6 +683,166 @@
     app.querySelector('#lkb').onclick = look;
     lk.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); look(); } });
   }
+  /* ---------- Import CSV / PDF / JSON ---------- */
+  function fold(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, ''); }
+  var TENSE_ALIAS = {};
+  C.TENSES.forEach(function (x) { TENSE_ALIAS[fold(x.fr)] = x.id; TENSE_ALIAS[fold(x.de)] = x.id; TENSE_ALIAS[fold(x.id)] = x.id; });
+  [['present', 'pres'], ['praesens', 'pres'], ['prasens', 'pres'], ['indicatifpresent', 'pres'], ['pc', 'pc'], ['perfekt', 'pc'], ['imparfait', 'impf'], ['pqp', 'pqp'], ['futur', 'fut'], ['futursimple', 'fut'],
+   ['futurproche', 'fproche'], ['passerecent', 'precent'], ['passesimple', 'ps'], ['conditionnel', 'cond'], ['conditionnelpresent', 'cond'], ['conditionnelpasse', 'condp'],
+   ['subjonctif', 'subj'], ['subjonctifpresent', 'subj'], ['subjonctifpasse', 'subjp'], ['imperatif', 'imp'], ['imperatifpresent', 'imp'], ['imperativ', 'imp'], ['futuranterieur', 'fant']].forEach(function (p) { TENSE_ALIAS[p[0]] = p[1]; });
+  function parseTenses(s) {
+    var out = [];
+    String(s || '').split(/[+|\/,]| et | und /).forEach(function (x) { var id = TENSE_ALIAS[fold(x)]; if (id && out.indexOf(id) < 0) out.push(id); });
+    return out;
+  }
+  function parseCSV(text) {
+    text = String(text).replace(/^﻿/, '');
+    var first = text.split(/\r?\n/)[0] || '', sep = ';';
+    var counts = { ';': (first.match(/;/g) || []).length, ',': (first.match(/,/g) || []).length, '\t': (first.match(/\t/g) || []).length };
+    if (counts['\t'] > counts[';'] && counts['\t'] >= counts[',']) sep = '\t'; else if (counts[','] > counts[';']) sep = ',';
+    var rows = [], row = [], cell = '', q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charAt(i);
+      if (q) { if (c === '"') { if (text.charAt(i + 1) === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+      else if (c === '"') q = true;
+      else if (c === sep) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text.charAt(i + 1) === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.map(function (r) { return r.map(function (x) { return x.trim(); }); }).filter(function (r) { return r.some(Boolean); });
+  }
+  var HEAD = { list: ['liste', 'list', 'nom', 'name', 'nomdelaliste', 'listenname'], verb: ['verbe', 'verbes', 'verb', 'verben', 'infinitif', 'infinitiv'], tense: ['temps', 'tense', 'tenses', 'zeit', 'zeiten'], level: ['niveau', 'level', 'stufe', 'niv'], desc: ['consigne', 'description', 'auftrag', 'instructions'] };
+  function csvToLists(text, fileName) {
+    var rows = parseCSV(text); if (!rows.length) return [];
+    var col = {}, h = rows[0].map(fold), hasHead = false;
+    Object.keys(HEAD).forEach(function (k) { h.forEach(function (x, i) { if (HEAD[k].indexOf(x) >= 0 && col[k] == null) { col[k] = i; hasHead = true; } }); });
+    if (hasHead) rows = rows.slice(1);
+    else if (rows[0].length === 1) col = { verb: 0 };
+    else col = { list: 0, level: 1, tense: 2, verb: 3 };
+    if (col.verb == null) return [];
+    var base = String(fileName || 'Liste').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim() || 'Liste';
+    var by = {}, order = [];
+    rows.forEach(function (r) {
+      var name = col.list != null && r[col.list] ? r[col.list] : base;
+      if (!by[name]) { by[name] = { name: name.slice(0, 80), level: '', desc: '', verbs: [], tenses: [] }; order.push(name); }
+      var L = by[name];
+      if (col.level != null && r[col.level] && !L.level) L.level = r[col.level].toUpperCase().slice(0, 10);
+      if (col.desc != null && r[col.desc] && !L.desc) L.desc = r[col.desc].slice(0, 300);
+      if (col.tense != null) parseTenses(r[col.tense]).forEach(function (x) { if (L.tenses.indexOf(x) < 0) L.tenses.push(x); });
+      splitVerbs(r[col.verb] || '').forEach(function (v) { if (L.verbs.indexOf(v) < 0) L.verbs.push(v); });
+    });
+    return order.map(function (n) { var L = by[n]; if (!L.tenses.length) L.tenses = ['pres']; L.verbs = L.verbs.slice(0, 200); return L; }).filter(function (L) { return L.verbs.length; });
+  }
+  function importFile(f) {
+    var name = f.name || '', ext = (name.split('.').pop() || '').toLowerCase();
+    if (ext === 'pdf' || f.type === 'application/pdf') return pdfImport(f);
+    var rd = new FileReader();
+    rd.onload = function () {
+      var txt = String(rd.result || ''), lists = null;
+      if (ext === 'json' || /^\s*[\[{]/.test(txt)) {
+        var n = mergeLists(txt); if (n) { renderProf(); flash(n + ' ' + t('imported')); } else flash(t('importErr'));
+        return;
+      }
+      lists = csvToLists(txt, name);
+      if (!lists.length) { flash(t('importErr')); return; }
+      importPreview(lists);
+    };
+    rd.readAsText(f, 'utf-8');
+  }
+  function importPreview(lists) {
+    var names = S.lists.map(function (l) { return l.name; });
+    var h = '<h2>' + esc(t('impPreview')) + '</h2><div class="prof-list">';
+    lists.forEach(function (l) {
+      var bad = l.verbs.filter(function (v) { return !C.parse(v).ok; });
+      h += '<div class="prof-item" style="grid-template-columns:1fr"><div class="meta"><b>' + esc(l.name) + '</b><span class="muted small">' + esc((l.level ? l.level + ' · ' : '') + validVerbs(l.verbs).length + ' ' + t('verbs') + ' · ' + l.tenses.map(tenseName).join(', ')) +
+        (names.indexOf(l.name) >= 0 ? ' · ' + esc(t('impReplace')) : '') + '</span><div class="verbs-preview">' + esc(validVerbs(l.verbs).join(', ')) + '</div>' +
+        (bad.length ? '<div class="small"><span class="chip bad">✗ ' + esc(t('impUnknown')) + ' ' + esc(bad.join(', ')) + '</span></div>' : '') + '</div></div>';
+    });
+    h += '</div><div class="qfoot"><button type="button" class="btn" id="i-ok">' + esc(t('impDo')) + ' (' + lists.length + ')</button><button type="button" class="btn ghost" id="i-no">' + esc(t('cancel')) + '</button></div>';
+    openModal(h);
+    modalBody.querySelector('#i-no').onclick = closeModal;
+    modalBody.querySelector('#i-ok').onclick = function () {
+      var n = mergeLists({ lists: lists.map(pack) }); closeModal(); renderProf(); flash(n + ' ' + t('imported'));
+    };
+  }
+
+  /* PDF : pdf.js chargé seulement à la demande */
+  var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  function loadPdfJs() {
+    return new Promise(function (res, rej) {
+      if (window.pdfjsLib) return res(window.pdfjsLib);
+      var s = document.createElement('script'); s.src = PDFJS + 'pdf.min.js';
+      s.onload = function () { if (!window.pdfjsLib) return rej(new Error('pdfjs')); window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; res(window.pdfjsLib); };
+      s.onerror = function () { rej(new Error('offline')); };
+      document.head.appendChild(s);
+    });
+  }
+  var NOT_VERBS = {};
+  ('mer hiver cahier premier premiere dernier papier panier metier quartier clavier escalier janvier fevrier boulanger etranger leger cher fier hier super laser poster hamster boucher berger danger fer ver vers enfer cuiller cuillere soir noir miroir couloir espoir trottoir devoir_ pouvoir_ tir desir loisir plaisir saphir zephyr cuir avenir_ souvenir_ elixir martyr ' +
+   'atelier sentier glacier pompier policier fermier cavalier conseiller dossier fichier courrier routier collier tablier rosier pommier poirier cerisier potier ouvrier chevalier sorcier geolier banquier caissier calendrier palmier ' +
+   'autre notre votre lettre maitre metre litre titre chiffre livre libre pauvre propre membre nombre ombre ordre centre theatre fenetre ministre registre monstre ventre arbre sucre timbre tigre vinaigre poivre cadre quatre faire_ ' +
+   'leur leurs pour sur par cour four jour tour amour humour retour velours dire_ rire_ lire_ cire empire sire navire soupir').split(' ').forEach(function (w) { if (w.slice(-1) !== '_') NOT_VERBS[w] = 1; });
+  function findVerbs(text) {
+    var found = [], seen = {};
+    text = String(text).replace(/[’`´]/g, "'").replace(/-\s*\n\s*/g, '');
+    var L = 'A-Za-zÀ-ÖØ-öø-ÿŒœ';
+    var re = new RegExp("(?:(?<![" + L + "])(se|s'|me|m'|te|t')\\s*)?(?<![" + L + "])([" + L + "]{2,}(?:er|ir|re|oir))(?![" + L + "])", 'g'), m;
+    while ((m = re.exec(text))) {
+      var w = m[2].toLowerCase();
+      if (NOT_VERBS[fold(w)]) continue;
+      var info = C.parse(w);
+      if (!info.ok) continue;
+      var pronV = m[1] ? (C.startsVowel(w) ? "s'" + w : 'se ' + w) : null;
+      var cands = pronV ? [pronV] : [w];
+      cands.forEach(function (v) {
+        if (seen[v]) return; seen[v] = 1;
+        var known = C.isListed(w);
+        found.push({ v: v, ok: C.parse(v).ok, known: known });
+      });
+    }
+    return found;
+  }
+  function pdfImport(f) {
+    openModal('<h2>' + esc(t('pdfTitle')) + '</h2><p role="status">' + esc(t('pdfLoading')) + '</p>');
+    loadPdfJs().then(function (lib) {
+      return f.arrayBuffer().then(function (buf) { return lib.getDocument({ data: buf, isEvalSupported: false }).promise; }).then(function (pdf) {
+        var pages = [], n = Math.min(pdf.numPages, 60);
+        for (var i = 1; i <= n; i++) pages.push(pdf.getPage(i).then(function (p) { return p.getTextContent(); }).then(function (tc) { return tc.items.map(function (it) { return it.str + (it.hasEOL ? '\n' : ' '); }).join(''); }));
+        return Promise.all(pages);
+      }).then(function (texts) { pdfChoose(findVerbs(texts.join('\n')), f.name); }, function () { openModal('<h2>' + esc(t('pdfTitle')) + '</h2><p class="infobox">' + esc(t('pdfErr')) + '</p><div class="qfoot"><button type="button" class="btn" data-close>' + esc(t('close')) + '</button></div>'); modalBody.querySelector('[data-close]').onclick = closeModal; });
+    }, function () {
+      openModal('<h2>' + esc(t('pdfTitle')) + '</h2><p class="infobox">' + esc(t('pdfOnline')) + '</p><div class="qfoot"><button type="button" class="btn" data-close>' + esc(t('close')) + '</button></div>'); modalBody.querySelector('[data-close]').onclick = closeModal;
+    });
+  }
+  function pdfChoose(found, fileName) {
+    var h = '<h2>' + esc(t('pdfTitle')) + '</h2>';
+    if (!found.length) {
+      openModal(h + '<p class="infobox">' + esc(t('pdfNone')) + '</p><div class="qfoot"><button type="button" class="btn" data-close>' + esc(t('close')) + '</button></div>');
+      modalBody.querySelector('[data-close]').onclick = closeModal; return;
+    }
+    h += '<p class="small">' + esc(t('pdfText')) + '</p>' +
+      '<div class="field"><label for="p-name">' + esc(t('fName')) + '</label><input type="text" id="p-name" maxlength="80" value="' + esc(String(fileName || 'PDF').replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ')) + '"></div>' +
+      '<div class="row" style="margin-bottom:8px"><button type="button" class="btn ghost small" id="p-all">' + esc(t('pdfAll')) + '</button><button type="button" class="btn ghost small" id="p-none">' + esc(t('pdfNoneBtn')) + '</button></div>' +
+      '<div class="pdf-verbs">' + found.map(function (x, i) {
+        return '<label class="check pdf-v' + (x.ok ? '' : ' unk') + '"><input type="checkbox" value="' + i + '"' + (x.ok && x.known ? ' checked' : '') + (x.ok ? '' : ' disabled') + '><span>' + esc(x.v) + (x.ok ? '' : ' <span class="de">' + esc(t('vBad')) + '</span>') + '</span></label>';
+      }).join('') + '</div>' +
+      '<div class="field" style="margin-top:12px"><span class="lbl">' + esc(t('fTenses')) + '</span>' + tenseChecks('p-t', ['pres']) + '</div>' +
+      '<div class="row"><button type="button" class="btn" id="p-ok">' + esc(t('pdfCreate')) + '</button><button type="button" class="btn ghost" id="p-no">' + esc(t('cancel')) + '</button><span class="muted small" id="p-msg" role="status"></span></div>';
+    openModal(h);
+    var boxes = modalBody.querySelectorAll('.pdf-verbs input:not([disabled])');
+    modalBody.querySelector('#p-all').onclick = function () { boxes.forEach(function (b) { b.checked = true; }); };
+    modalBody.querySelector('#p-none').onclick = function () { boxes.forEach(function (b) { b.checked = false; }); };
+    modalBody.querySelector('#p-no').onclick = closeModal;
+    modalBody.querySelector('#p-ok').onclick = function () {
+      var verbs = Array.prototype.filter.call(boxes, function (b) { return b.checked; }).map(function (b) { return found[+b.value].v; });
+      var ts = checked(modalBody, 'p-t'), name = modalBody.querySelector('#p-name').value.trim() || 'PDF', msg = modalBody.querySelector('#p-msg');
+      if (!verbs.length) { msg.textContent = t('chooseVerb'); return; }
+      if (!ts.length) { msg.textContent = t('chooseTense'); return; }
+      var n = mergeLists({ lists: [{ n: name, v: verbs, t: ts }] }); closeModal(); renderProf(); flash(n + ' ' + t('imported'));
+    };
+  }
+
   function pack(l) { return { n: l.name, l: l.level || '', d: l.desc || '', v: l.verbs, t: l.tenses }; }
   function unpack(o) {
     if (!o || typeof o !== 'object') return null;
@@ -589,6 +879,7 @@
       '<div class="row" style="align-items:flex-start"><div class="field" style="flex:3;min-width:220px"><label for="e-name">' + esc(t('fName')) + '</label><input type="text" id="e-name" maxlength="80" value="' + esc(l.name) + '"></div>' +
       '<div class="field" style="flex:1;min-width:110px"><label for="e-lvl">' + esc(t('fLevel')) + '</label><select id="e-lvl">' + ['', 'A1', 'A2', 'B1', 'B2', 'C1'].map(function (x) { return '<option' + (x === l.level ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div></div>' +
       '<div class="field"><label for="e-desc">' + esc(t('fDesc')) + '</label><input type="text" id="e-desc" maxlength="300" value="' + esc(l.desc || '') + '"></div>' +
+      '<div class="field"><label for="e-add">' + esc(t('addVerb')) + '</label>' + suggestHtml('e-add') + '</div>' +
       '<div class="field"><label for="e-verbs">' + esc(t('fVerbs')) + '</label><textarea id="e-verbs" spellcheck="false" autocapitalize="off">' + esc(l.verbs.join('\n')) + '</textarea><div class="chips" id="e-chips"></div><p class="muted small">' + esc(t('vLegend')) + '</p></div>' +
       '<div class="field"><span class="lbl">' + esc(t('fTenses')) + '</span>' + tenseChecks('e-t', l.tenses) + '</div>' +
       '<div class="row"><button type="button" class="btn" id="e-save">' + esc(t('save')) + '</button><button type="button" class="btn ghost" id="e-cancel">' + esc(t('cancel')) + '</button><span class="muted small" id="e-msg" role="status"></span></div>';
@@ -602,6 +893,7 @@
     var ta = modalBody.querySelector('#e-verbs'), chips = modalBody.querySelector('#e-chips');
     var upd = function () { verbChips(chips, splitVerbs(ta.value), true); };
     ta.addEventListener('input', upd); upd();
+    attachSuggest(modalBody.querySelector('#e-add'), function (v) { var cur = splitVerbs(ta.value); if (cur.indexOf(v) < 0) cur.push(v); ta.value = cur.join('\n'); upd(); });
     reopenEditor = null;
     chips.addEventListener('click', function () { reopenEditor = function (st) { editList(i, st); }; }, true);
     modalBody.querySelector('#e-cancel').onclick = closeModal;

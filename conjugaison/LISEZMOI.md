@@ -9,3 +9,9 @@ Site statique, sans serveur ni source externe : à mettre tel quel dans un dossi
 
 Listes : enregistrées dans le navigateur (localStorage). Partage aux élèves : Espace prof → cocher → « Lien pour les élèves ».
 Listes Didac de départ : tableau DEFAULTS au début de app.js.
+
+## v1.2 (29.11.2026)
+- Import CSV (Excel « CSV séparateur point-virgule », ou virgule / tabulation) avec aperçu ; colonnes liste, niveau, temps, verbe(s), consigne. Exemples dans `exemples/`.
+- Import PDF : pdf.js chargé à la demande depuis cdnjs (connexion Internet nécessaire), repérage des infinitifs, le prof coche. Les PDF scannés (images) ne sont pas lisibles.
+- Voix : synthèse vocale du navigateur (voix française), boutons 🔊 + option « Lecture auto ».
+- Écriture prédictive des verbes (Ma sélection + éditeur prof), sans accents obligatoires.

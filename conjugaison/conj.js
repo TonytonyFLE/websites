@@ -370,5 +370,7 @@
       .sort(function (a, b) { return a.localeCompare(b, 'fr'); });
   }
 
-  G.Conj = { TENSES: TENSES, parse: parse, table: table, subject: subject, check: check, norm: norm, startsVowel: startsVowel, suggestions: suggestions };
+  function isListed(v) { v = clean(v); return !!(V3[v] || GROUP2[v] || COMMON_ER.indexOf(v) >= 0); }
+
+  G.Conj = { isListed: isListed, TENSES: TENSES, parse: parse, table: table, subject: subject, check: check, norm: norm, startsVowel: startsVowel, suggestions: suggestions };
 })(window);
