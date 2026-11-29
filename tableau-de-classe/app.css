@@ -1028,3 +1028,13 @@ body.ro .w-col, body.ro .w-cols { display: none !important; }
 .w.is-compact .mm-hint { display: none; }
 
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
+
+/* ---- Personnalisation Laura : bandeau léopard ---- */
+.top { background-color: #3B2412; background-image: linear-gradient(rgba(27,17,10,.55), rgba(27,17,10,.55)), url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22100%22%20viewBox%3D%220%200%20160%20100%22%3E%3Crect%20width%3D%22160%22%20height%3D%22100%22%20fill%3D%22%23C98B3C%22%2F%3E%3Cg%20fill%3D%22%239A5F26%22%20stroke%3D%22%231B110A%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-dasharray%3D%2213%206%209%207%22%3E%3Cellipse%20cx%3D%2222%22%20cy%3D%2222%22%20rx%3D%2211%22%20ry%3D%228.5%22%20transform%3D%22rotate%2820%2022%2022%29%22%2F%3E%3Cellipse%20cx%3D%2278%22%20cy%3D%2218%22%20rx%3D%2210%22%20ry%3D%227.5%22%20transform%3D%22rotate%28-30%2078%2018%29%22%2F%3E%3Cellipse%20cx%3D%22132%22%20cy%3D%2230%22%20rx%3D%2212%22%20ry%3D%229%22%20transform%3D%22rotate%2810%20132%2030%29%22%2F%3E%3Cellipse%20cx%3D%2246%22%20cy%3D%2268%22%20rx%3D%2211%22%20ry%3D%228.5%22%20transform%3D%22rotate%28-15%2046%2068%29%22%2F%3E%3Cellipse%20cx%3D%22106%22%20cy%3D%2274%22%20rx%3D%2210%22%20ry%3D%228%22%20transform%3D%22rotate%2835%20106%2074%29%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%231B110A%22%3E%3Ccircle%20cx%3D%2258%22%20cy%3D%2240%22%20r%3D%223.2%22%2F%3E%3Ccircle%20cx%3D%2298%22%20cy%3D%2244%22%20r%3D%222.6%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2282%22%20r%3D%223%22%2F%3E%3Ccircle%20cx%3D%22146%22%20cy%3D%2266%22%20r%3D%222.6%22%2F%3E%3Ccircle%20cx%3D%2276%22%20cy%3D%2292%22%20r%3D%222.2%22%2F%3E%3Ccircle%20cx%3D%22148%22%20cy%3D%228%22%20r%3D%222.2%22%2F%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%2248%22%20r%3D%222%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); background-size: auto, 160px 100px; }
+.top-btn { background: rgba(27,17,10,.35); }
+.top-btn:hover, .top-btn[aria-pressed="true"] { background: #fff; color: #3B2412; }
+.brand--perso { align-items: center; gap: 10px; }
+.brand-logo svg { width: 46px; height: 46px; display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); transform: rotate(-6deg); }
+.brand-txt { display: flex; flex-direction: column; line-height: 1; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.brand-txt b { font-size: 26px; font-weight: 800; font-style: italic; letter-spacing: .02em; }
+.brand-txt small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; opacity: .9; margin-top: 2px; }
