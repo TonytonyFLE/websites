@@ -200,5 +200,5 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.20.0 (29.11.2026) : mind map, liste de classe, 7 pages modèles de plus
 - Outil « Mind map » (mind) : sujet au centre, branches colorées (couleur par branche), Tab = branche, Entrée = idée voisine, double-clic = écrire / ajouter, glisser = déplacer, Suppr = effacer, export PNG.
 - Outil « Liste de classe » (roster) : toute la classe en colonnes ; mode Présences (même absences que le tirage) ou Cases à cocher avec intitulé (ex. Hausaufgabe abgegeben).
-- Démo : + Mathe (Prozent/Proportionalität), Lerntechniken, ABU Steuern, Gesundheit und Glück (Anti-Stress), Goethe B1, Klasse · Aktivität vorbereiten, Klasse · Admin.
+- Démo : + Mathe (Prozent/Proportionalität), Lerntechniken, VKB Steuern, Gesundheit und Glück (Anti-Stress), Goethe B1, Klasse · Aktivität vorbereiten, Klasse · Admin.
   Une « Demo-Klasse » fictive (16 prénoms, class.demo) est créée une seule fois pour les pages classe.

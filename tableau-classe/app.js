@@ -2389,7 +2389,7 @@ function addDemoCourse() {
     Object.assign(timer(25), box(.67, .6, .33, .4)),
     Object.assign(txt('<b>Auftrag</b><br>Ergänzt die Mindmap zu zweit (Doppelklick = neue Idee).<br>Ordnet dann die Lerntechniken.'), box(0, .49, .17, .51))]);
   // 8. Culture générale : les impôts
-  page('ABU · Steuern', 'blanc', [
+  page('VKB · Steuern', 'blanc', [
     Object.assign(exo('group', 'Direkte Steuern\nEinkommenssteuer\nVermögenssteuer\nGewinnsteuer\nKapitalsteuer\n\nIndirekte Steuern\nMehrwertsteuer (MWST)\nTabaksteuer\nMineralölsteuer\nAlkoholsteuer'), box(.17, 0, .43, .5)),
     Object.assign(exo('matrix', ' ; Bund ; Kanton ; Gemeinde\nMehrwertsteuer ; x ;  ; \nEinkommenssteuer ; x ; x ; x\nVermögenssteuer ;  ; x ; x\nMotorfahrzeugsteuer ;  ; x ; \nVerrechnungssteuer ; x ;  ; '), box(.17, .5, .43, .5)),
     Object.assign(exo('cross', 'Einkommen ; Lohn, auf den man Steuern zahlt\nAbzug ; Betrag, der das steuerbare Einkommen senkt\nGemeinde ; Kleinste politische Einheit\nKanton ; Bestimmt seinen eigenen Steuerfuss\nBund ; Erhebt die direkte Bundessteuer\nSteuererklärung ; Formular, das man jedes Jahr ausfüllt\nMehrwertsteuer ; Steuer auf fast alle Waren und Dienstleistungen'), box(.6, 0, .4, 1)),
