@@ -1080,14 +1080,77 @@ const WIDGETS = {
 
   /* ----- Exercices : texte lacunaire, associations, remettre dans l'ordre ----- */
   exo: {
-    icon: 'task-list', w: 720, h: 480, init: () => ({ kind: 'gap', text: '', listId: '', view: 'edit', bank: true, play: null }),
+    icon: 'task-list', w: 900, h: 600, big: true, init: () => ({ kind: 'gap', text: '', listId: '', view: 'edit', bank: true, play: null, pick: true }),
     mount(b, wd) {
       const st = wd.state;
       if (!st.texts) st.texts = { [st.kind]: st.text || '' };
-      const KINDS = ['gap', 'match', 'order', 'qcm'];
+      const KINDS = ['gap', 'order', 'table', 'match', 'memory', 'group', 'matrix', 'qcm', 'quiz', 'cross', 'hangman'];
+      const KGLYPH = { gap: 'A_C', order: '1·2·3', table: '▦', match: '⇄', memory: '▣▣', group: '▤▤', matrix: '⊞', qcm: '☑', quiz: '✎', cross: '✚', hangman: '_A_' };
+      const PAIRK = ['match', 'memory', 'quiz', 'hangman', 'cross'];
+      const MINN = { match: 2, order: 2, memory: 2, cross: 2, group: 2 };
+      const minN = () => MINN[st.kind] || 1;
+      const CHECKK = ['gap', 'match', 'order', 'qcm', 'group', 'matrix', 'cross', 'table'];
+      const SOLK = ['gap', 'table', 'cross'];
+      const base = ch => String(ch).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      const crossWord = f => String(f).replace(/œ/gi, 'oe').replace(/æ/gi, 'ae').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const MAXERR = 7;
+      function groupParse(t) { return String(t || '').replace(/\r/g, '').split(/\n\s*\n/).map(bl => bl.split('\n').map(x => x.trim()).filter(Boolean)).filter(L => L.length).map(L => ({ name: L[0].replace(/\s*:$/, ''), items: L.slice(1) })); }
+      const groupText = C => C.filter(c => c.name.trim() || c.items.some(x => x.trim())).map(c => [c.name.trim() || '…', ...c.items.map(x => x.trim()).filter(Boolean)].join('\n')).join('\n\n');
+      const splitCells = l => l.split(/\t|\s*;\s*/).map(x => x.trim());
+      function mxParse(t) {
+        const L = String(t || '').replace(/\r/g, '').split('\n').filter(x => x.trim()).map(splitCells);
+        const cols = (L[0] || ['']).slice(1); while (cols.length && !cols[cols.length - 1]) cols.pop();
+        return { cols, rows: L.slice(1).map(r => ({ t: r[0] || '', ok: cols.map((_, j) => /^[x✓✔*+1]$/i.test(r[j + 1] || '')) })) };
+      }
+      const mxText = X => [['', ...X.cols].join(' ; '), ...X.rows.map(r => [r.t, ...X.cols.map((_, j) => r.ok[j] ? 'x' : '')].join(' ; '))].join('\n');
+      function tblParse(t) {
+        const R = String(t || '').replace(/\r/g, '').split('\n').filter(x => x.trim()).map(l => splitCells(l).map(c => { const m = /^\*(.+)\*$/.exec(c); return m ? { t: m[1].trim(), blank: true } : { t: c, blank: false }; }));
+        const w = Math.max(0, ...R.map(r => r.length)); R.forEach(r => { while (r.length < w) r.push({ t: '', blank: false }); });
+        return R;
+      }
+      const tblText = R => R.map(r => r.map(c => c.blank && c.t ? `*${c.t}*` : c.t).join(' ; ')).join('\n');
+      function crossLayout(W) {
+        let best = null; const key = (x, y) => x + ',' + y;
+        for (let att = 0; att < 40; att++) {
+          let order = W.map((_, i) => i).sort((a, c) => W[c].a.length - W[a].a.length);
+          if (att) { const f = order.shift(); order = [f, ...shuf(order)]; }
+          const grid = new Map(), placed = [];
+          const can = (a, x, y, d) => {
+            const dx = d === 'h' ? 1 : 0, dy = 1 - dx; let cr = 0;
+            if (grid.has(key(x - dx, y - dy)) || grid.has(key(x + dx * a.length, y + dy * a.length))) return -1;
+            for (let k = 0; k < a.length; k++) {
+              const cx = x + dx * k, cy = y + dy * k, g = grid.get(key(cx, cy));
+              if (g) { if (g.ch !== a[k] || g[d]) return -1; cr++; }
+              else if (grid.has(key(cx + dy, cy + dx)) || grid.has(key(cx - dy, cy - dx))) return -1;
+            }
+            return cr;
+          };
+          const put = (i, x, y, d) => { const a = W[i].a, dx = d === 'h' ? 1 : 0, dy = 1 - dx; for (let k = 0; k < a.length; k++) { const kk = key(x + dx * k, y + dy * k), g = grid.get(kk) || { ch: a[k] }; g[d] = true; grid.set(kk, g); } placed.push({ i, x, y, d }); };
+          put(order[0], 0, 0, 'h');
+          for (const i of order.slice(1)) {
+            const a = W[i].a; let opt = null;
+            for (const p of placed) { const bw = W[p.i].a; for (let j = 0; j < bw.length; j++) for (let k = 0; k < a.length; k++) if (bw[j] === a[k]) {
+              const d = p.d === 'h' ? 'v' : 'h', cx = p.x + (p.d === 'h' ? j : 0), cy = p.y + (p.d === 'v' ? j : 0);
+              const x = d === 'h' ? cx - k : cx, y = d === 'v' ? cy - k : cy, c = can(a, x, y, d);
+              if (c > 0) { const sc = c * 10 - Math.abs(x) - Math.abs(y) + Math.random() * 3; if (!opt || sc > opt.sc) opt = { x, y, d, sc }; }
+            } }
+            if (opt) put(i, opt.x, opt.y, opt.d);
+          }
+          const xs = [], ys = []; grid.forEach((_, k) => { const [x, y] = k.split(',').map(Number); xs.push(x); ys.push(y); });
+          const mx = Math.min(...xs), my = Math.min(...ys), w = Math.max(...xs) - mx + 1, h = Math.max(...ys) - my + 1;
+          const sc = placed.length * 1000 - w * h - Math.abs(w - h) * 4;
+          if (!best || sc > best.sc) best = { sc, w, h, words: placed.map(p => ({ i: p.i, x: p.x - mx, y: p.y - my, d: p.d, a: W[p.i].a })) };
+        }
+        best.words.sort((p, q) => p.y - q.y || p.x - q.x); const starts = {}; let num = 0;
+        best.words.forEach(w => { const k = w.y * best.w + w.x; if (!starts[k]) starts[k] = ++num; w.n = starts[k]; });
+        delete best.sc; return best;
+      }
+      const crossCells = L => { const m = {}; L.words.forEach(w => { for (let k = 0; k < w.a.length; k++) m[(w.y + (w.d === 'v' ? k : 0)) * L.w + w.x + (w.d === 'h' ? k : 0)] = w.a[k]; }); return m; };
+      // cache des éditeurs visuels (garde les cases vides) : st['v_' + kind]
+      function vcache(parse, ser) { const c = st['v_' + st.kind], p = parse(st.text); return c && ser(c) === ser(p) ? c : p; }
       const PAIR = ['blau', 'gelb', 'gruen', 'orange', 'pink', 'gris1'];
       const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-      const srcText = () => st.kind === 'match' && listById(st.listId) ? listById(st.listId).text : st.text;
+      const srcText = () => PAIRK.includes(st.kind) && listById(st.listId) ? listById(st.listId).text : st.text;
       const norm = x => String(x).trim().replace(/\s+/g, ' ').replace(/[’`]/g, "'").toLowerCase();
       // modèle de l'exercice
       function model() {
@@ -1098,6 +1161,15 @@ const WIDGETS = {
           return { parts, gaps, n: gaps.length };
         }
         if (st.kind === 'match') { const P = listCards(t).filter(c => c.b); return { pairs: P, n: P.length }; }
+        if (st.kind === 'group') {
+          const cats = groupParse(t), items = []; cats.forEach((c, ci) => c.items.forEach(x => items.push({ t: x, c: ci })));
+          return { cats, items, n: cats.length >= 2 ? items.length : 0 };
+        }
+        if (st.kind === 'matrix') { const X = mxParse(t), rows = X.rows.filter(r => r.t && r.ok.some(Boolean)); return { cols: X.cols, rows, n: X.cols.length >= 2 ? rows.length : 0 }; }
+        if (st.kind === 'table') { const R = tblParse(t).filter(r => r.some(c => c.t)), gaps = []; R.forEach(r => r.forEach(c => { if (c.blank && c.t) gaps.push(c.t.split('/').map(x => x.trim()).filter(Boolean)); })); return { rows: R, gaps, n: gaps.length }; }
+        if (st.kind === 'cross') { const W = listCards(t).map(p => ({ a: crossWord(p.f), f: p.f, clue: p.b })).filter(w => w.a.length >= 2 && w.clue); return { words: W, n: W.length }; }
+        if (st.kind === 'hangman') { const W = listCards(t).filter(p => /\p{L}/u.test(p.f)); return { words: W, n: W.length }; }
+        if (st.kind === 'memory' || st.kind === 'quiz') { const P = listCards(t).filter(c => c.f && c.b); return { pairs: P, n: P.length }; }
         if (st.kind === 'qcm') {
           const qs = t.replace(/\r/g, '').split(/\n\s*\n/).map(bl => bl.split('\n').map(x => x.trim()).filter(Boolean)).filter(L => L.length >= 3)
             .map(L => { const opts = L.slice(1).map(x => ({ t: x.replace(/^[*+]\s*/, ''), ok: /^[*+]/.test(x) })); return { q: L[0], opts, multi: opts.filter(o => o.ok).length > 1 }; })
@@ -1113,6 +1185,14 @@ const WIDGETS = {
         if (st.kind === 'gap') st.play = { vals: M.gaps.map(() => ''), bank: shuf(M.gaps.map(g => g[0])), checked: false, sol: false, t0: Date.now() };
         if (st.kind === 'match') st.play = { right: shuf(M.pairs.map((_, i) => i)), links: {}, sel: null, checked: false, t0: Date.now() };
         if (st.kind === 'qcm') st.play = { qo: M.qs.map(q => shuf(q.opts.map((_, i) => i))), pick: M.qs.map(() => []), checked: false, t0: Date.now() };
+        const t0 = Date.now(), ids = shuf([...Array(M.n).keys()]);
+        if (st.kind === 'table') st.play = { vals: M.gaps.map(() => ''), bank: shuf(M.gaps.map(g => g[0])), checked: false, sol: false, t0 };
+        if (st.kind === 'group') st.play = { pool: shuf(M.items.map((_, i) => i)), place: {}, sel: null, checked: false, t0 };
+        if (st.kind === 'matrix') st.play = { pick: M.rows.map(() => []), checked: false, t0 };
+        if (st.kind === 'memory') st.play = { cards: shuf(M.pairs.flatMap((_, i) => [i * 2, i * 2 + 1])), open: [], found: [], tries: 0, checked: false, t0 };
+        if (st.kind === 'quiz') st.play = { ord: ids, i: 0, vals: [], res: [], checked: false, t0 };
+        if (st.kind === 'hangman') st.play = { ord: ids, i: 0, vals: [''], res: [], checked: false, t0 };
+        if (st.kind === 'cross') { const lay = crossLayout(M.words); st.play = { lay, vals: Array(lay.w * lay.h).fill(''), dir: 'h', cur: -1, checked: false, sol: false, t0 }; }
         if (st.kind === 'order') { let o = shuf(M.items.map((_, i) => i)); if (M.n > 1) while (o.every((v, i) => v === i)) o = shuf(o); st.play = { ord: o, sel: null, checked: false, t0: Date.now() }; }
       }
       function score() {
@@ -1120,31 +1200,43 @@ const WIDGETS = {
         if (st.kind === 'gap') M.gaps.forEach((g, i) => { if (g.some(x => norm(x) === norm(P.vals[i]))) ok++; });
         if (st.kind === 'match') M.pairs.forEach((_, i) => { if (P.links[i] === i) ok++; });
         if (st.kind === 'order') P.ord.forEach((v, i) => { if (M.items[v] === M.items[i]) ok++; });
+        if (st.kind === 'table') M.gaps.forEach((g, i) => { if (g.some(x => norm(x) === norm(P.vals[i]))) ok++; });
+        if (st.kind === 'group') M.items.forEach((it, i) => { const c = P.place[i]; if (c !== undefined && M.cats[c] && M.cats[c].name === M.cats[it.c].name) ok++; });
+        if (st.kind === 'matrix') M.rows.forEach((r, k) => { const good = r.ok.map((o, j) => o ? j : -1).filter(j => j >= 0), pk = P.pick[k] || []; if (good.length === pk.length && good.every(j => pk.includes(j))) ok++; });
+        if (st.kind === 'memory') ok = P.found.length;
+        if (st.kind === 'quiz' || st.kind === 'hangman') ok = P.res.filter(Boolean).length;
+        if (st.kind === 'cross') { const L = P.lay; L.words.forEach(w => { let good = true; for (let k = 0; k < w.a.length; k++) { const c = (w.y + (w.d === 'v' ? k : 0)) * L.w + w.x + (w.d === 'h' ? k : 0); if ((P.vals[c] || '').toUpperCase() !== w.a[k]) good = false; } if (good) ok++; }); return { ok, n: L.words.length }; }
         if (st.kind === 'qcm') M.qs.forEach((q, k) => { const good = q.opts.map((o, i) => o.ok ? i : -1).filter(i => i >= 0); if (good.length === P.pick[k].length && good.every(i => P.pick[k].includes(i))) ok++; });
         return { ok, n: M.n };
       }
       function edit() {
-        const lists = S.lists || [];
-        b.innerHTML = `<div class="ctl ex-head"><div class="seg-s" role="group" aria-label="${T('exoKind')}">${KINDS.map(k => `<button data-kind="${k}" aria-pressed="${st.kind === k}">${T('exo_' + k)}</button>`).join('')}</div>
-            ${st.kind === 'match' ? `<select class="inp" data-role="listId" aria-label="${T('myLists')}"><option value="">${T('listHere')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>` : ''}
+        const lists = S.lists || [], listable = PAIRK.includes(st.kind);
+        if (st.pick) {
+          b.innerHTML = `<div class="ctl ex-head"><b class="ex-pick-t">${T('exoPickType')}</b><span style="flex:1"></span>${st.text || st.kind !== 'gap' ? `<button class="btn btn--ghost btn--s" data-act="pickCancel">${T('cancel')}</button>` : ''}</div>
+            <div class="ex-gal">${KINDS.map(k => `<button class="ex-gk ${k === st.kind ? 'is-on' : ''}" data-kind="${k}"><span class="ex-gl" aria-hidden="true">${KGLYPH[k]}</span><b>${T('exo_' + k)}</b><span class="lbl-s">${T('exoD_' + k)}</span></button>`).join('')}</div>`;
+          return;
+        }
+        b.innerHTML = `<div class="ctl ex-head"><button class="btn btn--ghost btn--s ex-type" data-act="pickType" title="${T('exoPickType')}"><span class="ex-gl" aria-hidden="true">${KGLYPH[st.kind]}</span> ${T('exo_' + st.kind)} ▾</button>
+            ${listable ? `<select class="inp" data-role="listId" aria-label="${T('myLists')}"><option value="">${T('listHere')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>` : ''}
             <span style="flex:1"></span>
             <div class="seg-s full-only" role="group" aria-label="${T('exoEditor')}"><button data-raw="0" aria-pressed="${!st.raw}">${T('exoVisual')}</button><button data-raw="1" aria-pressed="${!!st.raw}">${T('exoRaw')}</button></div>
-            <label class="btn btn--ghost btn--s full-only" title="${T('exoCsvHint')}">CSV<input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden data-role="csv"></label></div>
-          ${st.raw || (st.kind === 'match' && listById(st.listId)) ? `<textarea class="inp rn-list ex-ta" data-role="text" placeholder="${T('exoPh_' + st.kind)}" aria-label="${T('exo_' + st.kind)}" ${st.kind === 'match' && listById(st.listId) ? 'readonly' : ''}>${esc(srcText())}</textarea>` : `<div class="ve">${visual()}</div>`}
-          <div class="ctl"><span class="lbl-s ex-help">${st.raw ? T('exoHelp_' + st.kind) : T('veHelp_' + veStepKey())}</span><span style="flex:1"></span>
-            ${st.kind === 'gap' ? `<label class="chk"><input type="checkbox" data-role="bank" ${st.bank ? 'checked' : ''}> ${T('exoBank')}</label>` : ''}
+            <label class="btn btn--ghost btn--s full-only" title="${T('exoCsvHint')}">CSV<input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden data-role="csv"></label>
+            <button class="btn btn--ghost btn--s full-only" data-act="csvEx" title="${T('csvExHint')}">${T('csvEx')}</button></div>
+          ${st.raw || (listable && listById(st.listId)) ? `<textarea class="inp rn-list ex-ta" data-role="text" placeholder="${T('exoPh_' + st.kind)}" aria-label="${T('exo_' + st.kind)}" ${listable && listById(st.listId) ? 'readonly' : ''}>${esc(srcText())}</textarea>` : `<div class="ve">${visual()}</div>`}
+          <div class="ctl"><span class="lbl-s ex-help">${st.raw || (listable && listById(st.listId)) ? T('exoHelp_' + st.kind) : T('veHelp_' + veStepKey())}</span><span style="flex:1"></span>
+            ${st.kind === 'gap' || st.kind === 'table' ? `<label class="chk"><input type="checkbox" data-role="bank" ${st.bank ? 'checked' : ''}> ${T('exoBank')}</label>` : ''}
             <button class="btn" data-act="start">${T('exoStart')} (${model().n})</button></div>`;
-        $('[data-act=start]', b).disabled = model().n < (st.kind === 'gap' || st.kind === 'qcm' ? 1 : 2);
+        $('[data-act=start]', b).disabled = model().n < minN();
       }
       /* ---------- éditeur visuel ---------- */
-      const WRE = /([\p{L}\p{N}][\p{L}\p{N}'’\-]*)/u;
+      const WRE = /([\p{L}\p{N}][\p{L}\p{N}\-]*['’]?)/u;
       function gapTokens(text) {
         const out = []; const parts = String(text || '').split(/\*([^*\n]+)\*/);
         parts.forEach((p, i) => { if (i % 2) { out.push({ k: 'g', t: p }); return; } p.split(WRE).forEach((x, j) => { if (x) out.push({ k: j % 2 ? 'w' : 's', t: x }); }); });
         return out;
       }
       const gapText = T0 => T0.map(t => t.k === 'g' ? `*${t.t}*` : t.t).join('');
-      const veStepKey = () => st.kind === 'gap' ? (st.gapStep === 'text' || !st.text.trim() ? 'gapText' : 'gapPick') : st.kind === 'order' ? (orderIsSentence() ? (st.gapStep === 'text' || !st.text.trim() ? 'ordText' : 'ordCut') : 'ordSteps') : st.kind;
+      const veStepKey = () => st.kind === 'gap' ? (st.gapStep === 'text' || !st.text.trim() ? 'gapText' : 'gapPick') : st.kind === 'order' ? (orderIsSentence() ? (st.gapStep === 'text' || !st.text.trim() ? 'ordText' : 'ordCut') : 'ordSteps') : st.kind === 'table' ? (st.gapStep === 'pick' && tblParse(st.text).some(r => r.some(c => c.t)) ? 'tablePick' : 'tableEdit') : st.kind;
       const orderIsSentence = () => (st.orderMode || 'sentence') === 'sentence';
       function visual() {
         const k = veStepKey();
@@ -1167,10 +1259,31 @@ const WIDGETS = {
           return `<div class="ve-rows">${L.map((x, i) => `<div class="ve-row"><span class="ex-pos">${i + 1}</span><input class="inp" data-vr="${i}" value="${esc(x)}" placeholder="${T('veStep')} ${i + 1}"><button class="w-x" data-vdel="${i}" aria-label="${T('delete')}">×</button></div>`).join('')}</div>
             <div class="ctl ve-next">${orderModeSeg()}<span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addRow">+ ${T('veStep')}</button></div>`;
         }
-        if (k === 'match') {
-          const P = listCards(st.text); if (!P.length) P.push({ f: '', b: '' }, { f: '', b: '' });
-          return `<div class="ve-rows"><div class="ve-row ve-hd"><span></span><b>${T('veLeft')}</b><b>${T('veRight')}</b><span></span></div>${P.map((p, i) => `<div class="ve-row ve-2"><span class="ex-pos">${i + 1}</span><input class="inp" data-mf="${i}" value="${esc(p.f)}"><input class="inp" data-mb="${i}" value="${esc(p.b)}"><button class="w-x" data-vdel="${i}" aria-label="${T('delete')}">×</button></div>`).join('')}</div>
-            <div class="ctl ve-next"><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addRow">+ ${T('vePair')}</button></div>`;
+        if (PAIRK.includes(k)) {
+          const HD = { match: ['veLeft', 'veRight', 'vePair'], memory: ['veCardA', 'veCardB', 'vePair'], quiz: ['veQuestion', 'veAnswer', 'veQuestion'], hangman: ['veWord', 'veHint', 'veWord'], cross: ['veWord', 'veClue', 'veWord'] }[k];
+          const P = listCards(st.text); while (P.length < 2) P.push({ f: '', b: '' });
+          return `<div class="ve-rows"><div class="ve-row ve-hd"><span></span><b>${T(HD[0])}</b><b>${T(HD[1])}</b><span></span></div>${P.map((p, i) => `<div class="ve-row ve-2"><span class="ex-pos">${i + 1}</span><input class="inp" data-mf="${i}" value="${esc(p.f)}" aria-label="${T(HD[0])} ${i + 1}"><input class="inp" data-mb="${i}" value="${esc(p.b)}" aria-label="${T(HD[1])} ${i + 1}"><button class="w-x" data-vdel="${i}" aria-label="${T('delete')}">×</button></div>`).join('')}</div>
+            <div class="ctl ve-next"><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addRow">+ ${T(HD[2])}</button></div>`;
+        }
+        if (k === 'group') {
+          const C = vcache(groupParse, groupText); while (C.length < 2) C.push({ name: '', items: [] }); st.v_group = C;
+          return `<div class="ve-grp">${C.map((c, i) => `<div class="ve-cat"><div class="ve-row"><span class="ex-pos">${i + 1}</span><input class="inp ve-qt" data-gc="${i}" value="${esc(c.name)}" placeholder="${T('veCategory')} ${i + 1}"><button class="w-x" data-gdel="${i}" aria-label="${T('delete')}">×</button></div>
+            <textarea class="inp" data-gt="${i}" rows="5" placeholder="${T('veOnePerLine')}">${esc(c.items.join('\n'))}</textarea></div>`).join('')}</div>
+            <div class="ctl ve-next"><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addCat">+ ${T('veCategory')}</button></div>`;
+        }
+        if (k === 'matrix') {
+          const X = mxParse(st.text); while (X.cols.length < 2) X.cols.push(''); if (!X.rows.length) X.rows.push({ t: '', ok: [] }, { t: '', ok: [] }, { t: '', ok: [] });
+          return `<div class="ve-mx"><table><thead><tr><th></th>${X.cols.map((c, j) => `<th><div class="ve-mxc"><input class="inp" data-mxc="${j}" value="${esc(c)}" placeholder="${T('veColumn')} ${j + 1}"><button class="w-x" data-mxcdel="${j}" aria-label="${T('delete')}">×</button></div></th>`).join('')}<th><button class="btn btn--ghost btn--s" data-ve="addCol" title="${T('veColumn')}">+</button></th></tr></thead>
+            <tbody>${X.rows.map((r, i) => `<tr><td><input class="inp" data-mxr="${i}" value="${esc(r.t)}" placeholder="${T('veLine')} ${i + 1}"></td>${X.cols.map((_, j) => `<td class="ve-mxk"><input type="checkbox" data-mxk="${i}:${j}" ${r.ok[j] ? 'checked' : ''} aria-label="${T('veRight1')}"></td>`).join('')}<td><button class="w-x" data-mxrdel="${i}" aria-label="${T('delete')}">×</button></td></tr>`).join('')}</tbody></table></div>
+            <div class="ctl ve-next"><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addRow">+ ${T('veLine')}</button></div>`;
+        }
+        if (k === 'tableEdit' || k === 'tablePick') {
+          const R = tblParse(st.text); if (!R.length) for (let i = 0; i < 3; i++) R.push([0, 1, 2].map(() => ({ t: '', blank: false })));
+          if (k === 'tablePick') return `<div class="ve-tbl"><table>${R.map((r, i) => `<tr>${r.map((c, j) => `<td class="${i ? '' : 'is-h'}"><button class="ve-tc ${c.blank ? 'is-blank' : ''}" data-tp="${i}:${j}" ${c.t ? '' : 'disabled'}>${esc(c.t) || '&nbsp;'}</button></td>`).join('')}</tr>`).join('')}</table></div>
+            <div class="ctl ve-next"><button class="btn btn--ghost btn--s" data-ve="back">← ${T('veEditTable')}</button><span class="lbl-s">${T('nGaps').replace('{n}', R.flat().filter(c => c.blank && c.t).length)}</span></div>`;
+          return `<div class="ve-tbl"><table>${R.map((r, i) => `<tr>${r.map((c, j) => `<td class="${i ? '' : 'is-h'}"><input class="inp ${c.blank ? 'is-blank' : ''}" data-tc="${i}:${j}" value="${esc(c.t)}"></td>`).join('')}<td><button class="w-x" data-trdel="${i}" aria-label="${T('delete')}">×</button></td></tr>`).join('')}
+            <tr>${R[0].map((_, j) => `<td><button class="w-x" data-tcdel="${j}" aria-label="${T('delete')}">×</button></td>`).join('')}<td></td></tr></table></div>
+            <div class="ctl ve-next"><button class="btn btn--ghost btn--s" data-ve="addRow">+ ${T('veLine')}</button><button class="btn btn--ghost btn--s" data-ve="addCol">+ ${T('veColumn')}</button><span style="flex:1"></span><button class="btn" data-ve="next">${T('veChooseCells')} →</button></div>`;
         }
         if (k === 'qcm') {
           const Q = qcmModel();
@@ -1199,11 +1312,14 @@ const WIDGETS = {
       function veRead() {
         const k = veStepKey(), ve = $('.ve', b); if (!ve) return;
         if (k === 'ordSteps') st.text = [...ve.querySelectorAll('[data-vr]')].map(i => i.value.trim()).join('\n');
-        if (k === 'match') st.text = [...ve.querySelectorAll('[data-mf]')].map(i => { const r = ve.querySelector(`[data-mb="${i.dataset.mf}"]`).value.trim(), l = i.value.trim().replace(/;/g, ','); return l || r ? `${l} ; ${r}` : ''; }).filter(Boolean).join('\n');
+        if (k === 'group') { st.v_group = [...ve.querySelectorAll('[data-gc]')].map(i => ({ name: i.value, items: ve.querySelector(`[data-gt="${i.dataset.gc}"]`).value.split('\n') })); st.text = groupText(st.v_group); }
+        if (k === 'matrix') { const cols = [...ve.querySelectorAll('[data-mxc]')].map(i => i.value.trim().replace(/;/g, ',')); st.text = mxText({ cols, rows: [...ve.querySelectorAll('[data-mxr]')].map(i => ({ t: i.value.trim().replace(/;/g, ','), ok: cols.map((_, j) => ve.querySelector(`[data-mxk="${i.dataset.mxr}:${j}"]`).checked) })) }); }
+        if (k === 'tableEdit') { const R = tblParse(st.text), out = []; ve.querySelectorAll('[data-tc]').forEach(i => { const [r2, c] = i.dataset.tc.split(':').map(Number); (out[r2] = out[r2] || [])[c] = { t: i.value.trim().replace(/;/g, ','), blank: !!(R[r2] && R[r2][c] && R[r2][c].blank) }; }); st.text = tblText(out); }
+        if (PAIRK.includes(k)) st.text = [...ve.querySelectorAll('[data-mf]')].map(i => { const r2 = ve.querySelector(`[data-mb="${i.dataset.mf}"]`).value.trim().replace(/;/g, ','), l = i.value.trim().replace(/;/g, ','); return l || r2 ? (r2 ? `${l} ; ${r2}` : l) : ''; }).filter(Boolean).join('\n');
         if (k === 'qcm') qcmSet([...ve.querySelectorAll('[data-q]')].map(qd => ({ q: qd.querySelector('[data-qq]').value, opts: [...qd.querySelectorAll('[data-qo]')].map(o => ({ t: o.value, ok: qd.querySelector(`[data-qok="${o.dataset.qo}"]`).checked })) })));
         save(); refreshStart();
       }
-      function refreshStart() { const s2 = $('[data-act=start]', b); if (s2) { const n = model().n; s2.textContent = `${T('exoStart')} (${n})`; s2.disabled = n < (st.kind === 'gap' || st.kind === 'qcm' ? 1 : 2); } }
+      function refreshStart() { const s2 = $('[data-act=start]', b); if (s2) { const n = model().n; s2.textContent = `${T('exoStart')} (${n})`; s2.disabled = n < minN(); } }
       function veClick(e) {
         const t = e.target;
         const raw = t.closest('[data-raw]'); if (raw) { if (!st.raw && $('.ve', b)) veRead(); st.raw = raw.dataset.raw === '1'; save(); edit(); return true; }
@@ -1211,11 +1327,19 @@ const WIDGETS = {
         const v = t.closest('[data-ve]');
         if (v) {
           const a = v.dataset.ve, ta = $('[data-role=vetext]', b);
+          if (a === 'next' && st.kind === 'table') { veRead(); st.gapStep = 'pick'; save(); edit(); return true; }
           if (a === 'next') { if (ta) st.text = st.kind === 'order' ? ta.value.replace(/\s+/g, ' ').trim() : ta.value; if (!st.text.trim()) { ta && ta.focus(); return true; } st.gapStep = 'pick'; }
           if (a === 'back') st.gapStep = 'text';
           if (a === 'clearGaps') st.text = st.text.replace(/\*([^*\n]+)\*/g, (m, x) => x.split('/')[0]);
           if (a === 'cutAll') st.text = st.text.replace(/\s*\|\s*/g, ' ');
-          if (a === 'addRow') { veRead(); st.text += (st.text ? '\n' : '') + (st.kind === 'match' ? ' ; ' : ' '); }
+          if (a === 'addRow') { veRead();
+            if (st.kind === 'matrix') { const X = mxParse(st.text); while (X.cols.length < 2) X.cols.push(`${T('veColumn')} ${X.cols.length + 1}`); while (X.rows.length < 3) X.rows.push({ t: '', ok: [] }); X.rows.push({ t: '', ok: [] }); st.text = mxText(X); }
+            else if (st.kind === 'table') { const R = tblParse(st.text); R.push((R[0] || [0, 1, 2]).map(() => ({ t: '', blank: false }))); st.text = tblText(R); }
+            else st.text += (st.text ? '\n' : '') + (PAIRK.includes(st.kind) ? ' ; ' : ' '); }
+          if (a === 'addCol') { veRead();
+            if (st.kind === 'matrix') { const X = mxParse(st.text); while (X.cols.length < 2) X.cols.push(`${T('veColumn')} ${X.cols.length + 1}`); X.cols.push(`${T('veColumn')} ${X.cols.length + 1}`); st.text = mxText(X); }
+            else { const R = tblParse(st.text); R.forEach(r2 => r2.push({ t: '', blank: false })); st.text = tblText(R); } }
+          if (a === 'addCat') { veRead(); const C = vcache(groupParse, groupText); C.push({ name: '', items: [] }); st.v_group = C; save(); edit(); const f = b.querySelector(`[data-gc="${C.length - 1}"]`); if (f) f.focus(); return true; }
           if (a === 'addQ') { veRead(); const Q = qcmModel(); Q.push(blankQ()); qcmSet(Q); save(); edit(); const f = b.querySelector(`[data-qq="${Q.length - 1}"]`); if (f) f.focus(); return true; }
           save(); edit(); return true;
         }
@@ -1228,6 +1352,12 @@ const WIDGETS = {
           st.text = W.map((w, j) => w + (j < W.length - 1 ? (cuts.has(j) ? ' | ' : ' ') : '')).join('');
           save(); edit(); return true;
         }
+        const gd = t.closest('[data-gdel]'); if (gd) { veRead(); const C = vcache(groupParse, groupText); C.splice(+gd.dataset.gdel, 1); st.v_group = C; st.text = groupText(C); save(); edit(); return true; }
+        const mcd = t.closest('[data-mxcdel]'), mrd = t.closest('[data-mxrdel]');
+        if (mcd || mrd) { veRead(); const X = mxParse(st.text); while (X.cols.length < 2) X.cols.push(`${T('veColumn')} ${X.cols.length + 1}`); if (mcd) { const j = +mcd.dataset.mxcdel; X.cols.splice(j, 1); X.rows.forEach(r2 => r2.ok.splice(j, 1)); } else X.rows.splice(+mrd.dataset.mxrdel, 1); st.text = mxText(X); save(); edit(); return true; }
+        const trd = t.closest('[data-trdel]'), tcd = t.closest('[data-tcdel]');
+        if (trd || tcd) { veRead(); const R = tblParse(st.text); if (trd) R.splice(+trd.dataset.trdel, 1); else R.forEach(r2 => r2.splice(+tcd.dataset.tcdel, 1)); st.text = tblText(R); save(); edit(); return true; }
+        const tp = t.closest('[data-tp]'); if (tp) { const [i, j] = tp.dataset.tp.split(':').map(Number), R = tblParse(st.text); if (R[i] && R[i][j]) R[i][j].blank = !R[i][j].blank; st.text = tblText(R); save(); edit(); return true; }
         const del = t.closest('[data-vdel]'); if (del) { veRead(); const L = st.text.split('\n'); L.splice(+del.dataset.vdel, 1); st.text = L.join('\n'); save(); edit(); return true; }
         const qd = t.closest('[data-qdel]'); if (qd) { veRead(); const Q = qcmModel(); Q.splice(+qd.dataset.qdel, 1); qcmSet(Q); save(); edit(); return true; }
         const qn = t.closest('[data-qn]'); if (qn) { veRead(); const [i, n] = qn.dataset.qn.split(':').map(Number), Q = qcmModel(), q = Q[i]; if (q) { while (q.opts.length < n) q.opts.push({ t: '', ok: false }); q.opts.length = n; } qcmSet(Q); save(); edit(); return true; }
@@ -1237,18 +1367,106 @@ const WIDGETS = {
           st.text = gapText(T0); save(); edit(); return true; }
         return false;
       }
+      function csvExample() {
+        const H = k => T('csvH_' + k), E = {
+          gap: [[H('text')], ['Hier, je *suis* allé au cinéma avec *mes* amis.'], ['Nous *avons* mangé une pizza et nous *sommes* rentrés tard.'], ["Plusieurs réponses acceptées : il *ne/n'* aime pas les épinards."]],
+          order: [[H('steps')], ['Se lever'], ['Se doucher'], ['Prendre le petit-déjeuner'], ["Aller à l'école"]],
+          table: [['Infinitif', 'je', 'nous'], ['être', '*suis*', '*sommes*'], ['avoir', '*ai*', '*avons*'], ['aller', '*vais*', '*allons*']],
+          match: [[H('term'), H('transl')], ['le chien', 'der Hund'], ['le chat', 'die Katze'], ['la maison', 'das Haus'], ["l'école", 'die Schule']],
+          group: [['Masculin', 'Féminin'], ['le livre', 'la table'], ['le stylo', 'la gomme'], ['le cahier', 'la trousse']],
+          matrix: [['', 'Vrai', 'Faux'], ['Berne est la capitale de la Suisse', 'x', ''], ['Le Rhône passe à Zurich', '', 'x'], ['On parle quatre langues en Suisse', 'x', '']],
+          qcm: [[H('question'), H('right'), H('wrong'), H('wrong')], ['Quelle est la capitale de la Suisse ?', 'Berne', 'Zurich', 'Genève'], ['Je ___ à Berne demain.', 'vais', 'vas', 'va']],
+          quiz: [[H('question'), H('answer')], ['der Hund', 'le chien/un chien'], ['die Katze', 'le chat/un chat'], ['2 × 7', '14']],
+          hangman: [[H('word'), H('clue')], ['bibliothèque', 'On y emprunte des livres'], ['soleil', 'Il brille le jour'], ['grenouille', 'Elle saute et dit « coâ »']],
+          cross: [[H('word'), H('clue')], ['chien', 'der Hund'], ['maison', 'das Haus'], ['soleil', 'die Sonne'], ['école', 'die Schule'], ['livre', 'das Buch']]
+        };
+        E.memory = E.match;
+        const cell = v => /[;"\n,]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+        const csv = '﻿' + E[st.kind].map(r2 => r2.map(cell).join(';')).join('\r\n') + '\r\n';
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        a.download = `${T('csvExFile')}-${base(T('exo_' + st.kind)).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.csv`;
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      }
+      function hmState(word, g) {
+        const letters = new Set([...word].map(base).filter(c => /^[a-z]$/.test(c)));
+        const err = [...g].filter(l => !letters.has(l)).length;
+        return { letters, err, won: [...letters].every(l => g.includes(l)), lost: err >= MAXERR };
+      }
+      function hmGuess(l) {
+        const P = st.play, M = model(); if (!P || P.i >= M.n) return; const g = P.vals[P.i] || '', w = M.words[P.ord[P.i]];
+        if (g.includes(l) || P.res[P.i] !== undefined) return; P.vals[P.i] = g + l;
+        const s2 = hmState(w.f, P.vals[P.i]); if (s2.won || s2.lost) P.res[P.i] = s2.won;
+        save(); play(); const f = b.querySelector('.ex-hm'); if (f) f.focus();
+      }
+      function qzOk() {
+        const P = st.play, M = model(), inp = b.querySelector('[data-qz]'); if (!P || P.i >= M.n || !inp) return;
+        const v = inp.value; if (!v.trim()) { inp.focus(); return; }
+        P.vals[P.i] = v; P.res[P.i] = M.pairs[P.ord[P.i]].b.split('/').some(x => norm(x) === norm(v));
+        save(); play(); const f = b.querySelector('[data-act=qzNext]'); if (f) f.focus();
+      }
+      function grpPlace(i, c) { const P = st.play; if (c < 0) delete P.place[i]; else P.place[i] = c; P.pool = [...P.pool.filter(x => x !== i), i]; P.sel = null; P.checked = false; save(); play(); }
+      // mots croisés : saisie case par case
+      function cwMove(c, step) {
+        const P = st.play, L = P.lay, cells = crossCells(L), x = c % L.w, dx = P.dir === 'h' ? 1 : 0;
+        const n = c + step * (dx ? 1 : L.w), nx = n % L.w;
+        if (n < 0 || n >= L.w * L.h || (dx && Math.abs(nx - x) !== 1) || cells[n] === undefined) return false;
+        const f = b.querySelector(`[data-cc="${n}"]`); if (f) { f.focus(); f.select(); } return true;
+      }
+      b.addEventListener('input', e => {
+        if (e.target.dataset.qz !== undefined && st.play) { st.play.vals[st.play.i] = e.target.value; save(); return; }
+        const c = e.target.dataset.cc; if (c === undefined || !st.play) return;
+        const v = crossWord(e.target.value).slice(-1); e.target.value = v; st.play.vals[+c] = v; st.play.checked = false;
+        b.querySelectorAll('[data-cc]').forEach(x => x.classList.remove('is-ok', 'is-ko')); save(); if (v) cwMove(+c, 1);
+      });
+      b.addEventListener('pointerdown', e => { const c = e.target.dataset && e.target.dataset.cc; if (c !== undefined && st.play && document.activeElement === e.target) { st.play.dir = st.play.dir === 'h' ? 'v' : 'h'; save(); } });
+      b.addEventListener('keydown', e => {
+        const P = st.play; if (!P || st.view !== 'play') return;
+        const c = e.target.dataset.cc;
+        if (c !== undefined) {
+          const AR = { ArrowRight: ['h', 1], ArrowLeft: ['h', -1], ArrowDown: ['v', 1], ArrowUp: ['v', -1] }[e.key];
+          if (AR) { e.preventDefault(); P.dir = AR[0]; cwMove(+c, AR[1]); return; }
+          if (e.key === 'Backspace' && !e.target.value) { e.preventDefault(); if (cwMove(+c, -1)) { const f = document.activeElement; f.value = ''; P.vals[+f.dataset.cc] = ''; save(); } }
+          return;
+        }
+        if (e.target.dataset.qz !== undefined) { P.vals[P.i] = e.target.value; if (e.key === 'Enter') { e.preventDefault(); qzOk(); } return; }
+        if (st.kind === 'hangman' && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.closest('.ex-hm')) {
+          if (e.key === 'Enter') { const n = b.querySelector('[data-act=hmNext]'); if (n) { e.preventDefault(); n.click(); } return; }
+          const l = base(e.key); if (e.key.length === 1 && /^[a-z]$/.test(l)) { e.preventDefault(); hmGuess(l); }
+        }
+      });
+      b.addEventListener('dragstart', e => { const gi = e.target.closest && e.target.closest('[data-gi]'); if (gi) { e.dataTransfer.setData('text/plain', gi.dataset.gi); e.dataTransfer.effectAllowed = 'move'; } });
+      b.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('[data-gz]') && st.kind === 'group') e.preventDefault(); });
+      b.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('[data-gz]'); if (!z || !st.play || st.kind !== 'group') return; e.preventDefault(); const i = parseInt(e.dataTransfer.getData('text/plain'), 10); if (i >= 0 && i < model().items.length) grpPlace(i, +z.dataset.gz); });
+      b.addEventListener('paste', e => {
+        const tc = e.target.dataset && e.target.dataset.tc; if (tc === undefined) return;
+        const txt = (e.clipboardData || window.clipboardData).getData('text/plain'); if (!/[\t\n]/.test(txt.trim())) return;
+        e.preventDefault(); veRead();
+        const [r0, c0] = tc.split(':').map(Number), R = tblParse(st.text), L = txt.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t'));
+        while (R.length < r0 + L.length) R.push([]);
+        L.forEach((row, i) => row.forEach((v, j) => { R[r0 + i][c0 + j] = { t: v.trim().replace(/;/g, ','), blank: false }; }));
+        const w = Math.max(...R.map(r => r.length)); R.forEach(r => { for (let j = 0; j < w; j++) if (!r[j]) r[j] = { t: '', blank: false }; });
+        st.text = tblText(R); save(); edit();
+      });
       // surligner plusieurs mots → un seul trou
       let skipClick = false;
       b.addEventListener('mouseup', () => {
         const sel = window.getSelection(); skipClick = false;
         if (!sel.rangeCount || sel.isCollapsed) return;
         const box = $('.ve-gap', b); if (!box || !box.contains(sel.anchorNode) || !box.contains(sel.focusNode)) return;
-        const tokOf = n => { const el = n.nodeType === 1 ? n : n.parentElement; const s2 = el.closest('[data-t]'); if (s2) return +s2.dataset.t; return null; };
         const r = sel.getRangeAt(0), all = [...box.querySelectorAll('[data-t]')].filter(el => r.intersectsNode(el)).map(el => +el.dataset.t);
-        if (all.length < 2) return;
+        if (!all.length) return;
         const i0 = Math.min(...all), i1 = Math.max(...all), T0 = gapTokens(st.text);
-        const txt = T0.slice(i0, i1 + 1).map(x => x.k === 'g' ? x.t.split('/')[0] : x.t).join('').replace(/\s+/g, ' ').trim();
-        T0.splice(i0, i1 - i0 + 1, { k: 'g', t: txt }); st.text = gapText(T0); sel.removeAllRanges(); skipClick = true; save(); edit();
+        // surligneur précis : on peut ne prendre qu'une partie d'un mot (ex. « j'ai » → « ai »)
+        const inTok = (n, i) => { const el = (n.nodeType === 1 ? n : n.parentElement).closest('[data-t]'); return el && +el.dataset.t === i && n.nodeType === 3 && T0[i].k === 'w'; };
+        const pre = inTok(r.startContainer, i0) ? T0[i0].t.slice(0, r.startOffset) : '';
+        const post = inTok(r.endContainer, i1) ? T0[i1].t.slice(r.endOffset) : '';
+        if (all.length < 2 && !pre && !post) return;
+        const joined = T0.slice(i0, i1 + 1).map(x => x.k === 'g' ? x.t.split('/')[0] : x.t).join('');
+        let mid = joined.slice(pre.length, joined.length - post.length), a2 = pre, z2 = post;
+        const lead = /^\s*/.exec(mid)[0], trail = /\s*$/.exec(mid)[0]; a2 += lead; z2 = trail + z2; mid = mid.trim().replace(/\s+/g, ' ');
+        if (!mid) return;
+        T0.splice(i0, i1 - i0 + 1, ...[{ k: 's', t: a2 }, { k: 'g', t: mid }, { k: 's', t: z2 }].filter(x => x.t));
+        st.text = gapText(T0); sel.removeAllRanges(); skipClick = true; save(); edit();
         setTimeout(() => { skipClick = false; }, 0);
       });
       b.addEventListener('input', e => { if (e.target.closest('.ve') && !e.target.dataset.role) veRead(); });
@@ -1273,6 +1491,54 @@ const WIDGETS = {
             ${M.words ? '' : `<span class="ex-pos">${i + 1}</span>`}<button class="ex-item" data-o="${i}">${esc(M.items[v])}</button>
             ${M.words ? '' : `<span class="ex-mv"><button class="tb" data-up="${i}" ${i ? '' : 'disabled'} aria-label="${T('moveUp')}">↑</button><button class="tb" data-dn="${i}" ${i < P.ord.length - 1 ? '' : 'disabled'} aria-label="${T('moveDown')}">↓</button></span>`}</div>`).join('')}</div>`;
         }
+        if (st.kind === 'table') {
+          let g = 0;
+          body = `<div class="ex-tblw"><table class="ex-tbl">${M.rows.map((r, i) => `<tr>${r.map(c => { const tag = i ? 'td' : 'th'; if (!(c.blank && c.t)) return `<${tag}>${esc(c.t)}</${tag}>`;
+            const k = g++, good = M.gaps[k].some(x => norm(x) === norm(P.vals[k]));
+            return `<${tag}>${P.sol ? `<span class="ex-in is-sol">${esc(M.gaps[k][0])}</span>` : `<input class="ex-in ${ck ? (good ? 'is-ok' : 'is-ko') : ''}" data-gap="${k}" value="${esc(P.vals[k])}" size="${Math.max(4, ...M.gaps[k].map(x => x.length)) + 1}" autocomplete="off" spellcheck="false" aria-label="${T('exoGap')} ${k + 1}">`}</${tag}>`; }).join('')}</tr>`).join('')}</table></div>
+            ${st.bank && !P.sol ? `<div class="ex-bank">${P.bank.map((w, i) => `<button class="chip ex-w ${P.vals.some(v => norm(v) === norm(w)) ? 'is-used' : ''}" data-bw="${i}">${esc(w)}</button>`).join('')}</div>` : ''}`;
+        }
+        if (st.kind === 'group') {
+          const chip = i => { const c = P.place[i], cl = ck ? (c === undefined ? '' : (M.cats[c].name === M.cats[M.items[i].c].name ? 'is-ok' : 'is-ko')) : ''; return `<button class="ex-gi ${P.sel === i ? 'is-sel' : ''} ${cl}" data-gi="${i}" draggable="true">${esc(M.items[i].t)}</button>`; };
+          body = `<div class="ex-grp"><div class="ex-pool" data-gz="-1">${P.pool.filter(i => P.place[i] === undefined).map(chip).join('') || `<span class="lbl-s">${T('grpAllPlaced')}</span>`}</div>
+            <div class="ex-cats" style="--n:${M.cats.length}">${M.cats.map((c, ci) => `<div class="ex-cat" data-gz="${ci}"><div class="ex-cat-h">${esc(c.name)}</div><div class="ex-cat-b">${P.pool.filter(i => P.place[i] === ci).map(chip).join('')}</div></div>`).join('')}</div></div>`;
+        }
+        if (st.kind === 'matrix') {
+          body = `<div class="ex-mxw"><table class="ex-mx"><thead><tr><th></th>${M.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${M.rows.map((r, k) => { const multi = r.ok.filter(Boolean).length > 1;
+            return `<tr><th>${esc(r.t)}${multi ? ` <span class="lbl-s">(${T('exoMulti')})</span>` : ''}</th>${M.cols.map((_, j) => { const on = (P.pick[k] || []).includes(j), cl = ck ? (on ? (r.ok[j] ? 'is-ok' : 'is-ko') : (r.ok[j] && !st.locked ? 'is-miss' : '')) : '';
+              return `<td><button class="ex-mxb ${on ? 'is-on' : ''} ${cl}" data-mx="${k}:${j}" aria-pressed="${on}" aria-label="${esc(r.t)} : ${esc(M.cols[j])}"><span class="ex-box ${multi ? 'is-sq' : ''}"></span></button></td>`; }).join('')}</tr>`; }).join('')}</tbody></table></div>`;
+        }
+        if (st.kind === 'memory') {
+          const n = P.cards.length, cols = Math.ceil(Math.sqrt(n * 1.5));
+          body = `<div class="ex-mem" style="--c:${cols}">${P.cards.map((c, i) => { const pr = c >> 1, up = P.open.includes(i) || P.found.includes(pr), txt = c & 1 ? M.pairs[pr].b : M.pairs[pr].f;
+            return `<button class="ex-mc ${up ? 'is-up' : ''} ${P.found.includes(pr) ? 'is-ok' : ''}" data-mc="${i}" ${P.found.includes(pr) ? 'disabled' : ''} aria-label="${up ? esc(txt) : T('memCard') + ' ' + (i + 1)}">${up ? `<span>${esc(txt)}</span>` : '<span class="ex-mc-back">?</span>'}</button>`; }).join('')}</div>`;
+        }
+        if (st.kind === 'quiz') {
+          if (P.i < M.n) {
+            const p = M.pairs[P.ord[P.i]], r = P.res[P.i];
+            body = `<div class="ex-qz"><div class="lbl-s">${P.i + 1} / ${M.n}</div><div class="ex-qz-card">${esc(p.f)}</div>
+              ${r === undefined ? `<div class="ex-qz-in"><input class="inp" data-qz value="${esc(P.vals[P.i] || '')}" autocomplete="off" spellcheck="false" aria-label="${T('veAnswer')}" placeholder="${T('veAnswer')}…"><button class="btn" data-act="qzOk">${T('qzValidate')}</button></div>`
+                : `<div class="ex-qz-res ${r ? 'is-ok' : 'is-ko'}">${r ? '✓ ' + T('qzRight') : `✗ ${st.locked ? T('qzWrong') : `${T('qzAnswerWas')} <b>${esc(p.b.split('/')[0].trim())}</b>`}`}</div><button class="btn" data-act="qzNext">${P.i + 1 < M.n ? T('qzNext') : T('qzEnd')} →</button>`}</div>`;
+          } else body = `<div class="ex-qz-sum">${P.ord.map((o, i) => `<div class="ex-row ${P.res[i] ? 'is-ok' : 'is-ko'}"><span class="ex-pos">${P.res[i] ? '✓' : '✗'}</span><span class="ex-qz-l"><b>${esc(M.pairs[o].f)}</b> · ${esc(P.vals[i] || '–')}${!P.res[i] && !st.locked ? ` <span class="lbl-s">→ ${esc(M.pairs[o].b.split('/')[0].trim())}</span>` : ''}</span></div>`).join('')}</div>`;
+        }
+        if (st.kind === 'hangman') {
+          if (P.i < M.n) {
+            const w = M.words[P.ord[P.i]], g = P.vals[P.i] || '', st2 = hmState(w.f, g);
+            const parts = ['<line x1="150" y1="20" x2="150" y2="45"/>', '<circle cx="150" cy="62" r="17"/>', '<line x1="150" y1="79" x2="150" y2="135"/>', '<line x1="150" y1="95" x2="125" y2="118"/>', '<line x1="150" y1="95" x2="175" y2="118"/>', '<line x1="150" y1="135" x2="128" y2="172"/>', '<line x1="150" y1="135" x2="172" y2="172"/>'];
+            body = `<div class="ex-hm" tabindex="0"><svg class="ex-hm-svg" viewBox="0 0 220 200" aria-label="${st2.err} / ${MAXERR}"><g><line x1="20" y1="190" x2="120" y2="190"/><line x1="55" y1="190" x2="55" y2="20"/><line x1="55" y1="20" x2="150" y2="20"/><line x1="55" y1="55" x2="90" y2="20"/></g><g class="ex-hm-man">${parts.slice(0, st2.err).join('')}</g></svg>
+              <div class="ex-hm-r"><div class="lbl-s">${P.i + 1} / ${M.n}${w.b ? ` · ${T('veHint')} : ${esc(w.b)}` : ''}</div>
+              <div class="ex-hm-w">${[...w.f].map(ch => { if (!/\p{L}/u.test(ch) || !/[a-z]/.test(base(ch))) return ch === ' ' ? '<span class="ex-hm-sp"></span>' : `<span class="ex-hm-c">${esc(ch)}</span>`; const ok = g.includes(base(ch)); return `<span class="ex-hm-c ${ok ? '' : 'is-hid'} ${!ok && st2.lost ? 'is-lost' : ''}">${ok || st2.lost ? esc(ch) : ''}</span>`; }).join('')}</div>
+              ${st2.won || st2.lost ? `<div class="ex-qz-res ${st2.won ? 'is-ok' : 'is-ko'}">${st2.won ? '✓ ' + T('qzRight') : '✗ ' + T('hmLost')}</div><button class="btn" data-act="hmNext">${P.i + 1 < M.n ? T('qzNext') : T('qzEnd')} →</button>`
+                : `<div class="ex-hm-k">${'abcdefghijklmnopqrstuvwxyz'.split('').map(l => `<button class="ex-hk ${g.includes(l) ? (st2.letters.has(l) ? 'is-ok' : 'is-ko') : ''}" data-hl="${l}" ${g.includes(l) ? 'disabled' : ''}>${l.toUpperCase()}</button>`).join('')}</div><div class="lbl-s">${T('hmErrors')} : ${st2.err} / ${MAXERR}</div>`}</div></div>`;
+          } else body = `<div class="ex-qz-sum">${P.ord.map((o, i) => `<div class="ex-row ${P.res[i] ? 'is-ok' : 'is-ko'}"><span class="ex-pos">${P.res[i] ? '✓' : '✗'}</span><span class="ex-qz-l"><b>${esc(M.words[o].f)}</b></span></div>`).join('')}</div>`;
+        }
+        if (st.kind === 'cross') {
+          const L = P.lay, cells = crossCells(L), nums = {}; L.words.forEach(w => { nums[w.y * L.w + w.x] = w.n; });
+          const clue = d => L.words.filter(w => w.d === d).map(w => `<li data-cw="${w.n}:${d}"><b>${w.n}.</b> ${esc(M.words[w.i].clue)} <span class="lbl-s">(${w.a.length})</span></li>`).join('');
+          body = `<div class="ex-cw"><div class="ex-cw-g" style="--w:${L.w};--h:${L.h}">${Array.from({ length: L.w * L.h }, (_, c) => cells[c] === undefined ? '<span class="ex-cw-x"></span>'
+            : `<span class="ex-cw-c">${nums[c] ? `<i>${nums[c]}</i>` : ''}<input data-cc="${c}" maxlength="1" value="${esc(P.sol ? cells[c] : P.vals[c] || '')}" class="${ck && !P.sol ? ((P.vals[c] || '').toUpperCase() === cells[c] ? 'is-ok' : 'is-ko') : ''}" ${P.sol ? 'readonly' : ''} autocomplete="off" spellcheck="false" aria-label="${T('cwCell')}"></span>`).join('')}</div>
+            <div class="ex-cw-l"><b>${T('cwAcross')}</b><ol>${clue('h')}</ol><b>${T('cwDown')}</b><ol>${clue('v')}</ol>${L.words.length < M.n ? `<p class="lbl-s">${T('cwSkipped').replace('{n}', M.n - L.words.length)}</p>` : ''}</div></div>`;
+        }
         if (st.kind === 'qcm') {
           body = `<div class="ex-qcm">${M.qs.map((q, k) => `<div class="ex-q"><div class="ex-qt"><span class="ex-pos">${k + 1}</span>${esc(q.q)}${q.multi ? ` <span class="lbl-s">(${T('exoMulti')})</span>` : ''}</div>
             <div class="ex-opts">${(P.qo[k] || []).map(i => { const o = q.opts[i], on = P.pick[k].includes(i);
@@ -1282,8 +1548,9 @@ const WIDGETS = {
         b.innerHTML = `<div class="ex-play">${body}</div>
           <div class="ctl ex-foot">${sc ? `<span class="ex-score ${sc.ok === sc.n ? 'is-full' : ''}">${sc.ok} / ${sc.n}${sc.ok === sc.n ? ' ★' : ''}</span><span class="lbl-s">${fmtDur(P.dt)}</span>` : `<span class="lbl-s">${T('exoHint_' + st.kind)}</span>`}
             <span style="flex:1"></span>
-            <button class="btn" data-act="check">${T('exoCheck')}</button>
-            ${st.kind === 'gap' && !st.locked ? `<button class="btn btn--ghost btn--s" data-act="sol">${P.sol ? T('exoHideSol') : T('exoSol')}</button>` : ''}
+            ${st.kind === 'memory' ? `<span class="lbl-s">${T('memTries')} : ${P.tries}</span>` : ''}
+            ${CHECKK.includes(st.kind) ? `<button class="btn" data-act="check">${T('exoCheck')}</button>` : ''}
+            ${SOLK.includes(st.kind) && !st.locked ? `<button class="btn btn--ghost btn--s" data-act="sol">${P.sol ? T('exoHideSol') : T('exoSol')}</button>` : ''}
             <button class="btn btn--ghost btn--s" data-act="again">${T('restart')}</button>
             ${st.locked ? '' : `<button class="btn btn--ghost btn--s full-only" data-act="edit">${T('editList')}</button>`}</div>`;
       }
@@ -1292,7 +1559,7 @@ const WIDGETS = {
       let focusGap = 0;
       b.addEventListener('focusin', e => { if (e.target.dataset.gap !== undefined) focusGap = +e.target.dataset.gap; });
       b.addEventListener('input', e => {
-        if (e.target.dataset.role === 'text') { st.text = e.target.value; save(); const s = $('[data-act=start]', b); if (s) { const n = model().n; s.textContent = `${T('exoStart')} (${n})`; s.disabled = n < (st.kind === 'gap' || st.kind === 'qcm' ? 1 : 2); } }
+        if (e.target.dataset.role === 'text') { st.text = e.target.value; save(); const s = $('[data-act=start]', b); if (s) { const n = model().n; s.textContent = `${T('exoStart')} (${n})`; s.disabled = n < minN(); } }
         if (e.target.dataset.gap !== undefined) { st.play.vals[+e.target.dataset.gap] = e.target.value; e.target.classList.remove('is-ok', 'is-ko'); save(); }
       });
       b.addEventListener('change', e => {
@@ -1300,14 +1567,18 @@ const WIDGETS = {
         if (r === 'bank') { st.bank = e.target.checked; save(); }
         if (r === 'listId') { st.listId = e.target.value; save(); edit(); }
         if (r === 'csv' && e.target.files[0]) readTextFile(e.target.files[0]).then(text => {
-          if (st.kind === 'match') st.text = flashFromCSV(text).join('\n');
+          if (PAIRK.includes(st.kind)) st.text = flashFromCSV(text).join('\n');
+          else if (st.kind === 'group') { const R = csvRows(text); st.text = (R[0] || []).map((nm, j) => [nm, ...R.slice(1).map(r2 => r2[j]).filter(Boolean)].join('\n')).filter(x => x.trim()).join('\n\n'); delete st.v_group; }
+          else if (st.kind === 'table' || st.kind === 'matrix') st.text = csvRows(text).map(r2 => r2.map(x => (x || '').replace(/;/g, ',')).join(' ; ')).join('\n');
           else if (st.kind === 'qcm') { const R = csvRows(text); if (R.length && /^(question|frage|domanda)$/i.test((R[0][0] || '').trim())) R.shift(); st.text = R.filter(r2 => r2[0] && r2[1]).map(r2 => [r2[0], '*' + r2[1], ...r2.slice(2).filter(Boolean)].join('\n')).join('\n\n'); }
-          else st.text = csvRows(text).map(r2 => r2.filter(Boolean).join(' ')).join('\n');
+          else { const L = text.replace(/^\ufeff/, '').replace(/\r/g, '').split('\n').map(l => { l = l.trim(); const m = /^"(.*)"[;,\t]*$/.exec(l); return (m ? m[1].replace(/""/g, '"') : l.replace(/[;\t]+$/, '')).trim(); }).filter(Boolean);
+            if (L.length > 1 && /^(texte|text|testo|etapes|schritte|steps|tappe)$/.test(base(L[0]).replace(/[^a-z]/g, ''))) L.shift();
+            st.text = st.kind === 'order' && L.length === 1 ? L[0] : L.join('\n'); }
           st.listId = ''; save(); edit();
         });
       });
       b.addEventListener('click', e => {
-        const k = e.target.closest('[data-kind]'); if (k) { st.texts[st.kind] = st.text; st.kind = k.dataset.kind; st.text = st.texts[st.kind] || ''; st.play = null; st.gapStep = null; save(); edit(); return; }
+        const k = e.target.closest('[data-kind]'); if (k) { st.pick = false; st.texts[st.kind] = st.text; st.kind = k.dataset.kind; st.text = st.texts[st.kind] || ''; st.play = null; st.gapStep = null; save(); edit(); return; }
         if (veClick(e)) return;
         const P = st.play;
         const bw = e.target.closest('[data-bw]');
@@ -1322,14 +1593,40 @@ const WIDGETS = {
           P.pick[k] = q.multi ? (cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i]) : (cur.includes(i) ? [] : [i]); P.checked = false; save(); play(); return; }
         const up = e.target.closest('[data-up]'), dn = e.target.closest('[data-dn]');
         if ((up || dn) && P) { const i = +(up || dn).dataset[up ? 'up' : 'dn'], j = up ? i - 1 : i + 1; [P.ord[i], P.ord[j]] = [P.ord[j], P.ord[i]]; P.sel = null; P.checked = false; save(); play(); return; }
+        const gi = e.target.closest('[data-gi]'), gz = e.target.closest('[data-gz]');
+        if (gi && P && st.kind === 'group') { const i = +gi.dataset.gi; if (P.sel !== null && P.sel !== i && gz && P.place[i] !== undefined) grpPlace(P.sel, +gz.dataset.gz); else { P.sel = P.sel === i ? null : i; play(); } return; }
+        if (gz && P && st.kind === 'group' && P.sel !== null) { grpPlace(P.sel, +gz.dataset.gz); return; }
+        const mx = e.target.closest('[data-mx]');
+        if (mx && P) { const [k, j] = mx.dataset.mx.split(':').map(Number), r = model().rows[k], cur = P.pick[k] || []; P.pick[k] = r.ok.filter(Boolean).length > 1 ? (cur.includes(j) ? cur.filter(x => x !== j) : [...cur, j]) : (cur.includes(j) ? [] : [j]); P.checked = false; save(); play(); return; }
+        const mc = e.target.closest('[data-mc]');
+        if (mc && P) {
+          const i = +mc.dataset.mc; if (P.open.length >= 2 || P.open.includes(i) || P.checked) return; P.open.push(i);
+          if (P.open.length === 2) { P.tries++; const [x, y] = P.open.map(o => P.cards[o]);
+            if (x >> 1 === y >> 1) { P.found.push(x >> 1); P.open = []; if (P.found.length * 2 === P.cards.length) { P.checked = true; P.dt = Date.now() - P.t0; } }
+            else { const P0 = P; setTimeout(() => { if (st.play === P0 && mounted.has(wd.id)) { P0.open = []; save(); if (st.view === 'play') play(); } }, 1300); } }
+          save(); play(); return;
+        }
+        const hl = e.target.closest('[data-hl]'); if (hl && P) { hmGuess(hl.dataset.hl); return; }
+        const cw = e.target.closest('[data-cw]');
+        if (cw && P) { const [n, d] = cw.dataset.cw.split(':'), w = P.lay.words.find(x => String(x.n) === n && x.d === d); if (w) { P.dir = d; const f = b.querySelector(`[data-cc="${w.y * P.lay.w + w.x}"]`); if (f) f.focus(); } return; }
         const a = e.target.closest('[data-act]'); if (!a) return;
         const act = a.dataset.act;
+        if (act === 'csvEx') { csvExample(); return; }
+        if (act === 'pickType') { st.pick = true; save(); edit(); return; }
+        if (act === 'pickCancel') { st.pick = false; save(); edit(); return; }
+        if (act === 'qzOk' && P) { qzOk(); return; }
+        if ((act === 'qzNext' || act === 'hmNext') && P) {
+          P.i++; if (st.kind === 'hangman') P.vals[P.i] = P.vals[P.i] || '';
+          if (P.i >= model().n) { P.checked = true; P.dt = Date.now() - P.t0; }
+          save(); play(); const f = b.querySelector('[data-qz], .ex-hm'); if (f) f.focus(); return;
+        }
         if (act === 'start' && $('.ve', b)) { const ta = $('[data-role=vetext]', b); if (ta && ta.value.trim()) st.text = st.kind === 'order' ? ta.value.replace(/\s+/g, ' ').trim() : ta.value; else veRead(); }
         if (act === 'start' || act === 'again') { if (!model().n) { save(); edit(); return; } newPlay(); st.view = 'play'; }
         if (act === 'edit' && !st.locked) st.view = 'edit';
         if (act === 'check' && P) { P.checked = true; P.sol = false; P.dt = Date.now() - P.t0; }
         if (act === 'sol' && P) { P.sol = !P.sol; P.checked = false; }
         save(); render();
+        if (act === 'start' || act === 'again') { const f = b.querySelector('.ex-hm, [data-qz]'); if (f) f.focus(); }
       });
       render();
     }
@@ -1995,16 +2292,18 @@ function placeEl(el, wd) { el.style.left = wd.x + 'px'; el.style.top = wd.y + 'p
 function mountWidget(wd) {
   const def = WIDGETS[wd.type]; if (!def) return;
   const el = h(`<section class="w" data-id="${wd.id}" aria-label="${T('w_' + wd.type)}">
-    <div class="w-head"><span class="w-title">${T('w_' + wd.type)}</span>${def.compact ? `<button class="w-opt" data-act="compact" aria-pressed="${!!wd.state.compact}">${wd.state.compact ? T('fullView') : T('lightView')}</button>` : ''}<button class="w-x" title="${T('close')}" aria-label="${T('close')}">×</button></div>
+    <div class="w-head"><span class="w-title">${T('w_' + wd.type)}</span>${def.big ? `<button class="w-opt w-max" data-act="max" aria-pressed="${!!wd.max}" title="${T('maximize')}">${wd.max ? T('reduce') : T('maximize')}</button>` : ''}${def.compact ? `<button class="w-opt" data-act="compact" aria-pressed="${!!wd.state.compact}">${wd.state.compact ? T('fullView') : T('lightView')}</button>` : ''}<button class="w-x" title="${T('close')}" aria-label="${T('close')}">×</button></div>
     <div class="w-body"></div><div class="w-resize" title="${T('resize')}"></div></section>`);
   board.appendChild(el); placeEl(el, fit(wd));
   const body = $('.w-body', el);
   const ctx = { el };
   el.classList.toggle('is-compact', !!wd.state.compact);
   if (def.cls) el.classList.add(def.cls);
+  el.classList.toggle('is-max', !!wd.max);
+  const mxb = $('.w-max', el); if (mxb) mxb.onclick = () => { wd.max = !wd.max; save(); remount(wd); };
   const cleanup = def.mount(body, wd, ctx);
   mounted.set(wd.id, { el, cleanup });
-  const opt = $('.w-opt', el);
+  const opt = $('.w-opt[data-act=compact]', el);
   if (opt) opt.onclick = () => {
     wd.state.compact = !wd.state.compact;
     if (wd.state.compact) { wd.h = Math.min(wd.h, 200); wd.w = Math.min(wd.w, 380); } else { wd.h = Math.max(wd.h, def.h); wd.w = Math.max(wd.w, def.w); }
@@ -2014,8 +2313,8 @@ function mountWidget(wd) {
   el.addEventListener('pointerdown', () => { if ((wd.z || 0) < S.z) { wd.z = ++S.z; el.style.zIndex = wd.z; save(); } }, true);
   $('.w-x', el).onclick = () => removeWidget(wd.id);
   body.addEventListener('click', e => { if (e.target.closest('[data-act=openClasses]')) openClasses(); });
-  dragify($('.w-head', el), (dx, dy, start) => { wd.x = start.x + dx; wd.y = start.y + dy; clampBox(wd); placeEl(el, wd); }, () => { const f = fit(wd); return { x: f.x, y: f.y }; });
-  dragify($('.w-resize', el), (dx, dy, start) => { wd.w = start.w + dx; wd.h = start.h + dy; clampBox(wd); placeEl(el, wd); }, () => { const f = fit(wd); return { w: f.w, h: f.h }; });
+  dragify($('.w-head', el), (dx, dy, start) => { if (wd.max) return; wd.x = start.x + dx; wd.y = start.y + dy; clampBox(wd); placeEl(el, wd); }, () => { const f = fit(wd); return { x: f.x, y: f.y }; });
+  dragify($('.w-resize', el), (dx, dy, start) => { if (wd.max) return; wd.w = start.w + dx; wd.h = start.h + dy; clampBox(wd); placeEl(el, wd); }, () => { const f = fit(wd); return { w: f.w, h: f.h }; });
 }
 function dragify(handle, move, getStart) {
   handle.addEventListener('pointerdown', e => {
@@ -2372,7 +2671,7 @@ async function unpackShare(code) {
 const SHARE_LINK_MAX = 8000; // au-delà, Teams / e-mail coupent souvent les liens → fichier conseillé
 const DATA_IMG = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/;
 const SHARE_BGS = ['blanc', 'gris1', 'rot', 'gelb', 'orange', 'blau', 'gruen', 'pink', 'image'];
-const FREE_KEYS = new Set(['text', 'title', 'label', 'q', 'list', 'name', 'n', 'url', 't', 'f', 'b', 'msg', 'labels', 'names', 'items', 'cls', 'topic']);
+const FREE_KEYS = new Set(['vals', 'text', 'title', 'label', 'q', 'list', 'name', 'n', 'url', 't', 'f', 'b', 'msg', 'labels', 'names', 'items', 'cls', 'topic']);
 // nettoie l'état d'un outil reçu par lien : nombres → nombres, textes libres gardés (toujours affichés échappés), le reste limité à des mots simples
 function cleanState(type, st) {
   const base = WIDGETS[type].init();
@@ -2393,6 +2692,7 @@ function cleanState(type, st) {
   if (type === 'embed') { out.url = embedUrlOf(st && st.url); out.src = embedSrc(out.url); }
   if (type === 'random' && out.classId !== '__list') { out.classId = '__list'; out.drawn = []; }
   if (type === 'groups') { out.groups = []; }
+  if (type === 'exo') { out.texts = {}; out.pick = false; Object.keys(out).forEach(k => { if (/^v_|^qcm$/.test(k)) delete out[k]; }); }
   return out;
 }
 // texte riche reçu : balises de mise en forme et tableaux seulement, aucun attribut sauf hl / colspan / rowspan

@@ -168,3 +168,12 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - Ordre : « Une phrase » (coller la phrase, puis ✂ / + entre les mots pour couper / coller les blocs, stockés avec « | ») ou « Des étapes » (une case par étape).
 - Associations : tableau Gauche / Droite. QCM façon Kahoot : question, nombre de réponses (2 à 6), cases colorées, case à cocher = réponse juste
   (st.qcm garde les cases vides ; st.text = texte * reste la source du jeu).
+
+## v1.17.0 (29.11.2026) : activités façon LearningApps
+- Outil Exercice : galerie « Choisis le type d’activité » (11 types) à la création et via le bouton du type. Cadre plus grand (900×600) + bouton « Agrandir » (def.big, wd.max, affichage seulement).
+- Nouveaux types : Compléter un tableau (table), Memory (memory), Regroupement (group), Grille de correspondance (matrix), Quiz à réponse écrite (quiz, carte par carte),
+  Mots croisés (cross, grille générée par crossLayout), Pendu (hangman, accents ignorés pour les lettres, 7 erreurs).
+- Chaque type a son éditeur visuel (veStepKey), son format texte brut et son import CSV. Associations / memory / quiz / pendu / mots croisés acceptent « Mes listes ».
+- « Exemple CSV » : fichier modèle par type (en-tête dans la langue de l’interface), à remplir dans Excel ou par une IA. L’import ignore l’en-tête.
+- Lacunaire : apostrophe = fin de mot (j’ | ai) ; surligner une partie d’un mot crée un trou précis (m*ang*é).
+- Partage : les réponses des élèves (play.vals) gardent les espaces ; st.texts / v_* / qcm ne sont pas partagés.
