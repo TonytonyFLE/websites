@@ -192,3 +192,7 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.19.1 (29.11.2026) : jeu de l'oie, catégories de questions / cases bonus séparées
 - Réglages en deux blocs : « Catégories de questions » (couleur + liste de flashcards chacune) et « Cases bonus » avec case à cocher (st.bonus) pour les activer ou non.
+
+## v1.19.2 (29.11.2026) : plateau sans cases blanches, démo Mitose en allemand
+- Jeu de l'oie : option « Pas de cases blanches » (st.fill) : bonus répartis, toutes les autres cases = questions, catégories en alternance (nombre « auto »). Activée dans la démo.
+- Démo : page « NT · Die Phasen der Mitose » entièrement en allemand. Mots croisés : ä/ö/ü → AE/OE/UE.

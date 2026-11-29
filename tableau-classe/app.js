@@ -951,6 +951,13 @@ const WIDGETS = {
         const n = st.cells, TT = st.types.filter(t => EFF.includes(t.effect) && t.count > 0 && (t.effect === 'card' || st.bonus !== false)), left = TT.map(t => Math.min(+t.count || 0, 60)), seq = [];
         while (left.some(x => x > 0)) TT.forEach((t, i) => { if (left[i] > 0) { seq.push(t); left[i]--; } });
         const slots = n - 2, m = Math.min(seq.length, slots), map = {};
+        if (st.fill) {
+          // pas de cases blanches : bonus répartis, toutes les autres cases = questions, catégories en alternance
+          const Q = st.types.filter(t => t.effect === 'card'), B = seq.filter(t => t.effect !== 'card'), mb = Math.min(B.length, slots);
+          for (let i = 0; i < mb; i++) map[1 + Math.floor((i + .5) * slots / mb)] = B[i];
+          if (Q.length) { let k = 0; for (let i = 1; i <= slots; i++) if (!map[i]) map[i] = Q[k++ % Q.length]; }
+          return map;
+        }
         for (let i = 0; i < m; i++) map[1 + Math.floor((i + .5) * slots / m)] = seq[i];
         return map;
       }
@@ -965,7 +972,7 @@ const WIDGETS = {
               <input class="inp gs-tl" data-tl="${i}" value="${esc(t.label)}" placeholder="${T('gooseLabel')}" aria-label="${T('gooseLabel')}" maxlength="40">
               ${t.effect === 'card' ? `<select class="inp" data-tli="${i}" aria-label="${T('gooseCards')}"><option value="">${T('gooseNoCards')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === t.listId ? 'selected' : ''}>${esc(l.name)} (${listCards(l.text).length})</option>`).join('')}</select><span></span>`
                 : `<select class="inp" data-te="${i}" aria-label="${T('gooseEffect')}">${EFF.filter(e => e !== 'card').map(e => `<option value="${e}" ${t.effect === e ? 'selected' : ''}>${T('gooseEff_' + e)}</option>`).join('')}</select>${t.effect === 'fwd' || t.effect === 'back' ? `<input class="inp gs-n" type="number" min="1" max="12" data-tn="${i}" value="${t.n || 2}" aria-label="${T('gooseSteps')}">` : '<span></span>'}`}
-              <label class="gs-cnt"><input class="inp gs-n" type="number" min="0" max="60" data-tk="${i}" value="${t.count}" aria-label="${T('gooseCount')}"> ${T('gooseCount')}</label>
+              ${st.fill && t.effect === 'card' ? `<span class="lbl-s gs-cnt">${T('gooseAuto')}</span>` : `<label class="gs-cnt"><input class="inp gs-n" type="number" min="0" max="60" data-tk="${i}" value="${t.count}" aria-label="${T('gooseCount')}"> ${T('gooseCount')}</label>`}
               <button class="w-x" data-tdel="${i}" aria-label="${T('delete')}">×</button></div>`;
       }
       function setup() {
@@ -977,6 +984,7 @@ const WIDGETS = {
           <div class="gs-names">${Array.from({ length: st.nTeams }, (_, i) => `<label class="gs-name"><span class="gs-pawn" style="background:var(--d-${COLS[i]});color:${DARK.includes(COLS[i]) ? '#fff' : '#000'}">${i + 1}</span><input class="inp" data-name="${i}" value="${esc(st.names[i] || '')}" placeholder="${T('gooseTeam')} ${i + 1}"></label>`).join('')}</div>
           <div class="gs-row"><label class="field"><span>${T('gooseNormal')}</span><select class="inp" data-role="listId"><option value="">${T('gooseNoCards')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)} (${listCards(l.text).length})</option>`).join('')}</select></label></div>
           <div class="gs-types"><b>${T('gooseQTypes')}</b><span class="lbl-s">${T('gooseQTypesHint')}</span>
+            <label class="chk"><input type="checkbox" data-role="fill" ${st.fill ? 'checked' : ''}> ${T('gooseFill')}</label>
             ${st.types.map((t, i) => t.effect === 'card' ? typeRow(t, i) : '').join('')}
             <div class="ctl" style="padding:0"><button class="btn btn--ghost btn--s" data-act="addType" data-kind="card">+ ${T('gooseQTypeAdd')}</button></div></div>
           <div class="gs-types"><label class="chk"><input type="checkbox" data-role="bonus" ${st.bonus !== false ? 'checked' : ''}> <b>${T('gooseBonus')}</b></label>
@@ -1081,6 +1089,7 @@ const WIDGETS = {
         if (r === 'listId') { st.listId = e.target.value; st.deck = []; }
         if (r === 'specials') st.specials = e.target.checked;
         if (r === 'bonus') st.bonus = e.target.checked;
+        if (r === 'fill') st.fill = e.target.checked;
         const d = e.target.dataset;
         if (d.te !== undefined) st.types[+d.te].effect = EFF.includes(e.target.value) ? e.target.value : 'card';
         if (d.tli !== undefined) st.types[+d.tli].listId = e.target.value;
@@ -1137,7 +1146,7 @@ const WIDGETS = {
       const CHECKK = ['gap', 'match', 'order', 'qcm', 'group', 'matrix', 'cross', 'table'];
       const SOLK = ['gap', 'table', 'cross'];
       const base = ch => String(ch).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-      const crossWord = f => String(f).replace(/œ/gi, 'oe').replace(/æ/gi, 'ae').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const crossWord = f => String(f).replace(/ä/gi, 'ae').replace(/ö/gi, 'oe').replace(/ü/gi, 'ue').replace(/œ/gi, 'oe').replace(/æ/gi, 'ae').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       const MAXERR = 7;
       function groupParse(t) { return String(t || '').replace(/\r/g, '').split(/\n\s*\n/).map(bl => bl.split('\n').map(x => x.trim()).filter(Boolean)).filter(L => L.length).map(L => ({ name: L[0].replace(/\s*:$/, ''), items: L.slice(1) })); }
       const groupText = C => C.filter(c => c.name.trim() || c.items.some(x => x.trim())).map(c => [c.name.trim() || '…', ...c.items.map(x => x.trim()).filter(Boolean)].join('\n')).join('\n\n');
@@ -2205,7 +2214,7 @@ function addDemoCourse() {
   const lPrat = list('Demo · Präteritum (er/sie)', V.map(v => `${v[0]} → er … ; er ${v[1]}`));
   const lPerf = list('Demo · Perfekt (er/sie)', V.map(v => `${v[0]} → er … ; er ${v[2]}`));
   page('DE · Gänsespiel Präteritum / Perfekt', 'blanc', [
-    Object.assign({ type: 'goose', state: { cells: 36, dice: 1, nTeams: 4, names: ['Team A', 'Team B', 'Team C', 'Team D'], listId: '', view: 'setup', types: [
+    Object.assign({ type: 'goose', state: { cells: 36, dice: 1, nTeams: 4, fill: true, names: ['Team A', 'Team B', 'Team C', 'Team D'], listId: '', view: 'setup', types: [
       { id: 'prat', label: 'Präteritum', color: 'blau', effect: 'card', n: 2, count: 6, listId: lPrat },
       { id: 'perf', label: 'Perfekt', color: 'gelb', effect: 'card', n: 2, count: 6, listId: lPerf },
       { id: 'fwd', label: '+2', color: 'gruen', effect: 'fwd', n: 2, count: 2, listId: '' },
@@ -2233,12 +2242,12 @@ function addDemoCourse() {
     Object.assign(exo('quiz', 'go → past simple ; went\nbuy → past simple ; bought\nteach → past simple ; taught\nbring → past simple ; brought\ndrink → past participle ; drunk\nspeak → past participle ; spoken'), box(.62, 0, .38, .5)),
     Object.assign(exo('gap', 'Yesterday I *went* to the cinema with my friends. We *saw* a great film and *ate* popcorn.\nI *have* never *been* to London, but my sister *has visited* it twice.'), box(.62, .5, .38, .5)),
     Object.assign(txt('<b>Task</b><br>Find the pairs: infinitive + past simple.<br>Then type the forms in the quiz.'), box(0, .49, .17, .51))]);
-  // 5. Nature et technique : la mitose
-  page('N&T · Les étapes de la mitose', 'blanc', [
-    Object.assign(exo('order', 'Interphase : l’ADN se duplique\nProphase : les chromosomes se condensent\nMétaphase : les chromosomes s’alignent au centre\nAnaphase : les chromatides se séparent vers les pôles\nTélophase : deux nouveaux noyaux se forment\nCytokinèse : la cellule se divise en deux', { orderMode: 'steps' }), box(.17, 0, .45, .62)),
-    Object.assign(exo('cross', 'chromosome ; Porte l’information génétique\nnoyau ; Il contient l’ADN\ncellule ; Plus petite unité du vivant\nfuseau ; Structure qui tire les chromatides\nmitose ; Division d’une cellule en deux cellules identiques\nprophase ; Première phase de la mitose\npole ; Extrémité de la cellule'), box(.62, 0, .38, 1)),
-    Object.assign(exo('table', 'Phase ; Ce qu’on observe\nProphase ; *les chromosomes se condensent*\nMétaphase ; *les chromosomes s’alignent au centre*\nAnaphase ; *les chromatides se séparent*', { bank: true }), box(.17, .62, .45, .38)),
-    Object.assign(txt('<b>Consigne</b><br>Remets les étapes de la mitose dans l’ordre, puis complète les mots croisés.'), box(0, .49, .17, .51))]);
+  // 5. Natur und Technik : Mitose (en allemand, pour les collègues germanophones)
+  page('NT · Die Phasen der Mitose', 'blanc', [
+    Object.assign(exo('order', 'Interphase: Die DNA wird verdoppelt.\nProphase: Die Chromosomen verdichten sich.\nMetaphase: Die Chromosomen ordnen sich in der Mitte an.\nAnaphase: Die Chromatiden werden zu den Polen gezogen.\nTelophase: Zwei neue Zellkerne entstehen.\nZytokinese: Die Zelle teilt sich in zwei Tochterzellen.', { orderMode: 'steps' }), box(.17, 0, .45, .62)),
+    Object.assign(exo('cross', 'Chromosom ; Träger der Erbinformation\nZellkern ; Enthält die DNA\nZelle ; Kleinste Einheit des Lebens\nSpindel ; Fasern, die die Chromatiden ziehen\nMitose ; Teilung einer Zelle in zwei gleiche Zellen\nProphase ; Erste Phase der Mitose\nPol ; Ende der Zelle, zu dem die Chromatiden wandern'), box(.62, 0, .38, 1)),
+    Object.assign(exo('table', 'Phase ; Was sieht man?\nProphase ; *Chromosomen verdichten sich*\nMetaphase ; *Chromosomen in der Mitte*\nAnaphase ; *Chromatiden trennen sich*', { bank: true }), box(.17, .62, .45, .38)),
+    Object.assign(txt('<b>Auftrag</b><br>Bringe die Phasen der Mitose in die richtige Reihenfolge. Löse dann das Kreuzworträtsel.'), box(0, .49, .17, .51))]);
   const first = S.pages.findIndex(p => p.course === c.id);
   save(); return { course: c, first };
 }
