@@ -216,3 +216,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.23.1 (29.11.2026)
 - Mind map : boutons renommés « Sous-idée » (Tab) et « Idée au même niveau » (Entrée) ; le second est désactivé quand le sujet central est choisi.
+
+## v1.24.0 (29.11.2026)
+- Mind map : bouton « Nouveau noyau » (plusieurs sujets centraux, placés là où il y a le plus de place) ; un noyau peut être supprimé s’il en reste un autre.

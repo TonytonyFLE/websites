@@ -1697,9 +1697,17 @@ const WIDGETS = {
       const st = wd.state; if (!Array.isArray(st.nodes) || !st.nodes.length) st.nodes = [{ id: 'r', t: '', x: .5, y: .5, p: null, c: 'rot' }];
       const MCOLS = ['blau', 'gruen', 'gelb', 'orange', 'pink', 'rot'];
       const byId = id => st.nodes.find(n => n.id === id), root = () => st.nodes.find(n => !n.p) || st.nodes[0];
+      const rootOf = n => { let x = n, d = 0; while (x && x.p && byId(x.p) && d < 20) { x = byId(x.p); d++; } return x || root(); };
+      // nouveau noyau : un autre sujet central, placé là où il y a le plus de place
+      function addCore() {
+        const C = [[.2, .2], [.8, .2], [.2, .8], [.8, .8], [.5, .15], [.5, .85], [.15, .5], [.85, .5]];
+        const far = ([x, y]) => Math.min(...st.nodes.map(n => Math.hypot(n.x - x, (n.y - y) * .7)));
+        const [x, y] = C.reduce((a, c) => far(c) > far(a) ? c : a, C[0]);
+        const n = { id: uid(), t: '', x, y, p: null, c: 'rot' }; st.nodes.push(n); st.sel = n.id; save(); render(); edit(n.id);
+      }
       const depth = n => { let d = 0, x = n; while (x && x.p && d < 20) { x = byId(x.p); d++; } return d; };
       const branchCol = n => { let x = n; while (x && x.p && byId(x.p) && byId(x.p).p) x = byId(x.p); return x && x.p ? x.c || 'blau' : 'rot'; };
-      b.innerHTML = `<div class="ctl mm-bar"><button class="btn btn--s" data-act="add" title="Tab">+ ${T('mmBranch')}</button><button class="btn btn--ghost btn--s" data-act="sib" title="Enter">+ ${T('mmSibling')}</button>
+      b.innerHTML = `<div class="ctl mm-bar"><button class="btn btn--s" data-act="add" title="Tab">+ ${T('mmBranch')}</button><button class="btn btn--ghost btn--s" data-act="sib" title="Enter">+ ${T('mmSibling')}</button><button class="btn btn--ghost btn--s" data-act="core" title="${T('mmCoreHint')}">+ ${T('mmCore')}</button>
           <span class="mm-cols" role="group" aria-label="${T('wColor')}">${MCOLS.map(c => `<button class="sw" data-mc="${c}" style="background:var(--d-${c})" aria-label="${T('bg_' + c)}"></button>`).join('')}</span>
           <button class="btn btn--ghost btn--s" data-act="del">${T('delete')}</button><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-act="png">PNG</button></div>
         <div class="mm" title="${T('mmHint')}"><span class="mm-hint lbl-s">${T('mmHint')}</span><svg class="mm-svg" aria-hidden="true"></svg><div class="mm-nodes"></div></div>`;
@@ -1720,10 +1728,10 @@ const WIDGETS = {
       const ro = new ResizeObserver(draw); ro.observe(area);
       const clamp = v => Math.min(.94, Math.max(.06, v));
       function addChild(pid) {
-        const p = byId(pid) || root(), R = root(), kids = st.nodes.filter(n => n.p === p.id).length; let x, y;
-        if (!p.p) { const A = [0, 180, 300, 120, 240, 60, 330, 150, 210, 30][kids % 10] * Math.PI / 180; x = p.x + Math.cos(A) * .3; y = p.y + Math.sin(A) * .32; }
+        const p = byId(pid) || root(), R = rootOf(p), kids = st.nodes.filter(n => n.p === p.id).length, multi = st.nodes.filter(n => !n.p).length > 1; let x, y;
+        if (!p.p) { const A = [0, 180, 300, 120, 240, 60, 330, 150, 210, 30][kids % 10] * Math.PI / 180; x = p.x + Math.cos(A) * (multi ? .2 : .3); y = p.y + Math.sin(A) * (multi ? .22 : .32); }
         else { const dx = p.x - R.x || .01, dy = p.y - R.y, L = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx) + ((kids % 2 ? 1 : -1) * Math.ceil(kids / 2) * .45); x = p.x + Math.cos(a) * .17; y = p.y + Math.sin(a) * .2; }
-        const used = st.nodes.filter(n => depth(n) === 1).map(n => n.c);
+        const used = st.nodes.filter(n => depth(n) === 1 && rootOf(n) === R).map(n => n.c);
         const n = { id: uid(), t: '', x: clamp(x), y: clamp(y), p: p.id, c: !p.p ? (MCOLS.find(c => !used.includes(c)) || MCOLS[kids % MCOLS.length]) : p.c };
         st.nodes.push(n); st.sel = n.id; save(); render(); edit(n.id);
       }
@@ -1733,14 +1741,15 @@ const WIDGETS = {
         const rg = document.createRange(); rg.selectNodeContents(el); const s2 = getSelection(); s2.removeAllRanges(); s2.addRange(rg);
       }
       function stopEdit() { if (!editing) return; const el = box.querySelector(`[data-n="${editing}"]`), n = byId(editing); if (el && n) n.t = el.textContent.replace(/\s+/g, ' ').trim().slice(0, 120); editing = null; save(); render(); }
-      function del(id) { const n = byId(id); if (!n || !n.p) return; const kill = new Set([id]); let more = true; while (more) { more = false; st.nodes.forEach(x => { if (x.p && kill.has(x.p) && !kill.has(x.id)) { kill.add(x.id); more = true; } }); } st.nodes = st.nodes.filter(x => !kill.has(x.id)); st.sel = n.p; save(); render(); }
+      function del(id) { const n = byId(id); if (!n || (!n.p && st.nodes.filter(x => !x.p).length < 2)) return; const kill = new Set([id]); let more = true; while (more) { more = false; st.nodes.forEach(x => { if (x.p && kill.has(x.p) && !kill.has(x.id)) { kill.add(x.id); more = true; } }); } st.nodes = st.nodes.filter(x => !kill.has(x.id)); st.sel = n.p || root().id; save(); render(); }
       b.addEventListener('click', e => {
         const a = e.target.closest('[data-act]'), mc = e.target.closest('[data-mc]');
         if (mc) { let n = byId(st.sel); while (n && n.p && byId(n.p) && byId(n.p).p) n = byId(n.p); if (n && n.p) { n.c = mc.dataset.mc; save(); render(); } return; }
         if (!a) return; stopEdit();
         if (a.dataset.act === 'add') addChild(st.sel);
-        if (a.dataset.act === 'sib') { const n = byId(st.sel); addChild(n && n.p ? n.p : root().id); }
+        if (a.dataset.act === 'sib') { const n = byId(st.sel); addChild(n && n.p ? n.p : (n || root()).id); }
         if (a.dataset.act === 'del') del(st.sel);
+        if (a.dataset.act === 'core') { stopEdit(); addCore(); }
         if (a.dataset.act === 'png') png();
       });
       box.addEventListener('dblclick', e => { const el = e.target.closest('[data-n]'); if (el) edit(el.dataset.n); });
@@ -1749,7 +1758,7 @@ const WIDGETS = {
         const el = e.target.closest('[data-n]'); if (!el) return;
         if (editing) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); stopEdit(); const f = box.querySelector(`[data-n="${st.sel}"]`); if (f) f.focus(); } else if (e.key === 'Tab') { e.preventDefault(); stopEdit(); addChild(st.sel); } return; }
         if (e.key === 'Tab') { e.preventDefault(); addChild(el.dataset.n); }
-        else if (e.key === 'Enter') { e.preventDefault(); const n = byId(el.dataset.n); addChild(n && n.p ? n.p : root().id); }
+        else if (e.key === 'Enter') { e.preventDefault(); const n = byId(el.dataset.n); addChild(n && n.p ? n.p : (n || root()).id); }
         else if (e.key === 'F2' || e.key === ' ') { e.preventDefault(); edit(el.dataset.n); }
         else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); del(el.dataset.n); }
       });
