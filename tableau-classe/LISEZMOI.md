@@ -181,3 +181,11 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.18.0 (29.11.2026) : couleur de chaque outil
 - Pastille dans l'en-tête de chaque outil → palette (blanc, Rot, gelb, orange, blau, grün, pink). wd.color colore l'en-tête et un cadre de 5 px ;
   l'intérieur reste blanc (contraste). Titre blanc sur Rot, noir sur les autres. Gardé dans le partage (couleur validée par WCOLS).
+
+## v1.19.0 (29.11.2026) : jeu de l'oie configurable + cours de démonstration
+- Jeu de l'oie : « Types de cases » (st.types : intitulé, couleur, effet card/fwd/back/again/skip, liste, nombre de cases), répartis régulièrement (cellMap).
+  Une pioche par type (st.decks). Légende au-dessus du plateau ; la carte affiche le type (ex. Präteritum). Anciens jeux : specials → 3 types par défaut.
+- Accueil : bouton « Cours de démonstration » (addDemoCourse) : 5 pages modèles avec horloge + minuteur + consigne :
+  DE Gänsespiel Präteritum/Perfekt (2 listes de 24 verbes), FR adjectifs avant/après le nom (regroupement, QCM, pendu),
+  DE Satzbau Verb Position 2 (ordre en blocs, grille Dativ/Akkusativ, associations), EN irregular verbs (memory, quiz, lacunaire),
+  N&T mitose (ordre des étapes, mots croisés, tableau).

@@ -991,3 +991,19 @@ body.ro .w-head { pointer-events: none; }
 .w[data-col]:not([data-col="rot"]) .w-x:hover { background: var(--d-blanc); }
 body.ro .w-col, body.ro .w-cols { display: none !important; }
 .w.is-compact .w-col { width: 18px; height: 18px; }
+
+/* ---------- v1.19 jeu de l'oie : types de cases ---------- */
+.gs-types { display: grid; gap: 6px; border-top: 1px solid var(--d-gris1); padding-top: 10px; }
+.gs-type { display: grid; grid-template-columns: auto minmax(110px, 1fr) auto minmax(120px, 1fr) auto auto; gap: 6px; align-items: center; }
+.gs-tcol { display: flex; gap: 3px; } .gs-tcol .sw { width: 20px; height: 20px; }
+.gs-cnt { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; white-space: nowrap; }
+.gs-type .gs-n { width: 64px; }
+.gs-cell.is-sp { border-color: var(--d-noir); }
+.gs-cell.is-sp .gs-num { color: inherit; }
+.gs-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; padding: 2px 4px 6px; }
+.gs-leg { display: inline-flex; align-items: center; gap: 6px; }
+.gs-legc { display: inline-block; min-width: 26px; padding: 1px 6px; border-radius: 6px; border: 2px solid var(--d-noir); font-weight: 700; text-align: center; }
+.gs-cardt { font-size: 15px; padding: 3px 12px; }
+@container (max-width: 640px) { .gs-type { grid-template-columns: 1fr 1fr; } }
+.ex-hm-svg { width: clamp(80px, 26%, 220px); min-width: 0; flex: none; }
+.ex-hm-r { min-width: 180px; }

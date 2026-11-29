@@ -940,9 +940,23 @@ const WIDGETS = {
       const st = wd.state;
       const COLS = ['rot', 'blau', 'gruen', 'gelb', 'orange', 'pink', 'noir', 'gris3'];
       const DARK = ['rot', 'noir'];
-      const special = i => { if (!st.specials || i <= 0 || i >= st.cells - 1) return null; if (i % 13 === 0) return 'again'; if (i % 9 === 0) return 'back'; if (i % 5 === 0) return 'fwd'; return null; };
-      const SP = { fwd: ['+2', 'gooseFwd'], back: ['−3', 'gooseBack'], again: ['↻', 'gooseAgain'] };
-      const deckCards = () => { const L = listById(st.listId); return L ? listCards(L.text) : []; };
+      // types de cases : intitulé, couleur, effet (question d'une liste, avancer, reculer, rejouer, passer un tour), nombre de cases
+      const TCOLS = ['gelb', 'blau', 'gruen', 'orange', 'pink', 'rot'], EFF = ['card', 'fwd', 'back', 'again', 'skip'];
+      const defTypes = () => [{ id: 't1', label: '+2', color: 'gruen', effect: 'fwd', n: 2, count: 4, listId: '' }, { id: 't2', label: '−3', color: 'orange', effect: 'back', n: 3, count: 3, listId: '' }, { id: 't3', label: '↻', color: 'gelb', effect: 'again', n: 0, count: 2, listId: '' }];
+      if (!Array.isArray(st.types)) st.types = st.specials === false ? [] : defTypes();
+      if (!st.decks || typeof st.decks !== 'object') st.decks = {};
+      const SYM = { card: '?', fwd: '+', back: '−', again: '↻', skip: '⏸' };
+      const symOf = t => t.effect === 'fwd' ? '+' + (t.n || 2) : t.effect === 'back' ? '−' + (t.n || 3) : SYM[t.effect] || '';
+      function cellMap() {
+        const n = st.cells, TT = st.types.filter(t => EFF.includes(t.effect) && t.count > 0), left = TT.map(t => Math.min(+t.count || 0, 60)), seq = [];
+        while (left.some(x => x > 0)) TT.forEach((t, i) => { if (left[i] > 0) { seq.push(t); left[i]--; } });
+        const slots = n - 2, m = Math.min(seq.length, slots), map = {};
+        for (let i = 0; i < m; i++) map[1 + Math.floor((i + .5) * slots / m)] = seq[i];
+        return map;
+      }
+      const special = i => (i > 0 && i < st.cells - 1 && cellMap()[i]) || null;
+      const deckCards = id => { const L = listById(id); return L ? listCards(L.text) : []; };
+      const txtOn = c => c === 'rot' ? '#fff' : '#000';
       let busy = false;
       const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return 1 + a[0] % n; };
       function setup() {
@@ -952,8 +966,16 @@ const WIDGETS = {
             <div class="field"><span>${T('gooseDice')}</span><div class="seg-s" role="group">${[1, 2].map(n => `<button data-dice="${n}" aria-pressed="${st.dice === n}">${n}</button>`).join('')}</div></div>
             <label class="field"><span>${T('gooseTeams')}</span><input class="inp gs-n" type="number" min="1" max="8" data-role="nTeams" value="${st.nTeams}"></label></div>
           <div class="gs-names">${Array.from({ length: st.nTeams }, (_, i) => `<label class="gs-name"><span class="gs-pawn" style="background:var(--d-${COLS[i]});color:${DARK.includes(COLS[i]) ? '#fff' : '#000'}">${i + 1}</span><input class="inp" data-name="${i}" value="${esc(st.names[i] || '')}" placeholder="${T('gooseTeam')} ${i + 1}"></label>`).join('')}</div>
-          <div class="gs-row"><label class="field"><span>${T('gooseCards')}</span><select class="inp" data-role="listId"><option value="">${T('gooseNoCards')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)} (${listCards(l.text).length})</option>`).join('')}</select></label>
-            <label class="chk"><input type="checkbox" data-role="specials" ${st.specials ? 'checked' : ''}> ${T('gooseSpecials')}</label></div>
+          <div class="gs-row"><label class="field"><span>${T('gooseNormal')}</span><select class="inp" data-role="listId"><option value="">${T('gooseNoCards')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)} (${listCards(l.text).length})</option>`).join('')}</select></label></div>
+          <div class="gs-types"><b>${T('gooseTypes')}</b>
+            ${st.types.map((t, i) => `<div class="gs-type"><div class="gs-tcol" role="group" aria-label="${T('wColor')}">${TCOLS.map(c => `<button class="sw" data-tc="${i}:${c}" style="background:var(--d-${c})" aria-pressed="${t.color === c}" aria-label="${T('bg_' + c)}"></button>`).join('')}</div>
+              <input class="inp gs-tl" data-tl="${i}" value="${esc(t.label)}" placeholder="${T('gooseLabel')}" aria-label="${T('gooseLabel')}" maxlength="40">
+              <select class="inp" data-te="${i}" aria-label="${T('gooseEffect')}">${EFF.map(e => `<option value="${e}" ${t.effect === e ? 'selected' : ''}>${T('gooseEff_' + e)}</option>`).join('')}</select>
+              ${t.effect === 'card' ? `<select class="inp" data-tli="${i}" aria-label="${T('gooseCards')}"><option value="">${T('gooseNoCards')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === t.listId ? 'selected' : ''}>${esc(l.name)} (${listCards(l.text).length})</option>`).join('')}</select>`
+                : t.effect === 'fwd' || t.effect === 'back' ? `<input class="inp gs-n" type="number" min="1" max="12" data-tn="${i}" value="${t.n || 2}" aria-label="${T('gooseSteps')}">` : '<span></span>'}
+              <label class="gs-cnt"><input class="inp gs-n" type="number" min="0" max="60" data-tk="${i}" value="${t.count}" aria-label="${T('gooseCount')}"> ${T('gooseCount')}</label>
+              <button class="w-x" data-tdel="${i}" aria-label="${T('delete')}">×</button></div>`).join('')}
+            <div class="ctl" style="padding:0"><button class="btn btn--ghost btn--s" data-act="addType">+ ${T('gooseTypeAdd')}</button><span class="lbl-s">${T('gooseTypesHint')}</span></div></div>
           <p class="lbl-s" style="margin:0">${lists.length ? T('gooseCardsHint') : T('gooseNoListHint')}</p>
           <div class="ctl" style="padding:0">${st.teams.length && !st.winner ? `<button class="btn btn--ghost" data-act="resume">${T('gooseResume')}</button>` : ''}<span style="flex:1"></span><button class="btn" data-act="new">${T('gooseStart')}</button></div></div>`;
       }
@@ -964,10 +986,12 @@ const WIDGETS = {
         for (let i = 0; i < n; i++) {
           const row = Math.floor(i / cols), c = row % 2 ? cols - 1 - (i % cols) : i % cols, sp = special(i);
           const pawns = st.teams.map((t, k) => t.pos === i ? `<span class="gs-pawn ${k === st.turn ? 'is-turn' : ''}" style="background:var(--d-${COLS[k]});color:${DARK.includes(COLS[k]) ? '#fff' : '#000'}">${k + 1}</span>` : '').join('');
-          cells += `<div class="gs-cell ${i === 0 ? 'is-start' : ''} ${i === n - 1 ? 'is-end' : ''} ${sp ? 'sp-' + sp : ''}" style="grid-row:${row + 1};grid-column:${c + 1}">
-            <span class="gs-num">${i === 0 ? T('gooseGo') : i === n - 1 ? '🏁' : i}</span>${sp ? `<span class="gs-sp">${SP[sp][0]}</span>` : ''}<span class="gs-pawns">${pawns}</span></div>`;
+          cells += `<div class="gs-cell ${i === 0 ? 'is-start' : ''} ${i === n - 1 ? 'is-end' : ''} ${sp ? 'is-sp' : ''}" style="grid-row:${row + 1};grid-column:${c + 1};${sp ? `background:var(--d-${sp.color});color:${txtOn(sp.color)}` : ''}" ${sp ? `title="${esc(sp.label)}"` : ''}>
+            <span class="gs-num">${i === 0 ? T('gooseGo') : i === n - 1 ? '🏁' : i}</span>${sp ? `<span class="gs-sp">${esc(sp.label.length <= 4 ? sp.label : symOf(sp))}</span>` : ''}<span class="gs-pawns">${pawns}</span></div>`;
         }
-        return `<div class="gs-board" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${cells}</div>`;
+        const used = new Set(Object.values(cellMap()));
+        const legend = st.types.filter(t => used.has(t)).map(t => `<span class="gs-leg"><span class="gs-legc" style="background:var(--d-${t.color});color:${txtOn(t.color)}">${esc(t.label.length <= 4 ? t.label : symOf(t))}</span>${esc(t.label)}${t.effect !== 'card' ? ` · ${T('gooseEff_' + t.effect)}${t.effect === 'fwd' || t.effect === 'back' ? ' ' + (t.n || 2) : ''}` : ''}</span>`).join('');
+        return `${legend ? `<div class="gs-legend">${legend}</div>` : ''}<div class="gs-board" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${cells}</div>`;
       }
       function play() {
         const t = st.teams[st.turn], k = st.turn;
@@ -983,7 +1007,7 @@ const WIDGETS = {
       }
       function cardHTML() {
         const c = st.card;
-        return `<div class="gs-over"><div class="gs-card"><span class="lbl-s">${esc(st.teams[st.turn].n)}</span><div class="gs-q">${esc(c.f)}</div>
+        return `<div class="gs-over"><div class="gs-card"><span class="lbl-s">${esc(st.teams[st.turn].n)}</span>${c.tl ? `<span class="gs-legc gs-cardt" style="background:var(--d-${TCOLS.includes(c.tc) ? c.tc : 'gelb'});color:${txtOn(c.tc)}">${esc(c.tl)}</span>` : ''}<div class="gs-q">${esc(c.f)}</div>
           ${c.b ? (c.show ? `<div class="gs-a">${esc(c.b)}</div>` : `<button class="btn btn--ghost" data-act="show">${T('gooseShow')}</button>`) : ''}
           <div class="row" style="justify-content:center"><button class="btn" data-act="right">✓ ${T('gooseRight')}</button><button class="btn btn--black" data-act="wrong">✗ ${T('gooseWrong')}</button></div></div></div>`;
       }
@@ -995,11 +1019,15 @@ const WIDGETS = {
       }
       const render = () => (st.view === 'setup' || !st.teams.length ? setup() : play());
       const wait = ms => new Promise(r => setTimeout(r, ms));
-      function nextTurn() { st.turn = (st.turn + 1) % st.teams.length; st.last = []; st.msg = ''; }
-      function drawCard() {
-        const C = deckCards(); if (!C.length) return null;
-        if (!st.deck.length || st.deck.some(i => i >= C.length)) { st.deck = [...C.keys()]; for (let i = st.deck.length - 1; i > 0; i--) { const j = rnd(i + 1) - 1; [st.deck[i], st.deck[j]] = [st.deck[j], st.deck[i]]; } }
-        return Object.assign({ show: false }, C[st.deck.pop()]);
+      function nextTurn() {
+        st.last = []; st.msg = '';
+        for (let k = 0; k < st.teams.length; k++) { st.turn = (st.turn + 1) % st.teams.length; const t = st.teams[st.turn]; if (!t.skip) break; t.skip = false; st.msg = T('gooseSkipMsg').replace('{t}', t.n); }
+      }
+      function drawCard(listId, key) {
+        const C = deckCards(listId); if (!C.length) return null;
+        let D = key === 'main' ? st.deck : st.decks[key];
+        if (!Array.isArray(D) || !D.length || D.some(i => i >= C.length)) { D = [...C.keys()]; for (let i = D.length - 1; i > 0; i--) { const j = rnd(i + 1) - 1; [D[i], D[j]] = [D[j], D[i]]; } }
+        const c = Object.assign({ show: false }, C[D.pop()]); if (key === 'main') st.deck = D; else st.decks[key] = D; return c;
       }
       async function walk(t, steps) {
         const dir = Math.sign(steps);
@@ -1013,16 +1041,21 @@ const WIDGETS = {
         let again = false;
         if (t.pos === st.cells - 1) { st.winner = st.turn + 1; busy = false; save(); play(); return; }
         const sp = special(t.pos);
-        if (sp) { st.msg = T(SP[sp][1]); play(); await wait(700); if (sp === 'fwd') await walk(t, 2); if (sp === 'back') await walk(t, -3); if (sp === 'again') again = true; }
+        if (sp && sp.effect !== 'card') { st.msg = `${sp.label} · ${T('gooseEff_' + sp.effect)}`; play(); await wait(700);
+          if (sp.effect === 'fwd') await walk(t, Math.min(+sp.n || 2, st.cells - 1 - t.pos)); if (sp.effect === 'back') await walk(t, -(+sp.n || 3)); if (sp.effect === 'again') again = true; if (sp.effect === 'skip') t.skip = true; }
         if (t.pos === st.cells - 1) { st.winner = st.turn + 1; busy = false; save(); play(); return; }
         busy = false;
-        st.card = drawCard();
+        st.card = sp && sp.effect === 'card' ? drawCard(sp.listId, sp.id) : drawCard(st.listId, 'main');
+        if (st.card && sp && sp.effect === 'card') { st.card.tl = sp.label; st.card.tc = sp.color; }
         if (!st.card && !again) { save(); play(); await wait(600); nextTurn(); }
         else if (!st.card && again) st.msg = T('gooseAgain');
         st.again = again; save(); play();
       }
       b.addEventListener('click', e => {
         const dc = e.target.closest('[data-dice]'); if (dc) { st.dice = +dc.dataset.dice; save(); setup(); return; }
+        const tc = e.target.closest('[data-tc]'); if (tc) { readNames(); const [i, c] = tc.dataset.tc.split(':'); st.types[+i].color = c; save(); setup(); return; }
+        const td = e.target.closest('[data-tdel]'); if (td) { readNames(); st.types.splice(+td.dataset.tdel, 1); save(); setup(); return; }
+        const ad = e.target.closest('[data-act=addType]'); if (ad) { readNames(); const used = st.types.map(t => t.color); st.types.push({ id: 't' + Date.now().toString(36), label: T('gooseTypeNew'), color: TCOLS.find(c => !used.includes(c)) || 'blau', effect: 'card', n: 2, count: 4, listId: '' }); save(); setup(); const f = b.querySelector(`[data-tl="${st.types.length - 1}"]`); if (f) { f.focus(); f.select(); } return; }
         const a = e.target.closest('[data-act]'); if (!a) return;
         const k = a.dataset.act;
         if (k === 'new') { readNames(); st.teams = Array.from({ length: st.nTeams }, (_, i) => ({ n: st.names[i] || `${T('gooseTeam')} ${i + 1}`, pos: 0, pts: 0 })); st.turn = 0; st.card = null; st.winner = null; st.last = []; st.msg = ''; st.deck = []; st.view = 'play'; }
@@ -1036,14 +1069,19 @@ const WIDGETS = {
       });
       function readNames() { b.querySelectorAll('[data-name]').forEach(inp => { st.names[+inp.dataset.name] = inp.value.trim(); }); }
       b.addEventListener('change', e => {
-        const r = e.target.dataset.role; if (!r) return; readNames();
+        const r = e.target.dataset.role, d0 = e.target.dataset; if (!r && d0.te === undefined && d0.tli === undefined && d0.tn === undefined && d0.tk === undefined) return; readNames();
         if (r === 'cells') st.cells = Math.max(12, Math.min(80, +e.target.value || 30));
         if (r === 'nTeams') st.nTeams = Math.max(1, Math.min(8, +e.target.value || 2));
         if (r === 'listId') { st.listId = e.target.value; st.deck = []; }
         if (r === 'specials') st.specials = e.target.checked;
+        const d = e.target.dataset;
+        if (d.te !== undefined) st.types[+d.te].effect = EFF.includes(e.target.value) ? e.target.value : 'card';
+        if (d.tli !== undefined) st.types[+d.tli].listId = e.target.value;
+        if (d.tn !== undefined) st.types[+d.tn].n = Math.max(1, Math.min(12, +e.target.value || 2));
+        if (d.tk !== undefined) st.types[+d.tk].count = Math.max(0, Math.min(60, +e.target.value || 0));
         save(); setup();
       });
-      b.addEventListener('input', e => { if (e.target.dataset.name !== undefined) { st.names[+e.target.dataset.name] = e.target.value.trim(); save(); } });
+      b.addEventListener('input', e => { if (e.target.dataset.name !== undefined) { st.names[+e.target.dataset.name] = e.target.value.trim(); save(); } if (e.target.dataset.tl !== undefined) { st.types[+e.target.dataset.tl].label = e.target.value.slice(0, 40); save(); } });
       const ro = new ResizeObserver(() => { if (st.view === 'play' && !busy) play(); }); ro.observe(b);
       render();
       return () => ro.disconnect();
@@ -1552,10 +1590,10 @@ const WIDGETS = {
             ${CHECKK.includes(st.kind) ? `<button class="btn" data-act="check">${T('exoCheck')}</button>` : ''}
             ${SOLK.includes(st.kind) && !st.locked ? `<button class="btn btn--ghost btn--s" data-act="sol">${P.sol ? T('exoHideSol') : T('exoSol')}</button>` : ''}
             <button class="btn btn--ghost btn--s" data-act="again">${T('restart')}</button>
-            ${st.locked ? '' : `<button class="btn btn--ghost btn--s full-only" data-act="edit">${T('editList')}</button>`}</div>`;
+            ${st.locked ? '' : `<button class="btn btn--ghost btn--s full-only" data-act="edit">${T('edit')}</button>`}</div>`;
       }
       const fmtDur = ms => { const s = Math.round((ms || 0) / 1000); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
-      const render = () => { if (st.locked) { if (!st.play) newPlay(); st.view = 'play'; } return st.view === 'play' && st.play ? play() : edit(); };
+      const render = () => { if (st.locked) { if (!st.play) newPlay(); st.view = 'play'; } if (st.view === 'play' && !st.play && !st.pick && model().n >= minN()) newPlay(); return st.view === 'play' && st.play ? play() : edit(); };
       let focusGap = 0;
       b.addEventListener('focusin', e => { if (e.target.dataset.gap !== undefined) focusGap = +e.target.dataset.gap; });
       b.addEventListener('input', e => {
@@ -2137,6 +2175,66 @@ function applyHome() {
   if (HOME) renderHome();
   applyRO();
 }
+/* ---------- Cours de démonstration : pages modèles pour présenter l'outil aux collègues ---------- */
+function addDemoCourse() {
+  const r = board.getBoundingClientRect();
+  const W = r.width > 300 ? r.width : Math.max(900, innerWidth), H = r.height > 200 ? r.height : Math.max(520, innerHeight - 160);
+  const box = (fx, fy, fw, fh) => ({ x: Math.round(fx * W) + 8, y: Math.round(fy * H) + 8, w: Math.max(180, Math.round(fw * W) - 16), h: Math.max(120, Math.round(fh * H) - 16) });
+  const c = { id: uid(), name: T('demoCourse'), color: 'rot', created: Date.now() };
+  S.courses.push(c);
+  const list = (name, lines) => { const l = { id: uid(), name, text: lines.join('\n'), created: Date.now() }; S.lists.push(l); return l.id; };
+  const exo = (kind, text, extra) => ({ type: 'exo', state: Object.assign(WIDGETS.exo.init(), { kind, text, texts: { [kind]: text }, pick: false, view: 'play' }, extra || {}) });
+  const txt = html => ({ type: 'text', state: { html, size: 20 } });
+  const head = () => [Object.assign({ type: 'clock', state: { sec: false, mode: 'digital' } }, box(0, 0, .17, .27)), Object.assign({ type: 'timer', state: Object.assign(WIDGETS.timer.init(), { compact: true }) }, box(0, .27, .17, .22))];
+  const page = (name, bg, widgets) => {
+    const p = newPage(name, c.id); p.bg = bg; p.pinned = true;
+    p.widgets = [...head(), ...widgets].map(w => Object.assign({ id: uid(), z: ++S.z }, w, { state: Object.assign(WIDGETS[w.type].init(), w.state) }));
+  };
+  // 1. Allemand : jeu de l'oie Präteritum / Perfekt
+  const V = [['gehen', 'ging', 'ist gegangen'], ['kommen', 'kam', 'ist gekommen'], ['sehen', 'sah', 'hat gesehen'], ['essen', 'aß', 'hat gegessen'], ['trinken', 'trank', 'hat getrunken'], ['schreiben', 'schrieb', 'hat geschrieben'],
+    ['lesen', 'las', 'hat gelesen'], ['fahren', 'fuhr', 'ist gefahren'], ['nehmen', 'nahm', 'hat genommen'], ['sprechen', 'sprach', 'hat gesprochen'], ['finden', 'fand', 'hat gefunden'], ['bleiben', 'blieb', 'ist geblieben'],
+    ['schlafen', 'schlief', 'hat geschlafen'], ['geben', 'gab', 'hat gegeben'], ['helfen', 'half', 'hat geholfen'], ['laufen', 'lief', 'ist gelaufen'], ['denken', 'dachte', 'hat gedacht'], ['bringen', 'brachte', 'hat gebracht'],
+    ['wissen', 'wusste', 'hat gewusst'], ['sein', 'war', 'ist gewesen'], ['haben', 'hatte', 'hat gehabt'], ['werden', 'wurde', 'ist geworden'], ['vergessen', 'vergaß', 'hat vergessen'], ['treffen', 'traf', 'hat getroffen']];
+  const lPrat = list('Demo · Präteritum (er/sie)', V.map(v => `${v[0]} → er … ; er ${v[1]}`));
+  const lPerf = list('Demo · Perfekt (er/sie)', V.map(v => `${v[0]} → er … ; er ${v[2]}`));
+  page('DE · Gänsespiel Präteritum / Perfekt', 'blanc', [
+    Object.assign({ type: 'goose', state: { cells: 36, dice: 1, nTeams: 4, names: ['Team A', 'Team B', 'Team C', 'Team D'], listId: '', view: 'setup', types: [
+      { id: 'prat', label: 'Präteritum', color: 'blau', effect: 'card', n: 2, count: 6, listId: lPrat },
+      { id: 'perf', label: 'Perfekt', color: 'gelb', effect: 'card', n: 2, count: 6, listId: lPerf },
+      { id: 'fwd', label: '+2', color: 'gruen', effect: 'fwd', n: 2, count: 2, listId: '' },
+      { id: 'back', label: '−3', color: 'orange', effect: 'back', n: 3, count: 2, listId: '' },
+      { id: 'again', label: '↻', color: 'pink', effect: 'again', n: 0, count: 1, listId: '' },
+      { id: 'pause', label: 'Pause', color: 'rot', effect: 'skip', n: 0, count: 1, listId: '' }] } }, box(.17, 0, .83, 1)),
+    Object.assign(txt('<b>Spielregeln</b><br>Würfeln und vorrücken.<br><b>Blau</b> = Präteritum, <b>Gelb</b> = Perfekt: die Form sagen, die Klasse kontrolliert.<br>Richtig = 1 ★'), box(0, .49, .17, .51))]);
+  // 2. Français : adjectifs avant / après le nom + conjugaison
+  page('FR · Les adjectifs : avant ou après le nom ?', 'blanc', [
+    Object.assign(exo('group', 'Avant le nom (une petite maison)\npetit\ngrand\nbeau\njoli\njeune\nvieux\nbon\nmauvais\nnouveau\ngros\n\nAprès le nom (une maison rouge)\nrouge\nfrançais\nrond\nintelligent\nintéressant\nfatigué\nsportif\ndélicieux\nsuisse\ncarré'), box(.17, 0, .55, 1)),
+    Object.assign(exo('qcm', 'C’est une ___ voiture.\n*belle\nbel\nbeau\n\nIl habite dans un ___ appartement.\n*vieil\nvieux\nvieille\n\nElle porte une robe ___.\n*verte\nvert\nverts'), box(.72, 0, .28, .62)),
+    Object.assign(txt('<b>Consigne</b><br>Classe les adjectifs.<br>Astuce BAGS : Beauté, Âge, Grandeur, bonté (Sens) → avant le nom.'), box(0, .49, .17, .51)),
+    Object.assign(exo('hangman', 'délicieux ; adjectif après le nom\nnouveau ; adjectif avant le nom\nintelligent ; adjectif après le nom'), box(.72, .62, .28, .38))]);
+  // 3. Allemand : place du verbe et groupes prépositionnels
+  page('DE · Satzbau : Verb an Position 2', 'blanc', [
+    Object.assign(exo('order', 'Am Montag | gehe | ich | mit meinem Bruder | ins Kino.'), box(.17, 0, .42, .34)),
+    Object.assign(exo('order', 'Nach der Schule | spielen | wir | im Park | Fussball.'), box(.17, .34, .42, .33)),
+    Object.assign(exo('order', 'Wegen des Regens | bleibt | die Klasse | im Schulzimmer.'), box(.17, .67, .42, .33)),
+    Object.assign(exo('matrix', ' ; Wo? (Dativ) ; Wohin? (Akkusativ)\nIch bin in der Schule. ; x ; \nIch gehe in die Schule. ;  ; x\nDas Buch liegt auf dem Tisch. ; x ; \nEr legt das Buch auf den Tisch. ;  ; x\nDas Bild hängt an der Wand. ; x ; \nWir hängen das Bild an die Wand. ;  ; x'), box(.59, 0, .41, .62)),
+    Object.assign(exo('match', 'mit ; Dativ\nfür ; Akkusativ\nseit ; Dativ\nohne ; Akkusativ\nwegen ; Genitiv'), box(.59, .62, .41, .38)),
+    Object.assign(txt('<b>Aufgabe</b><br>Bringe die Satzteile in die richtige Reihenfolge.<br>Das Verb steht immer an <b>Position 2</b>.'), box(0, .49, .17, .51))]);
+  // 4. Anglais : verbes irréguliers
+  page('EN · Irregular verbs', 'blanc', [
+    Object.assign(exo('memory', 'go ; went\nsee ; saw\neat ; ate\ntake ; took\nbuy ; bought\nthink ; thought\nwrite ; wrote\ncome ; came'), box(.17, 0, .45, 1)),
+    Object.assign(exo('quiz', 'go → past simple ; went\nbuy → past simple ; bought\nteach → past simple ; taught\nbring → past simple ; brought\ndrink → past participle ; drunk\nspeak → past participle ; spoken'), box(.62, 0, .38, .5)),
+    Object.assign(exo('gap', 'Yesterday I *went* to the cinema with my friends. We *saw* a great film and *ate* popcorn.\nI *have* never *been* to London, but my sister *has visited* it twice.'), box(.62, .5, .38, .5)),
+    Object.assign(txt('<b>Task</b><br>Find the pairs: infinitive + past simple.<br>Then type the forms in the quiz.'), box(0, .49, .17, .51))]);
+  // 5. Nature et technique : la mitose
+  page('N&T · Les étapes de la mitose', 'blanc', [
+    Object.assign(exo('order', 'Interphase : l’ADN se duplique\nProphase : les chromosomes se condensent\nMétaphase : les chromosomes s’alignent au centre\nAnaphase : les chromatides se séparent vers les pôles\nTélophase : deux nouveaux noyaux se forment\nCytokinèse : la cellule se divise en deux', { orderMode: 'steps' }), box(.17, 0, .45, .62)),
+    Object.assign(exo('cross', 'chromosome ; Porte l’information génétique\nnoyau ; Il contient l’ADN\ncellule ; Plus petite unité du vivant\nfuseau ; Structure qui tire les chromatides\nmitose ; Division d’une cellule en deux cellules identiques\nprophase ; Première phase de la mitose\npole ; Extrémité de la cellule'), box(.62, 0, .38, 1)),
+    Object.assign(exo('table', 'Phase ; Ce qu’on observe\nProphase ; *les chromosomes se condensent*\nMétaphase ; *les chromosomes s’alignent au centre*\nAnaphase ; *les chromatides se séparent*', { bank: true }), box(.17, .62, .45, .38)),
+    Object.assign(txt('<b>Consigne</b><br>Remets les étapes de la mitose dans l’ordre, puis complète les mots croisés.'), box(0, .49, .17, .51))]);
+  const first = S.pages.findIndex(p => p.course === c.id);
+  save(); return { course: c, first };
+}
 function renderHome() {
   const now = new Date(), fmtD = ts => ts ? new Date(ts).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) : '';
   const cards = S.courses.map(c => {
@@ -2153,7 +2251,7 @@ function renderHome() {
         <button class="home-q" data-h="prof"><span class="home-ic">${ICON('graduation-cap')}</span><span><b>${T('profSpace')}</b><span class="lbl-s">${T('homeProfD')}</span></span></button>
         <button class="home-q" data-h="classes"><span class="home-ic">${ICON('class-lesson')}</span><span><b>${T('classes')}</b><span class="lbl-s">${T('homeClassesD')}</span></span></button>
       </div></div>
-    <div class="home-h"><h2>${T('myCourses')}</h2><span class="home-acts"><label class="btn btn--ghost" title="${T('openSharedHint')}">${T('openShared')}<input type="file" accept=".didac,.json,application/json" hidden data-h-file="1"></label><button class="btn" data-h="newCourse">+ ${T('newCourse')}</button></span></div>
+    <div class="home-h"><h2>${T('myCourses')}</h2><span class="home-acts"><label class="btn btn--ghost" title="${T('openSharedHint')}">${T('openShared')}<input type="file" accept=".didac,.json,application/json" hidden data-h-file="1"></label><button class="btn btn--ghost" data-h="demo" title="${T('demoAddHint')}">${T('demoAdd')}</button><button class="btn" data-h="newCourse">+ ${T('newCourse')}</button></span></div>
     <div class="home-grid">${cards}</div>
     <p class="lbl-s home-hint">${T('homeHint')}</p>
     <div class="home-foot"><div class="seg-top seg-side" role="group" aria-label="Langue / Sprache / Language / Lingua">${['fr', 'de', 'en', 'it'].map(l => `<button type="button" data-hlang="${l}" aria-pressed="${l === S.lang}">${l.toUpperCase()}</button>`).join('')}</div></div></div>`;
@@ -2167,6 +2265,7 @@ $('#home').addEventListener('click', e => {
   if (a.dataset.h === 'prof') { HOME = false; applyHome(); renderBoard(); renderTabs(); $('#btnProf').click(); }
   if (a.dataset.h === 'classes') openClasses();
   if (a.dataset.h === 'newCourse') editCourse(null);
+  if (a.dataset.h === 'demo') { const d = addDemoCourse(); openCourse(d.course.id); }
 });
 $('#btnHome').onclick = () => { if (HOME) { HOME = false; applyHome(); renderBoard(); renderTabs(); } else goHome(); };
 $('#btnProf').addEventListener('click', () => { if (HOME) { HOME = false; applyHome(); renderBoard(); renderTabs(); } });
@@ -2723,12 +2822,12 @@ function cleanRich(html) {
 }
 // paquet : pages + listes utilisées ; côté prof on remet à zéro les résultats du moment
 function buildShare(pageIdx, meta) {
-  const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [], running: false }, flash: { pos: 0, known: [], flipped: false, order: [] }, exo: { play: null, view: 'play' }, goose: { teams: [], view: 'setup', winner: null, card: null } };
+  const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [], running: false }, flash: { pos: 0, known: [], flipped: false, order: [] }, exo: { play: null, view: 'play' }, goose: { teams: [], view: 'setup', winner: null, card: null, decks: {}, deck: [] } };
   const listIds = new Set(), pages = pageIdx.map(i => S.pages[i]).map(p => ({
     name: p.name || pageName(p, S.pages.indexOf(p)), bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined,
     widgets: p.widgets.filter(w => WIDGETS[w.type] && w.type !== 'rec').map(w => {
       const st = JSON.parse(JSON.stringify(w.state || {}));
-      if (st.listId) listIds.add(st.listId);
+      if (st.listId) listIds.add(st.listId); if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) listIds.add(t.listId); });
       if (meta.from === 'prof') { Object.assign(st, reset[w.type] || {}); if (w.type === 'exo') st.locked = true; if (w.type === 'seats') return null; }
       return { type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, z: w.z, color: w.color, state: st };
     }).filter(Boolean)
@@ -2750,7 +2849,7 @@ function acceptShare(pkg, group) {
     const p = newPage(String(pg.name || '').slice(0, 120), c.id); p.pinned = true;
     p.bg = SHARE_BGS.includes(pg.bg) ? pg.bg : 'blanc'; if (p.bg === 'image') { if (DATA_IMG.test(pg.bgImg || '')) p.bgImg = pg.bgImg; else p.bg = 'blanc'; }
     p.widgets = (Array.isArray(pg.widgets) ? pg.widgets : []).slice(0, 60).filter(w => w && WIDGETS[w.type]).map(w => {
-      const st = cleanState(w.type, w.state); if (st.listId) st.listId = listMap[st.listId] || '';
+      const st = cleanState(w.type, w.state); if (st.listId) st.listId = listMap[st.listId] || ''; if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) t.listId = listMap[t.listId] || ''; });
       if (fromStudent && w.type === 'exo') st.locked = false;
       const n = v => Number.isFinite(+v) ? Math.round(+v) : 0;
       return Object.assign({ id: uid(), type: w.type, x: n(w.x), y: n(w.y), w: Math.max(180, n(w.w)), h: Math.max(120, n(w.h)), z: ++S.z, state: st }, WCOLS.includes(w.color) && w.color !== 'blanc' ? { color: w.color } : {});
