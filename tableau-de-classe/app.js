@@ -1,0 +1,3134 @@
+/* =====================================================================
+   TABLEAU DE CLASSE — outils de classe
+   Données du tableau (pages, widgets, classes) : localStorage du navigateur.
+   Données sensibles (absences, notes, agenda) : prof.js, chiffrées.
+   ===================================================================== */
+(function () {
+'use strict';
+
+/* ---------- Utilitaires ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const ICON = (name, v = 'couleur') => (window.DIDAC_ICONS || {})[v + '/' + name] || '';
+function h(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { console.warn('localStorage', e); return false; } }
+};
+const KEY = 'tdc-tableau-v1';
+
+/* ---------- État ---------- */
+function defaultState() {
+  const nl = (navigator.language || '').toLowerCase().slice(0, 2);
+  return { lang: ['de', 'en', 'it'].includes(nl) ? nl : 'fr', pages: [{ id: uid(), name: '', bg: 'blanc', widgets: [] }], current: 0, classes: [], presence: {}, z: 10 };
+}
+let S = LS.get(KEY, null) || defaultState();
+if (!S.pages || !S.pages.length) S = defaultState();
+S.classes = S.classes || []; S.presence = S.presence || {};
+/* Cours = ensembles de pages. Les pages sans cours (anciennes versions) vont dans « Mes pages ». */
+const COURSE_COLORS = ['rot', 'blau', 'gruen', 'gelb', 'orange', 'pink'];
+function ensureCourses() {
+  S.courses = Array.isArray(S.courses) ? S.courses : [];
+  const ok = id => S.courses.some(c => c.id === id);
+  const lost = S.pages.filter(p => !ok(p.course));
+  if (lost.length || !S.courses.length) {
+    let c = S.courses.find(c => c.auto); if (!c) { c = { id: uid(), name: '', color: 'rot', auto: true, created: Date.now() }; S.courses.unshift(c); }
+    lost.forEach(p => { p.course = c.id; });
+  }
+}
+ensureCourses();
+/* Mes listes : listes de cartes enregistrées (flashcards, jeu de l'oie), partagées par tous les outils */
+S.lists = Array.isArray(S.lists) ? S.lists : [];
+const listById = id => (S.lists || []).find(l => l.id === id);
+const listCards = text => String(text || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = l.split(/\s*(?:;|\t|\s=\s|\s[–—-]\s)\s*/); return { f: m[0], b: m.slice(1).join(' ; ') }; });
+/* Import CSV des flashcards : séparateur ; , ou tabulation, guillemets, UTF-8 ou Windows-1252 (Excel) */
+function readTextFile(file) {
+  return file.arrayBuffer().then(buf => { try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { return new TextDecoder('windows-1252').decode(buf); } });
+}
+function csvRows(text) {
+  text = text.replace(/^\ufeff/, '');
+  const first = text.split(/\r?\n/)[0] || '', cnt = c => first.split(c).length - 1;
+  const sep = [['\t', cnt('\t')], [';', cnt(';')], [',', cnt(',')]].sort((a, b) => b[1] - a[1])[0][0];
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; continue; }
+    if (ch === '"' && cell === '') q = true;
+    else if (ch === sep) { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.map(r => r.map(c => c.replace(/\s+/g, ' ').trim())).filter(r => r.some(Boolean));
+}
+const FLASH_HEAD = /^(recto|verso|front|back|vorderseite|ruckseite|fronte|retro|question|reponse|frage|antwort|domanda|risposta|mot|wort|word|parola|terme|begriff|term|termine|francais|deutsch|english|italiano|traduction|ubersetzung|translation|traduzione|definition|definizione)$/;
+function flashFromCSV(text) {
+  const rows = csvRows(text); if (!rows.length) return [];
+  const norm = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+  if (rows.length > 1 && FLASH_HEAD.test(norm(rows[0][0] || ''))) rows.shift();
+  return rows.filter(r => r[0]).map(r => { const f = r[0].replace(/;/g, ','), rest = r.slice(1).filter(Boolean); return rest.length ? `${f} ; ${rest.join(' ; ')}` : f; });
+}
+/* Intégrer : lien ou code <iframe> → adresse affichable dans un cadre (https seulement) */
+function embedUrlOf(raw) { raw = String(raw || '').trim(); const m = raw.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i); return m ? m[1].replace(/&amp;/g, '&') : raw; }
+function embedSrc(raw) {
+  let u; try { u = new URL(embedUrlOf(raw)); } catch (e) { return ''; }
+  if (u.protocol !== 'https:') return '';
+  const h = u.hostname.replace(/^www\.|^m\./, '');
+  let id;
+  if ((h === 'youtube.com' || h === 'youtube-nocookie.com') && (id = u.searchParams.get('v'))) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}${u.searchParams.get('t') ? '?start=' + parseInt(u.searchParams.get('t')) : ''}`;
+  if (h === 'youtube.com' && (id = u.pathname.match(/^\/(?:shorts|live)\/([\w-]+)/))) return `https://www.youtube-nocookie.com/embed/${id[1]}`;
+  if (h === 'youtu.be') return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(u.pathname.slice(1))}${u.searchParams.get('t') ? '?start=' + parseInt(u.searchParams.get('t')) : ''}`;
+  if (h === 'vimeo.com' && (id = u.pathname.match(/^\/(\d+)/))) return `https://player.vimeo.com/video/${id[1]}`;
+  if (h === 'docs.google.com') return u.href.replace(/\/(edit|view)(\?.*|#.*)?$/, /\/presentation\//.test(u.pathname) ? '/embed' : '/preview');
+  if (h === 'drive.google.com' && (id = u.pathname.match(/\/file\/d\/([\w-]+)/))) return `https://drive.google.com/file/d/${id[1]}/preview`;
+  if (h === 'learningapps.org' && (id = u.searchParams.get('v'))) return `https://learningapps.org/watch?v=${encodeURIComponent(id)}`;
+  if (h === 'learningapps.org' && (id = u.pathname.match(/^\/(\d+)/))) return `https://learningapps.org/watch?app=${id[1]}`;
+  return u.href;
+}
+/* Dictaphone : petite base IndexedDB locale */
+const AudioDB = (() => {
+  const db = () => new Promise((res, rej) => { const r = indexedDB.open('tdc-audio', 1); r.onupgradeneeded = () => r.result.createObjectStore('clips', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const tx = (mode, fn) => db().then(d => new Promise((res, rej) => { const t = d.transaction('clips', mode), q = fn(t.objectStore('clips')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+  return { put: c => tx('readwrite', s => s.put(c)), get: id => tx('readonly', s => s.get(id)), del: id => tx('readwrite', s => s.delete(id)) };
+})();
+let HOME = true; // le site s'ouvre sur l'accueil
+let saveT = null;
+function save(now) {
+  clearTimeout(saveT);
+  if (now) return LS.set(KEY, S); saveT = setTimeout(() => LS.set(KEY, S), 300); return true;
+}
+window.addEventListener('beforeunload', () => LS.set(KEY, S));
+
+/* ---------- Langue ---------- */
+const T = k => { const d = window.DIDAC_I18N[S.lang] || {}; return d[k] ?? window.DIDAC_I18N.fr[k] ?? k; };
+const locale = () => ({ de: 'de-CH', en: 'en-GB', it: 'it-CH' }[S.lang] || 'fr-CH');
+function applyStatic() {
+  document.documentElement.lang = S.lang;
+  document.title = T('appTitle');
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = T(el.dataset.t); });
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === S.lang));
+  $('#btnClasses').innerHTML = `<span class="ico-on-rot">${ICON('class-lesson', 'blanc')}</span><span class="ico-on-white">${ICON('class-lesson')}</span><span class="lbl">${T('classes')}</span>`;
+  $('#btnProf').innerHTML = `<span class="ico-on-rot">${ICON('graduation-cap', 'blanc')}</span><span class="ico-on-white">${ICON('graduation-cap')}</span><span class="lbl">${T('profSpace')}</span>`;
+  $('#btnFull').innerHTML = `<span class="lbl">${document.fullscreenElement ? T('exitFull') : T('fullscreen')}</span>`;
+  $('#btnFull').title = T('fullscreen');
+  if ($('#dockShow')) applyDock();
+  applySide(); applyHome();
+}
+
+/* ---------- Classes (partagées avec l'espace prof) ---------- */
+const classById = id => S.classes.find(c => c.id === id);
+function presentStudents(cls) {
+  const p = S.presence[cls.id];
+  const absent = p && p.date === todayISO() ? p.absent : [];
+  return cls.students.filter(s => !absent.includes(s.id));
+}
+function toggleAbsent(classId, sid) {
+  let p = S.presence[classId];
+  if (!p || p.date !== todayISO()) p = S.presence[classId] = { date: todayISO(), absent: [] };
+  const i = p.absent.indexOf(sid); if (i >= 0) p.absent.splice(i, 1); else p.absent.push(sid);
+  save();
+}
+function isAbsent(classId, sid) { const p = S.presence[classId]; return !!(p && p.date === todayISO() && p.absent.includes(sid)); }
+function classSelect(cur) {
+  if (!S.classes.length) return `<span class="lbl-s">${T('noClass')}</span> <button class="btn btn--s btn--ghost" data-act="openClasses">${T('createClass')}</button>`;
+  return `<select class="inp" data-role="cls" aria-label="${T('class')}">${S.classes.map(c => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
+}
+function presenceChips(cls) {
+  return `<div class="chips">${cls.students.map(s => `<button class="chip" data-sid="${s.id}" aria-pressed="${!isAbsent(cls.id, s.id)}">${esc(s.name)}</button>`).join('')}</div>`;
+}
+
+/* ---------- Son ---------- */
+let actx = null;
+function beep(times = 3) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    for (let i = 0; i < times; i++) {
+      const o = actx.createOscillator(), g = actx.createGain(), t0 = actx.currentTime + i * 0.45;
+      o.type = 'sine'; o.frequency.value = 880; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
+      o.start(t0); o.stop(t0 + 0.4);
+    }
+  } catch (e) { /* pas de son */ }
+}
+
+/* ---------- Boucle d'horloge commune ---------- */
+const tickers = new Set();
+setInterval(() => tickers.forEach(fn => { try { fn(); } catch (e) { console.error(e); } }), 200);
+
+/* =====================================================================
+   WIDGETS
+   Chaque widget : { icon|glyph, w, h, init() → state, mount(body, wd, ctx) → cleanup }
+   ===================================================================== */
+const fmtHMS = (sec, forceH) => {
+  sec = Math.max(0, Math.round(sec));
+  const hh = Math.floor(sec / 3600), mm = Math.floor(sec % 3600 / 60), ss = sec % 60;
+  return (hh || forceH) ? `${hh}:${pad(mm)}:${pad(ss)}` : `${pad(mm)}:${pad(ss)}`;
+};
+
+// Créneaux par défaut (LA_Stundenplan SJ 2026/27) : base de l'horaire auto si aucun emploi du temps
+const DIDAC_SLOTS = [['08:40', '09:20'], ['09:25', '10:05'], ['10:20', '11:00'], ['11:05', '11:45'], ['11:50', '12:30'], ['12:35', '13:30', 1], ['13:30', '14:10'], ['14:20', '15:00'], ['15:05', '15:45'], ['15:50', '16:30'], ['16:40', '17:20']].map(([s, e, brk]) => ({ s, e, brk: !!brk }));
+const WIDGETS = {
+  /* ----- Horloge ----- */
+  clock: {
+    icon: 'alarm-clock', w: 420, h: 300, init: () => ({ sec: true, mode: 'both' }),
+    mount(b, wd, ctx) {
+      const st = wd.state; st.mode = st.mode || 'digital';
+      const ticks = Array.from({ length: 60 }, (_, i) => { const a = i * 6 * Math.PI / 180, big = i % 5 === 0, r1 = big ? 40 : 43; return `<line x1="${50 + r1 * Math.sin(a)}" y1="${50 - r1 * Math.cos(a)}" x2="${50 + 46 * Math.sin(a)}" y2="${50 - 46 * Math.cos(a)}" stroke="${big ? '#000' : '#B2B2B2'}" stroke-width="${big ? 1.6 : .7}"/>`; }).join('');
+      const nums = Array.from({ length: 12 }, (_, i) => { const n = i + 1, a = n * 30 * Math.PI / 180; return `<text x="${50 + 33 * Math.sin(a)}" y="${50 - 33 * Math.cos(a) + 3.2}" text-anchor="middle" font-size="9" font-weight="400">${n}</text>`; }).join('');
+      b.innerHTML = `<div class="big clock-wrap" data-mode="${st.mode}"><svg class="clock-ana" viewBox="0 0 100 100" role="img" aria-label="${T('w_clock')}">
+          <circle cx="50" cy="50" r="47" fill="#fff" stroke="#88004A" stroke-width="2.5"/>${ticks}${nums}
+          <line data-h x1="50" y1="50" x2="50" y2="27" stroke="#000" stroke-width="3.2" stroke-linecap="round"/>
+          <line data-m x1="50" y1="50" x2="50" y2="15" stroke="#000" stroke-width="2.2" stroke-linecap="round"/>
+          <line data-s x1="50" y1="56" x2="50" y2="12" stroke="#88004A" stroke-width="1" stroke-linecap="round"/>
+          <circle cx="50" cy="50" r="2.4" fill="#88004A"/></svg>
+          <div class="clock-dig"><div class="digits clock-time"></div><div class="clock-date"></div></div></div>
+        <div class="ctl"><select class="inp" data-role="mode" aria-label="${T('display')}">${['digital', 'analog', 'both'].map(m => `<option value="${m}" ${st.mode === m ? 'selected' : ''}>${T('clk_' + m)}</option>`).join('')}</select>
+          <label class="chk"><input type="checkbox" data-role="sec" ${st.sec ? 'checked' : ''}> ${T('showSeconds')}</label></div>`;
+      const tm = $('.clock-time', b), dt = $('.clock-date', b), wrap = $('.clock-wrap', b);
+      const hH = $('[data-h]', b), hM = $('[data-m]', b), hS = $('[data-s]', b);
+      b.addEventListener('change', e => {
+        if (e.target.dataset.role === 'sec') st.sec = e.target.checked;
+        if (e.target.dataset.role === 'mode') { st.mode = e.target.value; wrap.dataset.mode = st.mode; }
+        save(); upd();
+      });
+      function upd() {
+        const d = new Date();
+        const s = d.getSeconds(), m = d.getMinutes() + s / 60, hr = (d.getHours() % 12) + m / 60;
+        hH.setAttribute('transform', `rotate(${hr * 30} 50 50)`); hM.setAttribute('transform', `rotate(${m * 6} 50 50)`);
+        hS.setAttribute('transform', `rotate(${s * 6} 50 50)`); hS.style.display = st.sec ? '' : 'none';
+        tm.textContent = d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: wd.state.sec ? '2-digit' : undefined });
+        const ds = d.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        dt.textContent = ds.charAt(0).toUpperCase() + ds.slice(1);
+      }
+      upd(); tickers.add(upd); return () => tickers.delete(upd);
+    }
+  },
+
+  /* ----- Minuteur ----- */
+  timer: {
+    glyph: '5:00', w: 420, h: 300, compact: true, init: () => ({ dur: 300, remaining: 300, endAt: null, compact: false }),
+    mount(b, wd, ctx) {
+      const st = wd.state;
+      b.innerHTML = `<div class="timer-row"><svg class="timer-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#DADADA" stroke-width="10"/><circle class="ring" cx="50" cy="50" r="42" fill="none" stroke="#88004A" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 50 50)"/></svg><div class="big" data-role="main"></div></div>
+        <div class="ctl full-only">
+          ${[1, 2, 5, 10, 15].map(m => `<button class="btn btn--s btn--ghost" data-m="${m}">${m} min</button>`).join('')}
+        </div>
+        <div class="ctl full-only" style="padding-top:0">
+          <button class="btn btn--ghost" data-act="minus" aria-label="−1 min">−1</button>
+          <button class="btn" data-act="go"></button>
+          <button class="btn btn--ghost" data-act="reset">${T('reset')}</button>
+          <button class="btn btn--ghost" data-act="plus" aria-label="+1 min">+1</button>
+        </div>`;
+      const main = $('[data-role=main]', b), ring = $('.ring', b), go = $('[data-act=go]', b);
+      let editing = false, rang = false;
+      const left = () => st.endAt ? Math.max(0, (st.endAt - Date.now()) / 1000) : st.remaining;
+      function renderMain() {
+        if (editing) return;
+        const l = left();
+        if (st.endAt === null && st.remaining <= 0 && st.dur > 0) {
+          main.innerHTML = `<div><div class="digits timer-disp">00:00</div><div class="done-msg">${T('timeUp')}</div></div>`;
+          if (st.compact) main.firstElementChild.onclick = () => setDur(st.dur);
+        } else {
+          main.innerHTML = `<button class="digits timer-disp" style="border:0;background:transparent" title="${st.compact ? T('clickToStart') : T('clickToEdit')}">${fmtHMS(Math.ceil(l))}</button>`;
+          $('.timer-disp', main).onclick = st.compact ? toggle : edit;
+        }
+      }
+      function upd() {
+        const l = left();
+        if (st.endAt && l <= 0) { st.endAt = null; st.remaining = 0; save(); ctx.el.classList.add('is-done'); if (!rang) { rang = true; beep(); } renderMain(); }
+        if (!editing) { const d = $('.timer-disp', main); if (d && st.endAt) d.textContent = fmtHMS(Math.ceil(l)); }
+        ring.setAttribute('stroke-dasharray', `${st.dur ? Math.min(100, l / st.dur * 100) : 0} 100`);
+        go.textContent = st.endAt ? T('pause') : T('start');
+      }
+      function toggle() {
+        editing = false;
+        if (st.endAt) { st.remaining = left(); st.endAt = null; }
+        else { if (st.remaining <= 0) { st.remaining = st.dur; ctx.el.classList.remove('is-done'); rang = false; } if (st.remaining > 0) st.endAt = Date.now() + st.remaining * 1000; }
+        save(); renderMain(); upd();
+      }
+      function setDur(sec) { st.dur = Math.max(0, sec); st.remaining = st.dur; st.endAt = null; rang = false; ctx.el.classList.remove('is-done'); save(); renderMain(); upd(); }
+      function edit() {
+        if (st.endAt) return;
+        editing = true;
+        const l = Math.round(st.remaining || st.dur);
+        main.innerHTML = `<form class="timer-edit"><input class="inp" type="number" min="0" max="599" value="${Math.floor(l / 60)}" aria-label="min"> : <input class="inp" type="number" min="0" max="59" value="${l % 60}" aria-label="s"> <button class="btn">OK</button></form>`;
+        const f = $('form', main); $('input', f).select();
+        f.onsubmit = e => { e.preventDefault(); const [m, s] = [...f.querySelectorAll('input')].map(i => parseInt(i.value || 0, 10)); editing = false; setDur(m * 60 + s); };
+      }
+      b.addEventListener('click', e => {
+        const m = e.target.closest('[data-m]'); if (m) { editing = false; setDur(+m.dataset.m * 60); return; }
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'go') toggle();
+        if (a.dataset.act === 'reset') { editing = false; setDur(st.dur); }
+        if (a.dataset.act === 'plus' || a.dataset.act === 'minus') {
+          const d = a.dataset.act === 'plus' ? 60 : -60;
+          if (st.endAt) { st.endAt = Math.max(Date.now(), st.endAt + d * 1000); st.dur = Math.max(st.dur, left()); }
+          else { setDur(Math.max(0, (st.remaining > 0 ? st.remaining : st.dur) + d)); return; }
+          save(); upd();
+        }
+      });
+      if (st.endAt === null && st.remaining <= 0 && st.dur > 0) ctx.el.classList.add('is-done');
+      renderMain(); upd(); tickers.add(upd); return () => tickers.delete(upd);
+    }
+  },
+
+  /* ----- Horaire auto : enchaînement cours → pause → cours, calé sur l'heure ----- */
+  schedule: {
+    icon: 'arrow-roadmap', w: 460, h: 380, compact: true, init: () => ({ mode: 'mine', sound: true, picked: [], compact: false }),
+    mount(b, wd, ctx) {
+      const st = wd.state; let lastKey = null;
+      const toMin = hm => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
+      const fmtT = sec => fmtHMS(Math.max(0, Math.ceil(sec)), sec >= 3600);
+      function segments(now) {
+        const sched = S.schedule || { slots: DIDAC_SLOTS, cells: {} };
+        const day = now.getDay();
+        // mode « créneaux choisis » : les créneaux cliqués par le prof, tous les jours, sans emploi du temps
+        if (st.mode === 'pick') return withPauses(sched, sched.slots.map((sl, i) => ({ sl, i })).filter(({ sl, i }) => !sl.brk && (st.picked || []).includes(i))
+          .map(({ sl }) => ({ type: 'lesson', s: toMin(sl.s), e: toMin(sl.e), label: T('lesson') })));
+        if (day < 1 || day > 5) return [];
+        const iso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, once = sched.once || {};
+        const cellOf = i => once[iso + '|' + i] || (sched.cells || {})[day + '-' + i];
+        const hasMine = sched.slots.some((sl, i) => !sl.brk && cellOf(i));
+        const mode = st.mode === 'mine' && (Object.keys(sched.cells || {}).length || Object.keys(once).length) ? 'mine' : 'all';
+        if (mode === 'mine' && !hasMine) return [];
+        const L = sched.slots.map((sl, i) => ({ sl, i })).filter(({ sl, i }) => !sl.brk && (mode === 'all' || cellOf(i)))
+          .map(({ sl, i }) => { const c = cellOf(i); return { type: 'lesson', s: toMin(sl.s), e: toMin(sl.e), label: c ? [c.subject, c.cls].filter(Boolean).join(' · ') || T('lesson') : T('lesson'), room: c && c.room, color: c && c.color }; });
+        return withPauses(sched, L);
+      }
+      function withPauses(sched, L) {
+        const out = [];
+        L.forEach((seg, k) => {
+          out.push(seg); const nx = L[k + 1];
+          if (nx && nx.s > seg.e) {
+            const lunch = sched.slots.some(sl => sl.brk && toMin(sl.s) < nx.s && toMin(sl.e) > seg.e);
+            out.push({ type: 'pause', s: seg.e, e: nx.s, label: lunch ? T('lunch') : T('pauseLbl') });
+          }
+        });
+        return out;
+      }
+      const hhmm = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+      function upd() {
+        const now = new Date(); const nowM = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+        const segs = segments(now);
+        let cur = segs.findIndex(sg => nowM >= sg.s && nowM < sg.e), state;
+        if (!segs.length) state = 'none'; else if (cur >= 0) state = 'run'; else if (nowM < segs[0].s) state = 'before'; else state = 'after';
+        const seg = cur >= 0 ? segs[cur] : null, next = state === 'before' ? segs[0] : (cur >= 0 ? segs[cur + 1] : null);
+        const key = state + ':' + cur;
+        if (lastKey !== null && key !== lastKey && st.sound && (state === 'run' || state === 'after')) beep(seg && seg.type === 'pause' ? 2 : 3);
+        const changed = key !== lastKey; lastKey = key;
+        ctx.el.classList.toggle('is-pause', !!(seg && seg.type === 'pause') || state === 'before');
+        const left = seg ? (seg.e - nowM) * 60 : state === 'before' ? (segs[0].s - nowM) * 60 : 0;
+        const pct = seg ? Math.min(100, (seg.e - nowM) / (seg.e - seg.s) * 100) : 0;
+        if (changed || !$('.sch-main', b)) {
+          const title = state === 'none' ? T('noLessonToday') : state === 'after' ? T('dayOver') : state === 'before' ? T('beforeFirst') : seg.label;
+          b.innerHTML = `<div class="timer-row"><svg class="timer-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#DADADA" stroke-width="10"/><circle class="ring" cx="50" cy="50" r="42" fill="none" stroke="#88004A" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 50 50)"/></svg>
+            <div class="big sch-main"><div><div class="sch-kind">${seg ? (seg.type === 'pause' ? T('pauseLbl') : T('lesson')) + ` · ${hhmm(seg.s)}–${hhmm(seg.e)}` : ''}</div><div class="sch-title">${esc(title)}</div>
+              ${state === 'run' || state === 'before' ? `<div class="digits sch-left"></div>` : ''}
+              ${next ? `<div class="sch-next">${T('nextUp')} ${esc(next.type === 'pause' ? next.label : next.label)} · ${hhmm(next.s)}${next.room ? ' · ' + T('room') + ' ' + esc(next.room) : ''}</div>` : ''}</div></div></div>
+            <ol class="sch-list full-only">${segs.map((sg, k) => `<li class="${k === cur ? 'is-cur' : ''} ${sg.type === 'pause' ? 'is-p' : ''} ${sg.e <= nowM ? 'is-past' : ''}"><span>${hhmm(sg.s)}–${hhmm(sg.e)}</span><span>${esc(sg.label)}</span></li>`).join('')}</ol>
+            <div class="ctl full-only"><select class="inp" data-role="mode" aria-label="${T('display')}"><option value="mine" ${st.mode === 'mine' ? 'selected' : ''}>${T('schMine')}</option><option value="all" ${st.mode === 'all' ? 'selected' : ''}>${T('schAll')}</option><option value="pick" ${st.mode === 'pick' ? 'selected' : ''}>${T('schPick')}</option></select>
+              <label class="chk"><input type="checkbox" data-role="sound" ${st.sound ? 'checked' : ''}> ${T('sound')}</label></div>
+            ${st.mode === 'mine' && !Object.keys((S.schedule || {}).cells || {}).length ? `<div class="hint full-only">${T('schHint')}</div>` : ''}
+            ${st.mode === 'pick' ? `<div class="sch-pick full-only" role="group" aria-label="${T('schPick')}"><span class="lbl-s">${T('schPickHint')}</span>${(S.schedule || { slots: DIDAC_SLOTS }).slots.map((sl, i) => sl.brk ? '' : `<button class="sch-slot" data-slot="${i}" aria-pressed="${(st.picked || []).includes(i)}">${sl.s}–${sl.e}</button>`).join('')}</div>` : ''}`;
+        }
+        const lf = $('.sch-left', b); if (lf) lf.textContent = fmtT(left);
+        const ring = $('.ring', b); if (ring) ring.setAttribute('stroke-dasharray', `${pct} 100`);
+      }
+      b.addEventListener('change', e => {
+        if (e.target.dataset.role === 'mode') { st.mode = e.target.value; lastKey = null; save(); b.innerHTML = ''; upd(); }
+        if (e.target.dataset.role === 'sound') { st.sound = e.target.checked; save(); }
+      });
+      b.addEventListener('click', e => {
+        const sb = e.target.closest('[data-slot]'); if (!sb) return;
+        const i = +sb.dataset.slot; st.picked = st.picked || [];
+        st.picked = st.picked.includes(i) ? st.picked.filter(x => x !== i) : [...st.picked, i].sort((a, c) => a - c);
+        save(); b.innerHTML = ''; lastKey = null; upd();
+      });
+      const onSched = () => { b.innerHTML = ''; lastKey = null; upd(); };
+      window.addEventListener('didac-schedule', onSched);
+      upd(); tickers.add(upd);
+      return () => { tickers.delete(upd); window.removeEventListener('didac-schedule', onSched); };
+    }
+  },
+
+  /* ----- Chronomètre ----- */
+  stopwatch: {
+    glyph: '0:00', w: 400, h: 280, init: () => ({ start: null, acc: 0, laps: [] }),
+    mount(b, wd) {
+      const st = wd.state;
+      b.innerHTML = `<div class="big"><div class="digits sw-disp"></div></div><ol class="sw-laps"></ol>
+        <div class="ctl"><button class="btn" data-act="go"></button><button class="btn btn--ghost" data-act="lap">${T('lap')}</button><button class="btn btn--ghost" data-act="reset">${T('reset')}</button></div>`;
+      const disp = $('.sw-disp', b), laps = $('.sw-laps', b), go = $('[data-act=go]', b);
+      const el = () => st.acc + (st.start ? Date.now() - st.start : 0);
+      const fmt = ms => { const t = Math.floor(ms / 100); const ds = t % 10, s = Math.floor(t / 10); return fmtHMS(s) + '.' + ds; };
+      function renderLaps() { laps.innerHTML = st.laps.map((l, i) => `<li><span>${T('lap')} ${i + 1}</span><span>${fmt(l)}</span></li>`).reverse().join(''); }
+      function upd() { disp.textContent = fmt(el()); go.textContent = st.start ? T('pause') : T('start'); }
+      b.addEventListener('click', e => {
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'go') { if (st.start) { st.acc = el(); st.start = null; } else st.start = Date.now(); }
+        if (a.dataset.act === 'lap' && el() > 0) { st.laps.push(el()); renderLaps(); }
+        if (a.dataset.act === 'reset') { st.start = null; st.acc = 0; st.laps = []; renderLaps(); }
+        save(); upd();
+      });
+      renderLaps(); upd(); tickers.add(upd); return () => tickers.delete(upd);
+    }
+  },
+
+  /* ----- Nom au hasard ----- */
+  random: {
+    icon: 'user-single-neutral-male', w: 460, h: 320, init: () => ({ classId: null, noRepeat: true, drawn: [], last: null, view: 'draw', list: '' }),
+    mount(b, wd) {
+      const st = wd.state; if (st.list === undefined) st.list = '';
+      const isList = () => st.classId === '__list';
+      if (!isList() && !classById(st.classId)) st.classId = S.classes[0] ? S.classes[0].id : '__list';
+      let spinning = null;
+      // éléments tirables : élèves présents de la classe, ou lignes de la liste libre
+      const items = () => isList() ? st.list.split('\n').map(x => x.trim()).filter(Boolean).map((name, i) => ({ id: 'L' + i + ':' + name, name }))
+        : presentStudents(classById(st.classId));
+      const srcSelect = () => `<select class="inp" data-role="cls" aria-label="${T('source')}">${S.classes.map(c => `<option value="${c.id}" ${c.id === st.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}<option value="__list" ${isList() ? 'selected' : ''}>${T('freeList')}</option></select>`;
+      function render() {
+        const all = items();
+        const pool = all.filter(s => !st.noRepeat || !st.drawn.includes(s.id));
+        const lastS = all.find(s => s.id === st.last) || (isList() ? null : (classById(st.classId) || { students: [] }).students.find(s => s.id === st.last));
+        const sideBtn = isList() ? `<button class="btn btn--s btn--ghost" data-act="view">${st.view === 'edit' ? T('back') : T('editList')}</button>`
+          : `<button class="btn btn--s btn--ghost" data-act="view">${st.view === 'draw' ? T('presence') : T('back')}</button>`;
+        const head = `<div class="ctl">${srcSelect()}<label class="chk"><input type="checkbox" data-role="norep" ${st.noRepeat ? 'checked' : ''}> ${T('noRepeat')}</label>${sideBtn}</div>`;
+        if (isList() && (st.view === 'edit' || !all.length)) {
+          b.innerHTML = `${head}<textarea class="inp rn-list" data-role="list" placeholder="${T('freeListPh')}" aria-label="${T('freeList')}">${esc(st.list)}</textarea>
+            <div class="ctl"><button class="btn" data-act="listOk">${T('ok')}</button><span class="lbl-s">${T('nItems').replace('{n}', all.length)}</span></div>`;
+          return;
+        }
+        if (!isList() && st.view === 'presence') { b.innerHTML = `${head}<div class="hint" style="padding-top:4px">${T('presenceHint')}</div><div class="panel-sub">${presenceChips(classById(st.classId))}</div>`; return; }
+        b.innerHTML = `${head}<div class="big"><div><div class="rn-name">${lastS ? esc(lastS.name) : '?'}</div>
+            <div class="rn-count">${st.noRepeat ? T(isList() ? 'remainingItems' : 'remaining').replace('{n}', pool.length) : T(isList() ? 'nItems' : 'presentCount').replace('{n}', all.length)}</div></div></div>
+          <div class="ctl"><button class="btn" data-act="draw" ${all.length ? '' : 'disabled'}>${pool.length || !st.noRepeat ? T('draw') : T('restart')}</button>
+            ${st.noRepeat ? `<button class="btn btn--ghost" data-act="restart">${T('restart')}</button>` : ''}</div>`;
+      }
+      b.addEventListener('change', e => {
+        if (e.target.dataset.role === 'cls') { st.classId = e.target.value; st.drawn = []; st.last = null; st.view = 'draw'; save(); render(); }
+        if (e.target.dataset.role === 'norep') { st.noRepeat = e.target.checked; st.drawn = []; save(); render(); }
+      });
+      b.addEventListener('input', e => { if (e.target.dataset.role === 'list') { st.list = e.target.value; save(); const n = $('.ctl .lbl-s', b); if (n) n.textContent = T('nItems').replace('{n}', items().length); } });
+      b.addEventListener('click', e => {
+        const chip = e.target.closest('.chip'); if (chip) { toggleAbsent(st.classId, chip.dataset.sid); chip.setAttribute('aria-pressed', !isAbsent(st.classId, chip.dataset.sid)); return; }
+        const a = e.target.closest('[data-act]'); if (!a || spinning) return;
+        if (a.dataset.act === 'view') { st.view = st.view === 'draw' ? (isList() ? 'edit' : 'presence') : 'draw'; save(); render(); }
+        if (a.dataset.act === 'listOk') { st.view = 'draw'; st.drawn = []; st.last = null; save(); render(); }
+        if (a.dataset.act === 'restart') { st.drawn = []; st.last = null; save(); render(); }
+        if (a.dataset.act === 'draw') {
+          const all = items(); if (!all.length) return;
+          const pool = all.filter(s => !st.noRepeat || !st.drawn.includes(s.id));
+          if (!pool.length) { st.drawn = []; save(); render(); return; }
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          const nameEl = $('.rn-name', b); nameEl.classList.add('is-spin'); let n = 0;
+          spinning = setInterval(() => {
+            nameEl.textContent = all[Math.floor(Math.random() * all.length)].name;
+            if (++n > 14) { clearInterval(spinning); spinning = null; st.last = pick.id; if (st.noRepeat) st.drawn.push(pick.id); save(); render(); }
+          }, 70);
+        }
+      });
+      render();
+      return () => { if (spinning) clearInterval(spinning); };
+    }
+  },
+  /* ----- Flashcards : une ligne = une carte (« recto ; verso »), recto seul ou recto-verso ----- */
+  flash: {
+    icon: 'cards', w: 520, h: 360, init: () => ({ text: '', listId: '', mode: 'rv', reverse: false, shuffle: true, view: 'edit', order: [], pos: 0, known: [], flipped: false }),
+    mount(b, wd) {
+      const st = wd.state; if (st.listId && !listById(st.listId)) st.listId = '';
+      const L0 = () => listById(st.listId);
+      const txt = () => L0() ? L0().text : st.text;
+      const cards = () => listCards(txt());
+      const listBar = () => `<div class="ctl fc-lists"><select class="inp" data-role="listId" aria-label="${T('myLists')}"><option value="">${T('listHere')}</option>${S.lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
+        ${L0() ? `<button class="btn btn--ghost btn--s" data-act="lsRen">${T('rename')}</button><button class="btn btn--ghost btn--s" data-act="lsDel">${T('delete')}</button><span class="lbl-s">${T('listShared')}</span>`
+          : `<button class="btn btn--ghost btn--s" data-act="lsSave" ${st.text.trim() ? '' : 'disabled'}>${T('listSave')}</button>`}
+        <span class="fc-csv"><label class="btn btn--s" title="${T('csvFlashHint')}">${T('flashCsvBtn')}<input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden data-role="csv"></label>
+        <button class="btn btn--ghost btn--s" data-act="csvTpl" title="${T('csvFlashTplHint')}">${T('csvTemplate')}</button></span></div>`;
+      function askName(title, val, done) {
+        openDlg(`<h2>${title}</h2><label class="field"><span>${T('listName')}</span><input class="inp" id="lsName" value="${esc(val)}" placeholder="${T('listNamePh')}"></label>
+          <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn" id="lsOk">${T('save')}</button></div>`, body => {
+          const i = $('#lsName', body); i.focus(); i.select();
+          const ok = () => { const n = i.value.trim(); if (!n) { i.focus(); return; } closeDlg(); done(n); };
+          $('#lsOk', body).onclick = ok; i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
+        });
+      }
+      function deal() {
+        const n = cards().length; st.order = [...Array(n).keys()];
+        if (st.shuffle) for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [st.order[i], st.order[j]] = [st.order[j], st.order[i]]; }
+        st.pos = 0; st.known = []; st.flipped = false;
+      }
+      const left = () => st.order.filter(i => !st.known.includes(i));
+      function render() {
+        const C = cards();
+        if (st.view === 'edit' || !C.length) {
+          b.innerHTML = `${listBar()}<textarea class="inp rn-list" data-role="text" placeholder="${T('flashPh')}" aria-label="${T('flashCards')}">${esc(txt())}</textarea>
+            <div class="ctl"><div class="seg-s" role="group" aria-label="${T('flashMode')}">
+              <button data-mode="recto" aria-pressed="${st.mode === 'recto'}">${T('flashRecto')}</button><button data-mode="rv" aria-pressed="${st.mode === 'rv'}">${T('flashRV')}</button></div>
+              <label class="chk"><input type="checkbox" data-role="shuffle" ${st.shuffle ? 'checked' : ''}> ${T('shuffle')}</label>
+              ${st.mode === 'rv' ? `<label class="chk"><input type="checkbox" data-role="reverse" ${st.reverse ? 'checked' : ''}> ${T('flashReverse')}</label>` : ''}
+              <span style="flex:1"></span><button class="btn" data-act="start" ${C.length ? '' : 'disabled'}>${T('flashStart')} (${C.length})</button></div>`;
+          return;
+        }
+        if (st.order.length !== C.length) deal();
+        const L = left();
+        if (!L.length) {
+          b.innerHTML = `<div class="big"><div><div class="fc-done">${ICON('trophy')}<b>${T('flashAllKnown')}</b></div></div></div>
+            <div class="ctl"><button class="btn" data-act="again">${T('restart')}</button><button class="btn btn--ghost" data-act="edit">${T('editList')}</button></div>`;
+          return;
+        }
+        st.pos = Math.min(st.pos, L.length - 1);
+        const c = C[L[st.pos]], front = st.mode === 'rv' && st.reverse ? c.b || c.f : c.f, back = st.mode === 'rv' && st.reverse ? c.f : c.b;
+        const rv = st.mode === 'rv' && back;
+        b.innerHTML = `<div class="fc-wrap"><button class="fc ${st.flipped && rv ? 'is-flipped' : ''}" data-act="flip" aria-label="${rv ? T('flashFlip') : ''}" ${rv ? '' : 'tabindex="-1"'}>
+            <span class="fc-face fc-front"><span>${esc(front)}</span></span>${rv ? `<span class="fc-face fc-back"><span>${esc(back)}</span></span>` : ''}</button></div>
+          <div class="ctl"><button class="btn btn--ghost btn--s" data-act="prev" aria-label="${T('prev')}" ${st.pos ? '' : 'disabled'}>←</button>
+            <span class="lbl-s fc-count">${st.pos + 1} / ${L.length}${st.known.length ? ` · ✓ ${st.known.length}` : ''}</span>
+            <button class="btn btn--ghost btn--s" data-act="next" aria-label="${T('next')}" ${st.pos < L.length - 1 ? '' : 'disabled'}>→</button>
+            ${rv ? `<button class="btn btn--s" data-act="flip">${T('flashFlip')}</button>` : ''}
+            <button class="btn btn--ghost btn--s" data-act="known" title="${T('flashKnownHint')}">✓ ${T('flashKnown')}</button>
+            <span style="flex:1"></span>
+            <button class="btn btn--ghost btn--s full-only" data-act="again">${T('shuffle')}</button><button class="btn btn--ghost btn--s full-only" data-act="edit">${T('editList')}</button></div>`;
+      }
+      b.addEventListener('input', e => { if (e.target.dataset.role === 'text') { if (L0()) L0().text = e.target.value; else { st.text = e.target.value; const sv = $('[data-act=lsSave]', b); if (sv) sv.disabled = !st.text.trim(); } save(); const s = $('[data-act=start]', b); if (s) { const n = cards().length; s.disabled = !n; s.textContent = `${T('flashStart')} (${n})`; } } });
+      b.addEventListener('change', e => {
+        const r = e.target.dataset.role;
+        if (r === 'shuffle') { st.shuffle = e.target.checked; save(); }
+        if (r === 'reverse') { st.reverse = e.target.checked; save(); }
+        if (r === 'listId') { st.listId = e.target.value; st.order = []; save(); render(); }
+        if (r === 'csv' && e.target.files[0]) {
+          const file = e.target.files[0];
+          readTextFile(file).then(text => {
+            const lines = flashFromCSV(text);
+            if (!lines.length) { alertBox(T('csvFlashEmpty')); return; }
+            const name = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || T('flashCards');
+            const l = { id: uid(), name, text: lines.join('\n'), created: Date.now() }; S.lists.push(l);
+            st.listId = l.id; st.order = []; st.view = 'edit'; save(); render();
+            toast(T('csvFlashDone').replace('{n}', lines.length).replace('{l}', esc(name)));
+          });
+        }
+      });
+      b.addEventListener('click', e => {
+        const md = e.target.closest('[data-mode]'); if (md) { st.mode = md.dataset.mode; save(); render(); return; }
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        const act = a.dataset.act, L = left();
+        if (act === 'csvTpl') { download(T('csvFlashFile') + '.csv', '\ufeff' + T('csvFlashSample'), 'text/csv;charset=utf-8'); return; }
+        if (act === 'lsSave') { askName(T('listSave'), '', n => { const l = { id: uid(), name: n, text: st.text, created: Date.now() }; S.lists.push(l); st.listId = l.id; st.text = ''; save(); render(); toast(T('listSaved').replace('{n}', esc(n))); }); return; }
+        if (act === 'lsRen') { askName(T('rename'), L0().name, n => { L0().name = n; save(); render(); }); return; }
+        if (act === 'lsDel') { const l = L0(); confirmBox(T('listDelQ').replace('{n}', esc(l.name)), T('delete')).then(ok => { if (!ok) return; st.text = l.text; S.lists = S.lists.filter(x => x !== l); st.listId = ''; save(); render(); }); return; }
+        if (act === 'start' || act === 'again') { deal(); st.view = 'play'; }
+        if (act === 'edit') st.view = 'edit';
+        if (act === 'flip') { if (st.mode !== 'rv') return; st.flipped = !st.flipped; const f = $('.fc', b); if (f) { f.classList.toggle('is-flipped', st.flipped); save(); return; } }
+        if (act === 'next' && st.pos < L.length - 1) { st.pos++; st.flipped = false; }
+        if (act === 'prev' && st.pos > 0) { st.pos--; st.flipped = false; }
+        if (act === 'known') { st.known.push(L[st.pos]); st.flipped = false; }
+        save(); render();
+      });
+      b.addEventListener('keydown', e => {
+        if (st.view === 'edit' || e.target.tagName === 'TEXTAREA') return;
+        const k = { ArrowRight: 'next', ArrowLeft: 'prev', ' ': 'flip', Enter: 'flip' }[e.key]; if (!k) return;
+        e.preventDefault(); const btn = $(`[data-act=${k}]`, b); if (btn && !btn.disabled) btn.click(); const f = $('.fc', b); if (f) f.focus();
+      });
+      render();
+    }
+  },
+
+  /* ----- Groupes (avec glisser-déposer des noms) ----- */
+  groups: {
+    icon: 'user-multiple-group', w: 620, h: 400, init: () => ({ classId: null, mode: 'count', n: 4, groups: [], view: 'groups' }),
+    mount(b, wd) {
+      const st = wd.state;
+      if (!classById(st.classId) && S.classes[0]) st.classId = S.classes[0].id;
+      function render() {
+        const cls = classById(st.classId);
+        if (!cls) { b.innerHTML = `<div class="big"><div><p>${T('noClassHint')}</p><button class="btn" data-act="openClasses">${T('createClass')}</button></div></div>`; return; }
+        const names = id => (cls.students.find(s => s.id === id) || {}).name;
+        b.innerHTML = `<div class="ctl">${classSelect(st.classId)}
+            <select class="inp" data-role="mode"><option value="count" ${st.mode === 'count' ? 'selected' : ''}>${T('nbGroups')}</option><option value="size" ${st.mode === 'size' ? 'selected' : ''}>${T('perGroup')}</option></select>
+            <input class="inp" type="number" min="1" max="40" value="${st.n}" data-role="n" style="width:4.5em" aria-label="n">
+            <button class="btn" data-act="make">${T('makeGroups')}</button>
+            <button class="btn btn--s btn--ghost" data-act="view">${st.view === 'groups' ? T('presence') : T('back')}</button></div>
+          ${st.view === 'groups' ? (st.groups.length ? `<div class="hint" style="padding:0 10px">${T('dragHint')}</div><div class="grp-grid">${st.groups.map((g, i) => `<div class="grp" data-g="${i}"><h4>${T('group')} ${i + 1}</h4><ul>${g.filter(id => names(id)).map(id => `<li class="gname" data-id="${id}">${esc(names(id))}</li>`).join('')}</ul></div>`).join('')}</div>`
+            : `<div class="big"><p class="lbl-s">${T('groupsHint')}</p></div>`)
+          : `<div class="hint" style="padding-top:4px">${T('presenceHint')}</div><div class="panel-sub">${presenceChips(cls)}</div>`}`;
+      }
+      b.addEventListener('change', e => {
+        const r = e.target.dataset.role;
+        if (r === 'cls') { st.classId = e.target.value; st.groups = []; save(); render(); }
+        if (r === 'mode') { st.mode = e.target.value; save(); }
+        if (r === 'n') { st.n = Math.max(1, Math.min(40, parseInt(e.target.value, 10) || 1)); save(); }
+      });
+      b.addEventListener('click', e => {
+        const chip = e.target.closest('.chip'); if (chip) { toggleAbsent(st.classId, chip.dataset.sid); chip.setAttribute('aria-pressed', !isAbsent(st.classId, chip.dataset.sid)); return; }
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'view') { st.view = st.view === 'groups' ? 'presence' : 'groups'; save(); render(); }
+        if (a.dataset.act === 'make') {
+          const cls = classById(st.classId); if (!cls) return;
+          const nInput = $('[data-role=n]', b); if (nInput) st.n = Math.max(1, parseInt(nInput.value, 10) || 1);
+          const list = shuffle(presentStudents(cls).map(s => s.id));
+          const k = st.mode === 'count' ? Math.min(st.n, list.length) : Math.max(1, Math.round(list.length / st.n));
+          const g = Array.from({ length: Math.max(1, k) }, () => []);
+          list.forEach((id, i) => g[i % g.length].push(id));
+          st.groups = g; st.view = 'groups'; save(); render();
+        }
+      });
+      // Glisser un nom vers un autre groupe (souris, stylet, écran tactile)
+      b.addEventListener('pointerdown', e => {
+        const li = e.target.closest('.gname'); if (!li || e.button > 0) return;
+        e.preventDefault(); e.stopPropagation();
+        const id = li.dataset.id, from = +li.closest('.grp').dataset.g;
+        const ghost = li.cloneNode(true); ghost.classList.add('gghost'); document.body.appendChild(ghost);
+        const place = ev => { ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; };
+        place(e); li.classList.add('is-drag');
+        let over = null;
+        const mv = ev => {
+          place(ev);
+          const t = document.elementFromPoint(ev.clientX, ev.clientY); const g = t && t.closest('.grp');
+          const ok = g && b.contains(g) ? g : null;
+          if (over && over !== ok) over.classList.remove('is-over');
+          over = ok; if (over) over.classList.add('is-over');
+        };
+        const up = () => {
+          document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+          ghost.remove(); li.classList.remove('is-drag');
+          if (over) { const to = +over.dataset.g; if (to !== from) { st.groups[from] = st.groups[from].filter(x => x !== id); st.groups[to].push(id); save(); } }
+          render();
+        };
+        document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+      });
+      render();
+    }
+  },
+
+  /* ----- Dés : d4, d6, d8, d10, d12, d20, pièce ----- */
+  dice: {
+    icon: 'dices-entertainment-gaming-dices', w: 420, h: 320, init: () => ({ kind: 'd6', count: 1, values: [6] }),
+    mount(b, wd) {
+      const st = wd.state; st.kind = st.kind || 'd6';
+      const KINDS = { d4: 4, d6: 6, d8: 8, d10: 10, d12: 12, d20: 20, coin: 2 };
+      const SHAPES = { d4: '50,6 95,90 5,90', d8: '50,3 95,50 50,97 5,50', d10: '50,3 95,42 50,97 5,42', d12: '50,3 96,36 79,92 21,92 4,36', d20: '50,2 93,26 93,74 50,98 7,74 7,26' };
+      const PIPS = { 1: [5], 2: [3, 7], 3: [3, 5, 7], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+      const face = v => {
+        if (st.kind === 'd6') return `<div class="die" role="img" aria-label="${v}">${Array.from({ length: 9 }, (_, i) => PIPS[v].includes(i + 1) ? '<i></i>' : '<span></span>').join('')}</div>`;
+        if (st.kind === 'coin') { const l = v === 1 ? T('heads') : T('tails'); return `<div class="die die--coin" role="img" aria-label="${l}"><span>${l}</span></div>`; }
+        const ty = st.kind === 'd4' ? 70 : 58;
+        return `<svg class="die die--poly" viewBox="0 0 100 100" role="img" aria-label="${v}"><polygon points="${SHAPES[st.kind]}" fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round"/><text x="50" y="${ty}" text-anchor="middle" font-size="${v > 9 ? 30 : 36}" font-weight="700" fill="#88004A">${v}</text></svg>`;
+      };
+      const roll = () => Array.from({ length: st.count }, () => 1 + Math.floor(Math.random() * KINDS[st.kind]));
+      function render(anim) {
+        const sum = st.values.reduce((a, c) => a + c, 0);
+        b.innerHTML = `<div class="big"><div><div class="dice-row" data-n="${st.values.length}">${st.values.map(face).join('')}</div>${st.count > 1 && st.kind !== 'coin' ? `<div class="dice-sum">${T('total')} : ${sum}</div>` : ''}</div></div>
+          <div class="ctl"><select class="inp" data-role="kind" aria-label="${T('diceType')}">${Object.keys(KINDS).map(k => `<option value="${k}" ${k === st.kind ? 'selected' : ''}>${k === 'coin' ? T('coin') : k.toUpperCase().replace('D', T('dieShort'))}</option>`).join('')}</select>
+          <select class="inp" data-role="count" aria-label="${T('dice')}">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === st.count ? 'selected' : ''}>${n}</option>`).join('')}</select>
+          <button class="btn" data-act="roll">${st.kind === 'coin' ? T('flip') : T('roll')}</button></div>`;
+        if (anim) b.querySelectorAll('.die').forEach(d => d.classList.add('is-roll'));
+      }
+      b.addEventListener('change', e => {
+        if (e.target.dataset.role === 'count') st.count = +e.target.value;
+        if (e.target.dataset.role === 'kind') st.kind = e.target.value;
+        st.values = roll(); save(); render(true);
+      });
+      b.addEventListener('click', e => { if (e.target.closest('[data-act=roll]')) { st.values = roll(); save(); render(true); } });
+      if (st.values.some(v => v > KINDS[st.kind])) st.values = roll();
+      render();
+    }
+  },
+
+  /* ----- Compte à rebours (manuel ou évènement de l'espace prof) ----- */
+  countdown: {
+    icon: 'blank-calendar', w: 520, h: 280, init: () => ({ title: '', target: '', daysOnly: false, eventId: null }),
+    mount(b, wd) {
+      const st = wd.state; let editing = !st.target && !st.eventId;
+      const evOf = () => st.eventId ? (S.events || []).find(e => e.id === st.eventId) : null;
+      const cur = () => { const e = evOf(); return e ? { title: e.title, target: e.date } : { title: st.title, target: st.target }; };
+      function render() {
+        if (editing) {
+          const evs = (S.events || []).slice().sort((a, c) => a.date.localeCompare(c.date));
+          b.innerHTML = `<div class="big"><form class="cd-form">
+            ${evs.length ? `<label class="field"><span>${T('fromAgenda')}</span><select class="inp" name="ev"><option value="">${T('manualEvent')}</option>${evs.map(e => `<option value="${e.id}" ${e.id === st.eventId ? 'selected' : ''}>${esc(e.title)} · ${new Date(e.date).toLocaleDateString(locale())}</option>`).join('')}</select></label>` : `<p class="lbl-s" style="margin:0">${T('eventsTip')}</p>`}
+            <div data-role="manual" class="cd-form" style="padding:0">
+            <label class="field"><span>${T('eventName')}</span><input class="inp" name="t" value="${esc(st.title)}" placeholder="${T('eventPh')}"></label>
+            <label class="field"><span>${T('eventDate')}</span><input class="inp" type="datetime-local" name="d" value="${esc(st.target)}"></label></div>
+            <label class="chk"><input type="checkbox" name="o" ${st.daysOnly ? 'checked' : ''}> ${T('daysOnly')}</label>
+            <div class="row"><button class="btn">OK</button></div></form></div>`;
+          const f = $('form', b), man = $('[data-role=manual]', b);
+          const sync = () => { man.hidden = !!(f.ev && f.ev.value); };
+          if (f.ev) f.ev.onchange = sync; sync();
+          f.onsubmit = e => {
+            e.preventDefault();
+            st.eventId = f.ev && f.ev.value ? f.ev.value : null;
+            if (!st.eventId) { if (!f.d.value) { f.d.focus(); return; } st.title = f.t.value.trim(); st.target = f.d.value; }
+            st.daysOnly = f.o.checked; editing = false; save(); render();
+          };
+          return;
+        }
+        const c = cur();
+        b.innerHTML = `<div class="big"><div><div class="cd-title">${esc(c.title || T('countdown'))}</div><div class="cd-units"></div><div class="lbl-s" data-role="when" style="margin-top:.4em"></div></div></div>
+          <div class="ctl"><button class="btn btn--s btn--ghost" data-act="edit">${T('edit')}</button></div>`;
+        $('[data-act=edit]', b).onclick = () => { editing = true; render(); };
+        upd();
+      }
+      function upd() {
+        if (editing) return;
+        const box = $('.cd-units', b); if (!box) return;
+        const c = cur(); if (!c.target) { box.innerHTML = `<p class="lbl-s">${T('eventGone')}</p>`; return; }
+        const t = new Date(c.target).getTime(); let s = Math.floor((t - Date.now()) / 1000);
+        $('[data-role=when]', b).textContent = new Date(c.target).toLocaleString(locale(), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+        if (!(s > 0)) { box.innerHTML = `<div class="done-msg">${T('eventNow')}</div>`; return; }
+        if (st.daysOnly) { const dd = Math.ceil(s / 86400); box.innerHTML = `<div class="cd-unit"><b>${dd}</b><span>${dd > 1 ? T('days') : T('day')}</span></div>`; return; }
+        const u = [[Math.floor(s / 86400), T('days')], [Math.floor(s % 86400 / 3600), T('hours')], [Math.floor(s % 3600 / 60), T('minutes')], [s % 60, T('seconds')]];
+        box.innerHTML = u.map(([v, l]) => `<div class="cd-unit"><b>${l === T('days') ? v : pad(v)}</b><span>${l}</span></div>`).join('');
+      }
+      const onEv = () => { if (!editing) render(); };
+      window.addEventListener('didac-events', onEv);
+      render(); tickers.add(upd); return () => { tickers.delete(upd); window.removeEventListener('didac-events', onEv); };
+    }
+  },
+
+  /* ----- Texte (export PDF) ----- */
+  text: {
+    icon: 'pencil', w: 560, h: 380, init: () => ({ html: '', size: 26 }),
+    mount(b, wd) {
+      const st = wd.state;
+      b.innerHTML = `<div class="tx-tools">
+          <button class="tb" data-cmd="bold" title="${T('bold')}"><b>B</b></button>
+          <button class="tb" data-cmd="italic" title="${T('italic')}"><i>I</i></button>
+          <button class="tb" data-cmd="underline" title="${T('underline')}"><u>U</u></button>
+          <button class="tb" data-cmd="insertUnorderedList" title="${T('list')}">• ≡</button>
+          <button class="tb" data-cmd="insertOrderedList" title="${T('numList')}">1. ≡</button>
+          <button class="tb" data-cmd="hl" title="${T('highlight')}"><span class="hl" style="background:var(--d-gelb);padding:0 4px">ab</span></button>
+          <button class="tb" data-size="-" title="${T('smaller')}">A−</button>
+          <button class="tb" data-size="+" title="${T('bigger')}">A+</button>
+          <button class="tb tb-tbl" data-tbl="new" title="${T('insertTable')}" aria-label="${T('insertTable')}">${TBL_SVG}</button>
+          <span class="tx-tblctl" hidden>
+            <button class="tb" data-tbl="rowA" title="${T('tblRowAdd')}">+ ${T('tblRow')}</button>
+            <button class="tb" data-tbl="colA" title="${T('tblColAdd')}">+ ${T('tblCol')}</button>
+            <button class="tb" data-tbl="rowD" title="${T('tblRowDel')}">− ${T('tblRow')}</button>
+            <button class="tb" data-tbl="colD" title="${T('tblColDel')}">− ${T('tblCol')}</button>
+            <button class="tb" data-tbl="head" title="${T('tblHead')}">${T('tblHeadShort')}</button>
+            <button class="tb" data-tbl="del" title="${T('tblDel')}" aria-label="${T('tblDel')}">${TBL_SVG}×</button>
+          </span>
+          <span class="sp"></span>
+          <button class="btn btn--s" data-act="pdf">PDF</button>
+        </div>
+        <div class="tx-area" contenteditable="true" spellcheck="true" data-ph="${T('textPh')}"></div>`;
+      const area = $('.tx-area', b);
+      if (isRO()) { area.contentEditable = 'false'; $('.tx-tools', b).classList.add('is-ro'); }
+      area.innerHTML = st.html; area.style.fontSize = st.size + 'px';
+      const store = () => { st.html = area.innerHTML; save(); };
+      area.addEventListener('input', store);
+      // coller : tableaux de Word / Excel / Google Sheets gardés (nettoyés), sinon texte brut
+      area.addEventListener('paste', e => {
+        e.preventDefault(); const cd = e.clipboardData || window.clipboardData;
+        const html = cd.getData('text/html'), t = cd.getData('text/plain');
+        let out = null;
+        if (html && /<table/i.test(html)) out = pasteTableHTML(html);
+        else if (/\t/.test(t) && t.trim().includes('\n') || /\t/.test(t) && !html) out = tsvTable(t);
+        if (out) document.execCommand('insertHTML', false, out + '<p><br></p>'); else document.execCommand('insertText', false, t);
+        store();
+      });
+      const cellAt = () => { const sel = window.getSelection(); if (!sel.rangeCount) return null; const n = sel.anchorNode; const el = n && (n.nodeType === 1 ? n : n.parentElement); const c = el && el.closest('td, th'); return c && area.contains(c) ? c : null; };
+      const ctl = $('.tx-tblctl', b);
+      const syncCtl = () => { ctl.hidden = !cellAt(); };
+      document.addEventListener('selectionchange', syncCtl);
+      const putCaret = el => { const r = document.createRange(); r.selectNodeContents(el); r.collapse(true); const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); };
+      const newCell = tag => { const c = document.createElement(tag); c.innerHTML = '<br>'; return c; };
+      function tableCmd(k) {
+        if (k === 'new') { openTableDlg(); return; }
+        const c = cellAt(); if (!c) return;
+        const tr = c.parentElement, tbl = c.closest('table'), ci = [...tr.children].indexOf(c), rows = [...tbl.rows];
+        if (k === 'rowA') { const nr = document.createElement('tr'); [...tr.children].forEach(() => nr.appendChild(newCell('td'))); tr.after(nr); putCaret(nr.cells[Math.min(ci, nr.cells.length - 1)]); }
+        if (k === 'colA') { rows.forEach(r => { const ref = r.cells[Math.min(ci, r.cells.length - 1)]; ref.after(newCell(ref.tagName.toLowerCase())); }); putCaret(tr.cells[ci + 1]); }
+        if (k === 'rowD') { if (rows.length < 2) { tbl.remove(); } else { const nxt = tr.nextElementSibling || tr.previousElementSibling; tr.remove(); putCaret(nxt.cells[0]); } }
+        if (k === 'colD') { if (tr.cells.length < 2) tbl.remove(); else rows.forEach(r => { const x = r.cells[Math.min(ci, r.cells.length - 1)]; x && x.remove(); }); }
+        if (k === 'head') { const r0 = tbl.rows[0], to = r0.cells[0].tagName === 'TH' ? 'td' : 'th'; [...r0.cells].forEach(x => { const y = document.createElement(to); y.innerHTML = x.innerHTML; x.replaceWith(y); }); }
+        if (k === 'del') tbl.remove();
+        store(); syncCtl();
+      }
+      function openTableDlg() {
+        const sel = window.getSelection(), saved = sel.rangeCount && area.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
+        openDlg(`<h2>${T('insertTable')}</h2>
+          <div class="row"><label class="field"><span>${T('tblRows')}</span><input class="inp" type="number" id="tbR" min="1" max="30" value="3" style="width:90px"></label>
+          <label class="field"><span>${T('tblCols')}</span><input class="inp" type="number" id="tbC" min="1" max="12" value="3" style="width:90px"></label></div>
+          <label class="chk"><input type="checkbox" id="tbH" checked> ${T('tblHead')}</label>
+          <p class="lbl-s" style="margin:0">${T('tblPasteHint')}</p>
+          <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn" id="tbOk">${T('insert')}</button></div>`, body => {
+          $('#tbOk', body).onclick = () => {
+            const R = Math.max(1, Math.min(30, +$('#tbR', body).value || 3)), C = Math.max(1, Math.min(12, +$('#tbC', body).value || 3)), H = $('#tbH', body).checked;
+            const html = '<table class="tx-tbl" data-new="1">' + Array.from({ length: R }, (_, r) => '<tr>' + Array.from({ length: C }, () => r === 0 && H ? '<th><br></th>' : '<td><br></td>').join('') + '</tr>').join('') + '</table><p><br></p>';
+            closeDlg(); area.focus();
+            const s2 = window.getSelection(); s2.removeAllRanges();
+            if (saved) s2.addRange(saved); else { const r = document.createRange(); r.selectNodeContents(area); r.collapse(false); s2.addRange(r); }
+            document.execCommand('insertHTML', false, html);
+            const nt = area.querySelector('table[data-new]'); if (nt) { nt.removeAttribute('data-new'); putCaret(nt.rows[0].cells[0]); }
+            store(); syncCtl();
+          };
+        });
+      }
+      area.addEventListener('keydown', e => {
+        if (e.key !== 'Tab') return; const c = cellAt(); if (!c) return;
+        e.preventDefault(); const cells = [...c.closest('table').querySelectorAll('td, th')], i = cells.indexOf(c);
+        let n = cells[i + (e.shiftKey ? -1 : 1)];
+        if (!n && !e.shiftKey) { putCaret(c); tableCmd('rowA'); n = c.parentElement.nextElementSibling.cells[0]; }
+        if (n) putCaret(n);
+      });
+      b.addEventListener('mousedown', e => { if (e.target.closest('.tb')) e.preventDefault(); });
+      b.addEventListener('click', e => {
+        const tb = e.target.closest('[data-tbl]'); if (tb) { tableCmd(tb.dataset.tbl); return; }
+        const c = e.target.closest('[data-cmd]');
+        if (c) {
+          area.focus();
+          if (c.dataset.cmd === 'hl') {
+            const sel = window.getSelection();
+            if (sel.rangeCount && !sel.isCollapsed && area.contains(sel.anchorNode)) {
+              const r = sel.getRangeAt(0); const anc = sel.anchorNode.parentElement && sel.anchorNode.parentElement.closest('.hl');
+              if (anc) { anc.replaceWith(...anc.childNodes); }
+              else { const span = document.createElement('span'); span.className = 'hl'; try { r.surroundContents(span); } catch (err) { span.appendChild(r.extractContents()); r.insertNode(span); } }
+            }
+          } else document.execCommand(c.dataset.cmd, false, null);
+          store(); return;
+        }
+        const sz = e.target.closest('[data-size]');
+        if (sz) { st.size = Math.max(14, Math.min(96, st.size + (sz.dataset.size === '+' ? 4 : -4))); area.style.fontSize = st.size + 'px'; save(); return; }
+        if (e.target.closest('[data-act=pdf]')) exportPDF(area.innerHTML);
+      });
+      return () => document.removeEventListener('selectionchange', syncCtl);
+    }
+  },
+
+  /* ----- Dictaphone : enregistrements gardés dans ce navigateur (IndexedDB), jamais envoyés ----- */
+  rec: {
+    icon: 'politics-speech', w: 440, h: 360, init: () => ({ recs: [] }),
+    mount(b, wd) {
+      const st = wd.state; st.recs = st.recs || [];
+      let mr = null, stream = null, chunks = [], t0 = 0, tick = null, err = '';
+      const urls = new Map();
+      const fmt = s => `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
+      async function render() {
+        if (mr) {
+          b.innerHTML = `<div class="big"><div><div class="rc-live"><span class="rc-dot"></span><span class="rc-time">${fmt((Date.now() - t0) / 1000)}</span></div>
+            <button class="btn rc-stop" data-act="stop">■ ${T('recStop')}</button></div></div>`;
+          return;
+        }
+        b.innerHTML = `<div class="ctl"><button class="btn rc-go" data-act="go"><span class="rc-dot rc-dot--s"></span>${T('recStart')}</button>
+            <span class="lbl-s">${T('recLocal')}</span></div>
+          ${err ? `<p class="lbl-s rc-err">${err}</p>` : ''}
+          <div class="rc-list">${st.recs.length ? st.recs.map(r => `<div class="rc-item" data-id="${r.id}">
+            <div class="rc-top"><b>${esc(r.n)}</b><span class="lbl-s">${new Date(r.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })} · ${fmt(r.dur)}</span><span style="flex:1"></span>
+              <button class="btn btn--ghost btn--s" data-dl="${r.id}">${T('download')}</button><button class="w-x" data-del="${r.id}" title="${T('delete')}" aria-label="${T('delete')} ${esc(r.n)}">×</button></div>
+            <audio controls preload="none" data-au="${r.id}"></audio></div>`).join('') : `<p class="lbl-s">${T('recEmpty')}</p>`}</div>`;
+        for (const r of st.recs) { const u = await clipURL(r.id); const a = b.querySelector(`[data-au="${r.id}"]`); if (a && u) a.src = u; }
+      }
+      async function clipURL(id) {
+        if (urls.has(id)) return urls.get(id);
+        const c = await AudioDB.get(id).catch(() => null); if (!c) return null;
+        const u = URL.createObjectURL(c.blob); urls.set(id, u); return u;
+      }
+      async function start() {
+        err = '';
+        if (!navigator.mediaDevices || !window.MediaRecorder) { err = T('recNoSupport'); render(); return; }
+        try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { err = T('recDenied'); render(); return; }
+        chunks = []; mr = new MediaRecorder(stream);
+        mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+        mr.onstop = async () => {
+          const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' }), dur = (Date.now() - t0) / 1000, id = uid();
+          stream.getTracks().forEach(t => t.stop()); stream = null; mr = null; clearInterval(tick);
+          await AudioDB.put({ id, blob }).catch(() => { err = T('storageFull'); });
+          if (!err) { st.recs.unshift({ id, n: `${T('recName')} ${st.recs.length + 1}`, dur, at: Date.now(), type: blob.type }); save(); }
+          render();
+        };
+        mr.start(); t0 = Date.now(); render();
+        tick = setInterval(() => { const t = $('.rc-time', b); if (t) t.textContent = fmt((Date.now() - t0) / 1000); }, 250);
+      }
+      b.addEventListener('click', async e => {
+        const a = e.target.closest('[data-act]');
+        if (a && a.dataset.act === 'go') { start(); return; }
+        if (a && a.dataset.act === 'stop') { if (mr && mr.state !== 'inactive') mr.stop(); return; }
+        const dl = e.target.closest('[data-dl]');
+        if (dl) { const r = st.recs.find(x => x.id === dl.dataset.dl), u = await clipURL(dl.dataset.dl); if (!u) return;
+          const ext = /mp4|aac|m4a/.test(r.type || '') ? 'm4a' : /ogg/.test(r.type || '') ? 'ogg' : 'webm';
+          const l = document.createElement('a'); l.href = u; l.download = `${r.n.replace(/[^\p{L}\p{N} _-]/gu, '')}.${ext}`; document.body.appendChild(l); l.click(); l.remove(); return; }
+        const d = e.target.closest('[data-del]');
+        if (d) { const r = st.recs.find(x => x.id === d.dataset.del); if (!r || !(await confirmBox(T('recDelQ').replace('{n}', esc(r.n)), T('delete')))) return;
+          st.recs = st.recs.filter(x => x !== r); AudioDB.del(r.id).catch(() => {}); if (urls.has(r.id)) { URL.revokeObjectURL(urls.get(r.id)); urls.delete(r.id); } save(); render(); }
+      });
+      render();
+      return () => { clearInterval(tick); if (mr && mr.state !== 'inactive') { mr.onstop = null; mr.stop(); } if (stream) stream.getTracks().forEach(t => t.stop()); urls.forEach(u => URL.revokeObjectURL(u)); };
+    }
+  },
+
+  /* ----- Plan de classe : on clique un élève puis une place (marche aussi au doigt sur l'écran tactile) ----- */
+  seats: {
+    icon: 'class-lesson', w: 640, h: 460, init: () => ({ classId: null, plans: {}, edit: false }),
+    mount(b, wd) {
+      const st = wd.state; st.plans = st.plans || {};
+      if (!classById(st.classId)) st.classId = S.classes[0] ? S.classes[0].id : null;
+      let sel = null; // élève sélectionné
+      const plan = () => { const p = st.plans[st.classId] = st.plans[st.classId] || { rows: 4, cols: 6, off: [], seat: {} }; return p; };
+      function render() {
+        const cls = classById(st.classId);
+        if (!cls) { b.innerHTML = `<div class="big"><div><p>${T('noClassHint')}</p><button class="btn" data-act="openClasses">${T('createClass')}</button></div></div>`; return; }
+        const P = plan(), N = P.rows * P.cols, byId = id => cls.students.find(s => s.id === id);
+        Object.keys(P.seat).forEach(k => { if (+k >= N || P.off.includes(+k) || !byId(P.seat[k])) delete P.seat[k]; });
+        const seated = new Set(Object.values(P.seat)), bench = cls.students.filter(s => !seated.has(s.id));
+        const desk = i => {
+          if (P.off.includes(i)) return `<button class="st-desk is-off" data-desk="${i}" ${st.edit ? '' : 'tabindex="-1"'} aria-label="${T('seatAisle')}"></button>`;
+          const s = byId(P.seat[i]);
+          return `<button class="st-desk ${s ? 'is-full' : ''} ${s && isAbsent(cls.id, s.id) ? 'is-abs' : ''} ${s && sel === s.id ? 'is-sel' : ''}" data-desk="${i}">${s ? esc(s.name) : ''}</button>`;
+        };
+        b.innerHTML = `<div class="ctl"><select class="inp" data-role="cls" aria-label="${T('class')}">${S.classes.map(c => `<option value="${c.id}" ${c.id === st.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+            <button class="btn btn--s" data-act="shuffle">${T('seatRandom')}</button>
+            <button class="btn btn--ghost btn--s" data-act="clear">${T('seatClear')}</button>
+            <span style="flex:1"></span>
+            <span class="full-only st-size"><label class="lbl-s">${T('seatRows')} <input class="inp st-n" type="number" min="1" max="10" data-role="rows" value="${P.rows}"></label>
+            <label class="lbl-s">${T('seatCols')} <input class="inp st-n" type="number" min="1" max="12" data-role="cols" value="${P.cols}"></label></span>
+            <button class="btn btn--ghost btn--s full-only" data-act="edit" aria-pressed="${st.edit}">${T('seatEdit')}</button></div>
+          <div class="st-room"><div class="st-front">${T('seatFront')}</div>
+            <div class="st-grid" style="grid-template-columns:repeat(${P.cols},1fr);grid-template-rows:repeat(${P.rows},1fr)">${Array.from({ length: N }, (_, i) => desk(i)).join('')}</div></div>
+          <div class="st-bench full-only" data-bench="1">${bench.length ? bench.map(s => `<button class="chip ${sel === s.id ? 'is-sel' : ''} ${isAbsent(cls.id, s.id) ? 'is-abs' : ''}" data-sid="${s.id}">${esc(s.name)}</button>`).join('') : `<span class="lbl-s">${st.edit ? T('seatEditHint') : T('seatAllPlaced')}</span>`}</div>`;
+      }
+      b.addEventListener('click', e => {
+        if (e.target.closest('[data-act=openClasses]')) { openClasses(); return; }
+        const P = st.classId && plan();
+        const a = e.target.closest('[data-act]');
+        if (a) {
+          const k = a.dataset.act, cls = classById(st.classId);
+          if (k === 'edit') st.edit = !st.edit;
+          if (k === 'clear') P.seat = {};
+          if (k === 'shuffle') {
+            const free = Array.from({ length: P.rows * P.cols }, (_, i) => i).filter(i => !P.off.includes(i));
+            const L = presentStudents(cls).map(s => s.id).concat(cls.students.filter(s => isAbsent(cls.id, s.id)).map(s => s.id));
+            for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
+            P.seat = {}; L.slice(0, free.length).forEach((id, n) => { P.seat[free[n]] = id; });
+          }
+          sel = null; save(); render(); return;
+        }
+        const ch = e.target.closest('[data-sid]'); if (ch) { sel = sel === ch.dataset.sid ? null : ch.dataset.sid; render(); return; }
+        const dk = e.target.closest('[data-desk]');
+        if (dk) {
+          const i = +dk.dataset.desk;
+          if (st.edit) { if (P.off.includes(i)) P.off = P.off.filter(x => x !== i); else { P.off.push(i); delete P.seat[i]; } save(); render(); return; }
+          if (P.off.includes(i)) return;
+          const here = P.seat[i];
+          if (sel) { const from = Object.keys(P.seat).find(k => P.seat[k] === sel); if (from !== undefined) { if (here) P.seat[from] = here; else delete P.seat[from]; } P.seat[i] = sel; sel = null; save(); }
+          else if (here) sel = here;
+          render(); return;
+        }
+        if (e.target.closest('[data-bench]') && sel) { const from = Object.keys(P.seat).find(k => P.seat[k] === sel); if (from !== undefined) delete P.seat[from]; sel = null; save(); render(); }
+      });
+      b.addEventListener('change', e => {
+        const r = e.target.dataset.role; if (!r) return;
+        if (r === 'cls') { st.classId = e.target.value; sel = null; }
+        if (r === 'rows' || r === 'cols') { const P = plan(); const v = Math.max(1, Math.min(r === 'rows' ? 10 : 12, +e.target.value || 1)); P[r] = v; }
+        save(); render();
+      });
+      const onCls = () => { if (!classById(st.classId)) st.classId = S.classes[0] ? S.classes[0].id : null; render(); };
+      window.addEventListener('didac-classes', onCls);
+      render();
+      return () => window.removeEventListener('didac-classes', onCls);
+    }
+  },
+
+  /* ----- Jeu de l'oie : plateau, dés, équipes, cartes (Mes listes), scores ----- */
+  goose: {
+    icon: 'trophy', w: 820, h: 560, init: () => ({ view: 'setup', cells: 30, dice: 1, nTeams: 4, names: [], listId: '', specials: true, teams: [], turn: 0, card: null, deck: [], last: [], msg: '', winner: null }),
+    mount(b, wd) {
+      const st = wd.state;
+      const COLS = ['rot', 'blau', 'gruen', 'gelb', 'orange', 'pink', 'noir', 'gris3'];
+      const DARK = ['rot', 'noir'];
+      // types de cases : intitulé, couleur, effet (question d'une liste, avancer, reculer, rejouer, passer un tour), nombre de cases
+      const TCOLS = ['gelb', 'blau', 'gruen', 'orange', 'pink', 'rot'], EFF = ['card', 'fwd', 'back', 'again', 'skip'];
+      const defTypes = () => [{ id: 't1', label: '+2', color: 'gruen', effect: 'fwd', n: 2, count: 4, listId: '' }, { id: 't2', label: '−3', color: 'orange', effect: 'back', n: 3, count: 3, listId: '' }, { id: 't3', label: '↻', color: 'gelb', effect: 'again', n: 0, count: 2, listId: '' }];
+      if (!Array.isArray(st.types)) st.types = st.specials === false ? [] : defTypes();
+      if (!st.decks || typeof st.decks !== 'object') st.decks = {};
+      const SYM = { card: '?', fwd: '+', back: '−', again: '↻', skip: '⏸' };
+      const symOf = t => t.effect === 'fwd' ? '+' + (t.n || 2) : t.effect === 'back' ? '−' + (t.n || 3) : SYM[t.effect] || '';
+      function cellMap() {
+        const n = st.cells, TT = st.types.filter(t => EFF.includes(t.effect) && t.count > 0 && (t.effect === 'card' || st.bonus !== false)), left = TT.map(t => Math.min(+t.count || 0, 60)), seq = [];
+        while (left.some(x => x > 0)) TT.forEach((t, i) => { if (left[i] > 0) { seq.push(t); left[i]--; } });
+        const slots = n - 2, m = Math.min(seq.length, slots), map = {};
+        if (st.fill) {
+          // pas de cases blanches : bonus répartis, toutes les autres cases = questions, catégories en alternance
+          const Q = st.types.filter(t => t.effect === 'card'), B = seq.filter(t => t.effect !== 'card'), mb = Math.min(B.length, slots);
+          for (let i = 0; i < mb; i++) map[1 + Math.floor((i + .5) * slots / mb)] = B[i];
+          if (Q.length) { let k = 0; for (let i = 1; i <= slots; i++) if (!map[i]) map[i] = Q[k++ % Q.length]; }
+          return map;
+        }
+        for (let i = 0; i < m; i++) map[1 + Math.floor((i + .5) * slots / m)] = seq[i];
+        return map;
+      }
+      const special = i => (i > 0 && i < st.cells - 1 && cellMap()[i]) || null;
+      const deckCards = id => { const L = listById(id); return L ? listCards(L.text) : []; };
+      const txtOn = c => c === 'rot' ? '#fff' : '#000';
+      let busy = false;
+      const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return 1 + a[0] % n; };
+      function typeRow(t, i) {
+        const lists = S.lists || [];
+        return `<div class="gs-type"><div class="gs-tcol" role="group" aria-label="${T('wColor')}">${TCOLS.map(c => `<button class="sw" data-tc="${i}:${c}" style="background:var(--d-${c})" aria-pressed="${t.color === c}" aria-label="${T('bg_' + c)}"></button>`).join('')}</div>
+              <input class="inp gs-tl" data-tl="${i}" value="${esc(t.label)}" placeholder="${T('gooseLabel')}" aria-label="${T('gooseLabel')}" maxlength="40">
+              ${t.effect === 'card' ? `<select class="inp" data-tli="${i}" aria-label="${T('gooseCards')}"><option value="">${T('gooseNoCards')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === t.listId ? 'selected' : ''}>${esc(l.name)} (${listCards(l.text).length})</option>`).join('')}</select><span></span>`
+                : `<select class="inp" data-te="${i}" aria-label="${T('gooseEffect')}">${EFF.filter(e => e !== 'card').map(e => `<option value="${e}" ${t.effect === e ? 'selected' : ''}>${T('gooseEff_' + e)}</option>`).join('')}</select>${t.effect === 'fwd' || t.effect === 'back' ? `<input class="inp gs-n" type="number" min="1" max="12" data-tn="${i}" value="${t.n || 2}" aria-label="${T('gooseSteps')}">` : '<span></span>'}`}
+              ${st.fill && t.effect === 'card' ? `<span class="lbl-s gs-cnt">${T('gooseAuto')}</span>` : `<label class="gs-cnt"><input class="inp gs-n" type="number" min="0" max="60" data-tk="${i}" value="${t.count}" aria-label="${T('gooseCount')}"> ${T('gooseCount')}</label>`}
+              <button class="w-x" data-tdel="${i}" aria-label="${T('delete')}">×</button></div>`;
+      }
+      function setup() {
+        const lists = S.lists || [];
+        b.innerHTML = `<div class="gs-setup">
+          <div class="gs-row"><label class="field"><span>${T('gooseCells')}</span><input class="inp gs-n" type="number" min="12" max="80" data-role="cells" value="${st.cells}"></label>
+            <div class="field"><span>${T('gooseDice')}</span><div class="seg-s" role="group">${[1, 2].map(n => `<button data-dice="${n}" aria-pressed="${st.dice === n}">${n}</button>`).join('')}</div></div>
+            <label class="field"><span>${T('gooseTeams')}</span><input class="inp gs-n" type="number" min="1" max="8" data-role="nTeams" value="${st.nTeams}"></label></div>
+          <div class="gs-names">${Array.from({ length: st.nTeams }, (_, i) => `<label class="gs-name"><span class="gs-pawn" style="background:var(--d-${COLS[i]});color:${DARK.includes(COLS[i]) ? '#fff' : '#000'}">${i + 1}</span><input class="inp" data-name="${i}" value="${esc(st.names[i] || '')}" placeholder="${T('gooseTeam')} ${i + 1}"></label>`).join('')}</div>
+          <div class="gs-row"><label class="field"><span>${T('gooseNormal')}</span><select class="inp" data-role="listId"><option value="">${T('gooseNoCards')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)} (${listCards(l.text).length})</option>`).join('')}</select></label></div>
+          <div class="gs-types"><b>${T('gooseQTypes')}</b><span class="lbl-s">${T('gooseQTypesHint')}</span>
+            <label class="chk"><input type="checkbox" data-role="fill" ${st.fill ? 'checked' : ''}> ${T('gooseFill')}</label>
+            ${st.types.map((t, i) => t.effect === 'card' ? typeRow(t, i) : '').join('')}
+            <div class="ctl" style="padding:0"><button class="btn btn--ghost btn--s" data-act="addType" data-kind="card">+ ${T('gooseQTypeAdd')}</button></div></div>
+          <div class="gs-types"><label class="chk"><input type="checkbox" data-role="bonus" ${st.bonus !== false ? 'checked' : ''}> <b>${T('gooseBonus')}</b></label>
+            ${st.bonus !== false ? `${st.types.map((t, i) => t.effect !== 'card' ? typeRow(t, i) : '').join('')}
+            <div class="ctl" style="padding:0"><button class="btn btn--ghost btn--s" data-act="addType" data-kind="fwd">+ ${T('gooseBonusAdd')}</button><span class="lbl-s">${T('gooseTypesHint')}</span></div>` : ''}</div>
+          <p class="lbl-s" style="margin:0">${lists.length ? T('gooseCardsHint') : T('gooseNoListHint')}</p>
+          <div class="ctl" style="padding:0">${st.teams.length && !st.winner ? `<button class="btn btn--ghost" data-act="resume">${T('gooseResume')}</button>` : ''}<span style="flex:1"></span><button class="btn" data-act="new">${T('gooseStart')}</button></div></div>`;
+      }
+      function boardHTML() {
+        const n = st.cells, r = b.getBoundingClientRect(), ratio = Math.max(.8, (r.width || 800) / Math.max(200, (r.height || 500) - 120));
+        const cols = Math.max(4, Math.min(n, Math.round(Math.sqrt(n * ratio)))), rows = Math.ceil(n / cols);
+        let cells = '';
+        for (let i = 0; i < n; i++) {
+          const row = Math.floor(i / cols), c = row % 2 ? cols - 1 - (i % cols) : i % cols, sp = special(i);
+          const pawns = st.teams.map((t, k) => t.pos === i ? `<span class="gs-pawn ${k === st.turn ? 'is-turn' : ''}" style="background:var(--d-${COLS[k]});color:${DARK.includes(COLS[k]) ? '#fff' : '#000'}">${k + 1}</span>` : '').join('');
+          cells += `<div class="gs-cell ${i === 0 ? 'is-start' : ''} ${i === n - 1 ? 'is-end' : ''} ${sp ? 'is-sp' : ''}" style="grid-row:${row + 1};grid-column:${c + 1};${sp ? `background:var(--d-${sp.color});color:${txtOn(sp.color)}` : ''}" ${sp ? `title="${esc(sp.label)}"` : ''}>
+            <span class="gs-num">${i === 0 ? T('gooseGo') : i === n - 1 ? '🏁' : i}</span>${sp ? `<span class="gs-sp">${esc(sp.label.length <= 4 ? sp.label : symOf(sp))}</span>` : ''}<span class="gs-pawns">${pawns}</span></div>`;
+        }
+        const used = new Set(Object.values(cellMap()));
+        const legend = st.types.filter(t => used.has(t)).map(t => `<span class="gs-leg"><span class="gs-legc" style="background:var(--d-${t.color});color:${txtOn(t.color)}">${esc(t.label.length <= 4 ? t.label : symOf(t))}</span>${esc(t.label)}${t.effect !== 'card' ? ` · ${T('gooseEff_' + t.effect)}${t.effect === 'fwd' || t.effect === 'back' ? ' ' + (t.n || 2) : ''}` : ''}</span>`).join('');
+        return `${legend ? `<div class="gs-legend">${legend}</div>` : ''}<div class="gs-board" style="grid-template-columns:repeat(${cols},1fr);grid-template-rows:repeat(${rows},1fr)">${cells}</div>`;
+      }
+      function play() {
+        const t = st.teams[st.turn], k = st.turn;
+        b.innerHTML = `<div class="gs-score">${st.teams.map((x, i) => `<span class="gs-team ${i === st.turn ? 'is-turn' : ''}"><span class="gs-pawn" style="background:var(--d-${COLS[i]});color:${DARK.includes(COLS[i]) ? '#fff' : '#000'}">${i + 1}</span><b>${esc(x.n)}</b><span class="gs-pts" title="${T('goosePoints')}">${x.pts} ★</span></span>`).join('')}</div>
+          ${boardHTML()}
+          <div class="ctl gs-ctl"><span class="gs-who"><span class="gs-pawn" style="background:var(--d-${COLS[k]});color:${DARK.includes(COLS[k]) ? '#fff' : '#000'}">${k + 1}</span>${esc(t.n)}</span>
+            <span class="gs-dice">${(st.last.length ? st.last : Array(st.dice).fill('?')).map(v => `<span class="gs-die">${v}</span>`).join('')}</span>
+            <span class="lbl-s gs-msg">${st.msg || ''}</span><span style="flex:1"></span>
+            <button class="btn" data-act="roll" ${busy || st.card || st.winner ? 'disabled' : ''}>${T('gooseRoll')}</button>
+            <button class="btn btn--ghost btn--s" data-act="skip" ${busy || st.winner ? 'disabled' : ''}>${T('gooseNext')}</button>
+            <button class="btn btn--ghost btn--s full-only" data-act="setup">${T('gooseSettings')}</button></div>
+          ${st.card ? cardHTML() : ''}${st.winner ? endHTML() : ''}`;
+      }
+      function cardHTML() {
+        const c = st.card;
+        return `<div class="gs-over"><div class="gs-card"><span class="lbl-s">${esc(st.teams[st.turn].n)}</span>${c.tl ? `<span class="gs-legc gs-cardt" style="background:var(--d-${TCOLS.includes(c.tc) ? c.tc : 'gelb'});color:${txtOn(c.tc)}">${esc(c.tl)}</span>` : ''}<div class="gs-q">${esc(c.f)}</div>
+          ${c.b ? (c.show ? `<div class="gs-a">${esc(c.b)}</div>` : `<button class="btn btn--ghost" data-act="show">${T('gooseShow')}</button>`) : ''}
+          <div class="row" style="justify-content:center"><button class="btn" data-act="right">✓ ${T('gooseRight')}</button><button class="btn btn--black" data-act="wrong">✗ ${T('gooseWrong')}</button></div></div></div>`;
+      }
+      function endHTML() {
+        const R = st.teams.map((t, i) => ({ t, i })).sort((a, b2) => (b2.t.pos - a.t.pos) || (b2.t.pts - a.t.pts));
+        return `<div class="gs-over"><div class="gs-card">${ICON('trophy')}<div class="gs-q">${esc(st.teams[st.winner - 1].n)}</div>
+          <ol class="gs-rank">${R.map(({ t, i }) => `<li><span class="gs-pawn" style="background:var(--d-${COLS[i]});color:${DARK.includes(COLS[i]) ? '#fff' : '#000'}">${i + 1}</span>${esc(t.n)} · ${t.pos === st.cells - 1 ? '🏁' : T('gooseCell') + ' ' + t.pos} · ${t.pts} ★</li>`).join('')}</ol>
+          <div class="row" style="justify-content:center"><button class="btn" data-act="new">${T('gooseAgainBtn')}</button><button class="btn btn--ghost" data-act="setup">${T('gooseSettings')}</button></div></div></div>`;
+      }
+      const render = () => (st.view === 'setup' || !st.teams.length ? setup() : play());
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      function nextTurn() {
+        st.last = []; st.msg = '';
+        for (let k = 0; k < st.teams.length; k++) { st.turn = (st.turn + 1) % st.teams.length; const t = st.teams[st.turn]; if (!t.skip) break; t.skip = false; st.msg = T('gooseSkipMsg').replace('{t}', t.n); }
+      }
+      function drawCard(listId, key) {
+        const C = deckCards(listId); if (!C.length) return null;
+        let D = key === 'main' ? st.deck : st.decks[key];
+        if (!Array.isArray(D) || !D.length || D.some(i => i >= C.length)) { D = [...C.keys()]; for (let i = D.length - 1; i > 0; i--) { const j = rnd(i + 1) - 1; [D[i], D[j]] = [D[j], D[i]]; } }
+        const c = Object.assign({ show: false }, C[D.pop()]); if (key === 'main') st.deck = D; else st.decks[key] = D; return c;
+      }
+      async function walk(t, steps) {
+        const dir = Math.sign(steps);
+        for (let s = 0; s < Math.abs(steps); s++) { const np = t.pos + dir; if (np < 0 || np > st.cells - 1) break; t.pos = np; play(); await wait(220); }
+      }
+      async function roll() {
+        if (busy) return; busy = true; st.msg = ''; const t = st.teams[st.turn];
+        for (let i = 0; i < 8; i++) { st.last = Array.from({ length: st.dice }, () => rnd(6)); play(); await wait(70); }
+        st.last = Array.from({ length: st.dice }, () => rnd(6)); const sum = st.last.reduce((a, c) => a + c, 0); play(); await wait(300);
+        await walk(t, Math.min(sum, st.cells - 1 - t.pos));
+        let again = false;
+        if (t.pos === st.cells - 1) { st.winner = st.turn + 1; busy = false; save(); play(); return; }
+        const sp = special(t.pos);
+        if (sp && sp.effect !== 'card') { st.msg = `${sp.label} · ${T('gooseEff_' + sp.effect)}`; play(); await wait(700);
+          if (sp.effect === 'fwd') await walk(t, Math.min(+sp.n || 2, st.cells - 1 - t.pos)); if (sp.effect === 'back') await walk(t, -(+sp.n || 3)); if (sp.effect === 'again') again = true; if (sp.effect === 'skip') t.skip = true; }
+        if (t.pos === st.cells - 1) { st.winner = st.turn + 1; busy = false; save(); play(); return; }
+        busy = false;
+        st.card = sp && sp.effect === 'card' ? drawCard(sp.listId, sp.id) : drawCard(st.listId, 'main');
+        if (st.card && sp && sp.effect === 'card') { st.card.tl = sp.label; st.card.tc = sp.color; }
+        if (!st.card && !again) { save(); play(); await wait(600); nextTurn(); }
+        else if (!st.card && again) st.msg = T('gooseAgain');
+        st.again = again; save(); play();
+      }
+      b.addEventListener('click', e => {
+        const dc = e.target.closest('[data-dice]'); if (dc) { st.dice = +dc.dataset.dice; save(); setup(); return; }
+        const tc = e.target.closest('[data-tc]'); if (tc) { readNames(); const [i, c] = tc.dataset.tc.split(':'); st.types[+i].color = c; save(); setup(); return; }
+        const td = e.target.closest('[data-tdel]'); if (td) { readNames(); st.types.splice(+td.dataset.tdel, 1); save(); setup(); return; }
+        const ad = e.target.closest('[data-act=addType]'); if (ad) { readNames(); const used = st.types.map(t => t.color); const ef = ad.dataset.kind === 'fwd' ? 'fwd' : 'card'; st.types.push({ id: 't' + Date.now().toString(36), label: ef === 'fwd' ? '+2' : T('gooseTypeNew'), color: TCOLS.find(c => !used.includes(c)) || 'blau', effect: ef, n: 2, count: ef === 'fwd' ? 2 : 6, listId: '' }); save(); setup(); const f = b.querySelector(`[data-tl="${st.types.length - 1}"]`); if (f) { f.focus(); f.select(); } return; }
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        const k = a.dataset.act;
+        if (k === 'new') { readNames(); st.teams = Array.from({ length: st.nTeams }, (_, i) => ({ n: st.names[i] || `${T('gooseTeam')} ${i + 1}`, pos: 0, pts: 0 })); st.turn = 0; st.card = null; st.winner = null; st.last = []; st.msg = ''; st.deck = []; st.view = 'play'; }
+        if (k === 'resume') { readNames(); st.teams.forEach((t, i) => { if (st.names[i]) t.n = st.names[i]; }); st.view = 'play'; }
+        if (k === 'setup') { st.view = 'setup'; }
+        if (k === 'roll') { roll(); return; }
+        if (k === 'skip') { st.card = null; nextTurn(); }
+        if (k === 'show' && st.card) st.card.show = true;
+        if ((k === 'right' || k === 'wrong') && st.card) { if (k === 'right') st.teams[st.turn].pts++; st.card = null; if (st.again) { st.again = false; st.msg = T('gooseAgain'); st.last = []; } else nextTurn(); }
+        save(); render();
+      });
+      function readNames() { b.querySelectorAll('[data-name]').forEach(inp => { st.names[+inp.dataset.name] = inp.value.trim(); }); }
+      b.addEventListener('change', e => {
+        const r = e.target.dataset.role, d0 = e.target.dataset; if (!r && d0.te === undefined && d0.tli === undefined && d0.tn === undefined && d0.tk === undefined) return; readNames();
+        if (r === 'cells') st.cells = Math.max(12, Math.min(80, +e.target.value || 30));
+        if (r === 'nTeams') st.nTeams = Math.max(1, Math.min(8, +e.target.value || 2));
+        if (r === 'listId') { st.listId = e.target.value; st.deck = []; }
+        if (r === 'specials') st.specials = e.target.checked;
+        if (r === 'bonus') st.bonus = e.target.checked;
+        if (r === 'fill') st.fill = e.target.checked;
+        const d = e.target.dataset;
+        if (d.te !== undefined) st.types[+d.te].effect = EFF.includes(e.target.value) ? e.target.value : 'card';
+        if (d.tli !== undefined) st.types[+d.tli].listId = e.target.value;
+        if (d.tn !== undefined) st.types[+d.tn].n = Math.max(1, Math.min(12, +e.target.value || 2));
+        if (d.tk !== undefined) st.types[+d.tk].count = Math.max(0, Math.min(60, +e.target.value || 0));
+        save(); setup();
+      });
+      b.addEventListener('input', e => { if (e.target.dataset.name !== undefined) { st.names[+e.target.dataset.name] = e.target.value.trim(); save(); } if (e.target.dataset.tl !== undefined) { st.types[+e.target.dataset.tl].label = e.target.value.slice(0, 40); save(); } });
+      const ro = new ResizeObserver(() => { if (st.view === 'play' && !busy) play(); }); ro.observe(b);
+      render();
+      return () => ro.disconnect();
+    }
+  },
+
+  /* ----- Intégrer : page externe dans un cadre (YouTube, LearningApps, Wordwall, Google Slides…) ----- */
+  embed: {
+    icon: 'computer-pc-desktop', w: 720, h: 460, compact: true, init: () => ({ url: '', src: '', compact: false }),
+    mount(b, wd) {
+      const st = wd.state;
+      function render() {
+        if (!st.src) {
+          b.innerHTML = `<div class="em-set"><label class="field"><span>${esc(T('embedUrl'))}</span><input class="inp" data-role="url" value="${esc(st.url)}" placeholder="https://…"></label>
+            <div class="ctl" style="padding:0;justify-content:flex-start"><button class="btn" data-act="show">${T('embedShow')}</button></div>
+            <p class="lbl-s" style="margin:0">${T('embedHint')}</p>${st.err ? `<p class="lbl-s rc-err" style="margin:0">${T('embedBad')}</p>` : ''}</div>`;
+          const i = $('[data-role=url]', b); i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-act=show]', b).click(); } };
+          return;
+        }
+        b.innerHTML = `<div class="em-box"><iframe src="${esc(st.src)}" title="${T('w_embed')}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-presentation allow-popups-to-escape-sandbox" allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+          <div class="ctl full-only"><span class="lbl-s em-u">${esc(st.url)}</span><span style="flex:1"></span>
+            <a class="btn btn--ghost btn--s" href="${esc(st.url)}" target="_blank" rel="noopener">${T('embedOpen')} ↗</a>
+            <button class="btn btn--ghost btn--s" data-act="change">${T('embedChange')}</button></div>`;
+      }
+      b.addEventListener('click', e => {
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'show') { const raw = $('[data-role=url]', b).value; const src = embedSrc(raw); st.err = !src; if (src) { st.src = src; st.url = embedUrlOf(raw); } save(); render(); }
+        if (a.dataset.act === 'change') { st.src = ''; save(); render(); }
+      });
+      render();
+    }
+  },
+
+  /* ----- Exercices : texte lacunaire, associations, remettre dans l'ordre ----- */
+  exo: {
+    icon: 'task-list', w: 900, h: 600, big: true, init: () => ({ kind: 'gap', text: '', listId: '', view: 'edit', bank: true, play: null, pick: true }),
+    mount(b, wd) {
+      const st = wd.state;
+      if (!st.texts) st.texts = { [st.kind]: st.text || '' };
+      const KINDS = ['gap', 'order', 'table', 'match', 'memory', 'group', 'matrix', 'qcm', 'quiz', 'cross', 'hangman'];
+      const KGLYPH = { gap: 'A_C', order: '1·2·3', table: '▦', match: '⇄', memory: '▣▣', group: '▤▤', matrix: '⊞', qcm: '☑', quiz: '✎', cross: '✚', hangman: '_A_' };
+      const PAIRK = ['match', 'memory', 'quiz', 'hangman', 'cross'];
+      const MINN = { match: 2, order: 2, memory: 2, cross: 2, group: 2 };
+      const minN = () => MINN[st.kind] || 1;
+      const CHECKK = ['gap', 'match', 'order', 'qcm', 'group', 'matrix', 'cross', 'table'];
+      const SOLK = ['gap', 'table', 'cross'];
+      const base = ch => String(ch).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      const crossWord = f => String(f).replace(/ä/gi, 'ae').replace(/ö/gi, 'oe').replace(/ü/gi, 'ue').replace(/œ/gi, 'oe').replace(/æ/gi, 'ae').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const MAXERR = 7;
+      function groupParse(t) { return String(t || '').replace(/\r/g, '').split(/\n\s*\n/).map(bl => bl.split('\n').map(x => x.trim()).filter(Boolean)).filter(L => L.length).map(L => ({ name: L[0].replace(/\s*:$/, ''), items: L.slice(1) })); }
+      const groupText = C => C.filter(c => c.name.trim() || c.items.some(x => x.trim())).map(c => [c.name.trim() || '…', ...c.items.map(x => x.trim()).filter(Boolean)].join('\n')).join('\n\n');
+      const splitCells = l => l.split(/\t|\s*;\s*/).map(x => x.trim());
+      function mxParse(t) {
+        const L = String(t || '').replace(/\r/g, '').split('\n').filter(x => x.trim()).map(splitCells);
+        const cols = (L[0] || ['']).slice(1); while (cols.length && !cols[cols.length - 1]) cols.pop();
+        return { cols, rows: L.slice(1).map(r => ({ t: r[0] || '', ok: cols.map((_, j) => /^[x✓✔*+1]$/i.test(r[j + 1] || '')) })) };
+      }
+      const mxText = X => [['', ...X.cols].join(' ; '), ...X.rows.map(r => [r.t, ...X.cols.map((_, j) => r.ok[j] ? 'x' : '')].join(' ; '))].join('\n');
+      function tblParse(t) {
+        const R = String(t || '').replace(/\r/g, '').split('\n').filter(x => x.trim()).map(l => splitCells(l).map(c => { const m = /^\*(.+)\*$/.exec(c); return m ? { t: m[1].trim(), blank: true } : { t: c, blank: false }; }));
+        const w = Math.max(0, ...R.map(r => r.length)); R.forEach(r => { while (r.length < w) r.push({ t: '', blank: false }); });
+        return R;
+      }
+      const tblText = R => R.map(r => r.map(c => c.blank && c.t ? `*${c.t}*` : c.t).join(' ; ')).join('\n');
+      function crossLayout(W) {
+        let best = null; const key = (x, y) => x + ',' + y;
+        for (let att = 0; att < 40; att++) {
+          let order = W.map((_, i) => i).sort((a, c) => W[c].a.length - W[a].a.length);
+          if (att) { const f = order.shift(); order = [f, ...shuf(order)]; }
+          const grid = new Map(), placed = [];
+          const can = (a, x, y, d) => {
+            const dx = d === 'h' ? 1 : 0, dy = 1 - dx; let cr = 0;
+            if (grid.has(key(x - dx, y - dy)) || grid.has(key(x + dx * a.length, y + dy * a.length))) return -1;
+            for (let k = 0; k < a.length; k++) {
+              const cx = x + dx * k, cy = y + dy * k, g = grid.get(key(cx, cy));
+              if (g) { if (g.ch !== a[k] || g[d]) return -1; cr++; }
+              else if (grid.has(key(cx + dy, cy + dx)) || grid.has(key(cx - dy, cy - dx))) return -1;
+            }
+            return cr;
+          };
+          const put = (i, x, y, d) => { const a = W[i].a, dx = d === 'h' ? 1 : 0, dy = 1 - dx; for (let k = 0; k < a.length; k++) { const kk = key(x + dx * k, y + dy * k), g = grid.get(kk) || { ch: a[k] }; g[d] = true; grid.set(kk, g); } placed.push({ i, x, y, d }); };
+          put(order[0], 0, 0, 'h');
+          for (const i of order.slice(1)) {
+            const a = W[i].a; let opt = null;
+            for (const p of placed) { const bw = W[p.i].a; for (let j = 0; j < bw.length; j++) for (let k = 0; k < a.length; k++) if (bw[j] === a[k]) {
+              const d = p.d === 'h' ? 'v' : 'h', cx = p.x + (p.d === 'h' ? j : 0), cy = p.y + (p.d === 'v' ? j : 0);
+              const x = d === 'h' ? cx - k : cx, y = d === 'v' ? cy - k : cy, c = can(a, x, y, d);
+              if (c > 0) { const sc = c * 10 - Math.abs(x) - Math.abs(y) + Math.random() * 3; if (!opt || sc > opt.sc) opt = { x, y, d, sc }; }
+            } }
+            if (opt) put(i, opt.x, opt.y, opt.d);
+          }
+          const xs = [], ys = []; grid.forEach((_, k) => { const [x, y] = k.split(',').map(Number); xs.push(x); ys.push(y); });
+          const mx = Math.min(...xs), my = Math.min(...ys), w = Math.max(...xs) - mx + 1, h = Math.max(...ys) - my + 1;
+          const sc = placed.length * 1000 - w * h - Math.abs(w - h) * 4;
+          if (!best || sc > best.sc) best = { sc, w, h, words: placed.map(p => ({ i: p.i, x: p.x - mx, y: p.y - my, d: p.d, a: W[p.i].a })) };
+        }
+        best.words.sort((p, q) => p.y - q.y || p.x - q.x); const starts = {}; let num = 0;
+        best.words.forEach(w => { const k = w.y * best.w + w.x; if (!starts[k]) starts[k] = ++num; w.n = starts[k]; });
+        delete best.sc; return best;
+      }
+      const crossCells = L => { const m = {}; L.words.forEach(w => { for (let k = 0; k < w.a.length; k++) m[(w.y + (w.d === 'v' ? k : 0)) * L.w + w.x + (w.d === 'h' ? k : 0)] = w.a[k]; }); return m; };
+      // cache des éditeurs visuels (garde les cases vides) : st['v_' + kind]
+      function vcache(parse, ser) { const c = st['v_' + st.kind], p = parse(st.text); return c && ser(c) === ser(p) ? c : p; }
+      const PAIR = ['blau', 'gelb', 'gruen', 'orange', 'pink', 'gris1'];
+      const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const srcText = () => PAIRK.includes(st.kind) && listById(st.listId) ? listById(st.listId).text : st.text;
+      const norm = x => String(x).trim().replace(/\s+/g, ' ').replace(/[’`]/g, "'").toLowerCase();
+      // modèle de l'exercice
+      function model() {
+        const t = srcText();
+        if (st.kind === 'gap') {
+          const parts = t.split(/\*([^*\n]+)\*/); const gaps = [];
+          for (let i = 1; i < parts.length; i += 2) gaps.push(parts[i].split('/').map(x => x.trim()).filter(Boolean));
+          return { parts, gaps, n: gaps.length };
+        }
+        if (st.kind === 'match') { const P = listCards(t).filter(c => c.b); return { pairs: P, n: P.length }; }
+        if (st.kind === 'group') {
+          const cats = groupParse(t), items = []; cats.forEach((c, ci) => c.items.forEach(x => items.push({ t: x, c: ci })));
+          return { cats, items, n: cats.length >= 2 ? items.length : 0 };
+        }
+        if (st.kind === 'matrix') { const X = mxParse(t), rows = X.rows.filter(r => r.t && r.ok.some(Boolean)); return { cols: X.cols, rows, n: X.cols.length >= 2 ? rows.length : 0 }; }
+        if (st.kind === 'table') { const R = tblParse(t).filter(r => r.some(c => c.t)), gaps = []; R.forEach(r => r.forEach(c => { if (c.blank && c.t) gaps.push(c.t.split('/').map(x => x.trim()).filter(Boolean)); })); return { rows: R, gaps, n: gaps.length }; }
+        if (st.kind === 'cross') { const W = listCards(t).map(p => ({ a: crossWord(p.f), f: p.f, clue: p.b })).filter(w => w.a.length >= 2 && w.clue); return { words: W, n: W.length }; }
+        if (st.kind === 'hangman') { const W = listCards(t).filter(p => /\p{L}/u.test(p.f)); return { words: W, n: W.length }; }
+        if (st.kind === 'memory' || st.kind === 'quiz') { const P = listCards(t).filter(c => c.f && c.b); return { pairs: P, n: P.length }; }
+        if (st.kind === 'qcm') {
+          const qs = t.replace(/\r/g, '').split(/\n\s*\n/).map(bl => bl.split('\n').map(x => x.trim()).filter(Boolean)).filter(L => L.length >= 3)
+            .map(L => { const opts = L.slice(1).map(x => ({ t: x.replace(/^[*+]\s*/, ''), ok: /^[*+]/.test(x) })); return { q: L[0], opts, multi: opts.filter(o => o.ok).length > 1 }; })
+            .filter(q => q.opts.some(o => o.ok));
+          return { qs, n: qs.length };
+        }
+        const L = t.split('\n').map(x => x.trim()).filter(Boolean);
+        const items = L.length === 1 ? (L[0].includes('|') ? L[0].split('|').map(x => x.trim()).filter(Boolean) : L[0].split(/\s+/)) : L;
+        return { items, words: L.length === 1, n: items.length };
+      }
+      function newPlay() {
+        const M = model();
+        if (st.kind === 'gap') st.play = { vals: M.gaps.map(() => ''), bank: shuf(M.gaps.map(g => g[0])), checked: false, sol: false, t0: Date.now() };
+        if (st.kind === 'match') st.play = { right: shuf(M.pairs.map((_, i) => i)), links: {}, sel: null, checked: false, t0: Date.now() };
+        if (st.kind === 'qcm') st.play = { qo: M.qs.map(q => shuf(q.opts.map((_, i) => i))), pick: M.qs.map(() => []), checked: false, t0: Date.now() };
+        const t0 = Date.now(), ids = shuf([...Array(M.n).keys()]);
+        if (st.kind === 'table') st.play = { vals: M.gaps.map(() => ''), bank: shuf(M.gaps.map(g => g[0])), checked: false, sol: false, t0 };
+        if (st.kind === 'group') st.play = { pool: shuf(M.items.map((_, i) => i)), place: {}, sel: null, checked: false, t0 };
+        if (st.kind === 'matrix') st.play = { pick: M.rows.map(() => []), checked: false, t0 };
+        if (st.kind === 'memory') st.play = { cards: shuf(M.pairs.flatMap((_, i) => [i * 2, i * 2 + 1])), open: [], found: [], tries: 0, checked: false, t0 };
+        if (st.kind === 'quiz') st.play = { ord: ids, i: 0, vals: [], res: [], checked: false, t0 };
+        if (st.kind === 'hangman') st.play = { ord: ids, i: 0, vals: [''], res: [], checked: false, t0 };
+        if (st.kind === 'cross') { const lay = crossLayout(M.words); st.play = { lay, vals: Array(lay.w * lay.h).fill(''), dir: 'h', cur: -1, checked: false, sol: false, t0 }; }
+        if (st.kind === 'order') { let o = shuf(M.items.map((_, i) => i)); if (M.n > 1) while (o.every((v, i) => v === i)) o = shuf(o); st.play = { ord: o, sel: null, checked: false, t0: Date.now() }; }
+      }
+      function score() {
+        const M = model(), P = st.play; let ok = 0;
+        if (st.kind === 'gap') M.gaps.forEach((g, i) => { if (g.some(x => norm(x) === norm(P.vals[i]))) ok++; });
+        if (st.kind === 'match') M.pairs.forEach((_, i) => { if (P.links[i] === i) ok++; });
+        if (st.kind === 'order') P.ord.forEach((v, i) => { if (M.items[v] === M.items[i]) ok++; });
+        if (st.kind === 'table') M.gaps.forEach((g, i) => { if (g.some(x => norm(x) === norm(P.vals[i]))) ok++; });
+        if (st.kind === 'group') M.items.forEach((it, i) => { const c = P.place[i]; if (c !== undefined && M.cats[c] && M.cats[c].name === M.cats[it.c].name) ok++; });
+        if (st.kind === 'matrix') M.rows.forEach((r, k) => { const good = r.ok.map((o, j) => o ? j : -1).filter(j => j >= 0), pk = P.pick[k] || []; if (good.length === pk.length && good.every(j => pk.includes(j))) ok++; });
+        if (st.kind === 'memory') ok = P.found.length;
+        if (st.kind === 'quiz' || st.kind === 'hangman') ok = P.res.filter(Boolean).length;
+        if (st.kind === 'cross') { const L = P.lay; L.words.forEach(w => { let good = true; for (let k = 0; k < w.a.length; k++) { const c = (w.y + (w.d === 'v' ? k : 0)) * L.w + w.x + (w.d === 'h' ? k : 0); if ((P.vals[c] || '').toUpperCase() !== w.a[k]) good = false; } if (good) ok++; }); return { ok, n: L.words.length }; }
+        if (st.kind === 'qcm') M.qs.forEach((q, k) => { const good = q.opts.map((o, i) => o.ok ? i : -1).filter(i => i >= 0); if (good.length === P.pick[k].length && good.every(i => P.pick[k].includes(i))) ok++; });
+        return { ok, n: M.n };
+      }
+      function edit() {
+        const lists = S.lists || [], listable = PAIRK.includes(st.kind);
+        if (st.pick) {
+          b.innerHTML = `<div class="ctl ex-head"><b class="ex-pick-t">${T('exoPickType')}</b><span style="flex:1"></span>${st.text || st.kind !== 'gap' ? `<button class="btn btn--ghost btn--s" data-act="pickCancel">${T('cancel')}</button>` : ''}</div>
+            <div class="ex-gal">${KINDS.map(k => `<button class="ex-gk ${k === st.kind ? 'is-on' : ''}" data-kind="${k}"><span class="ex-gl" aria-hidden="true">${KGLYPH[k]}</span><b>${T('exo_' + k)}</b><span class="lbl-s">${T('exoD_' + k)}</span></button>`).join('')}</div>`;
+          return;
+        }
+        b.innerHTML = `<div class="ctl ex-head"><button class="btn btn--ghost btn--s ex-type" data-act="pickType" title="${T('exoPickType')}"><span class="ex-gl" aria-hidden="true">${KGLYPH[st.kind]}</span> ${T('exo_' + st.kind)} ▾</button>
+            ${listable ? `<select class="inp" data-role="listId" aria-label="${T('myLists')}"><option value="">${T('listHere')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>` : ''}
+            <span style="flex:1"></span>
+            <div class="seg-s full-only" role="group" aria-label="${T('exoEditor')}"><button data-raw="0" aria-pressed="${!st.raw}">${T('exoVisual')}</button><button data-raw="1" aria-pressed="${!!st.raw}">${T('exoRaw')}</button></div>
+            <label class="btn btn--ghost btn--s full-only" title="${T('exoCsvHint')}">CSV<input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden data-role="csv"></label>
+            <button class="btn btn--ghost btn--s full-only" data-act="csvEx" title="${T('csvExHint')}">${T('csvEx')}</button></div>
+          ${st.raw || (listable && listById(st.listId)) ? `<textarea class="inp rn-list ex-ta" data-role="text" placeholder="${T('exoPh_' + st.kind)}" aria-label="${T('exo_' + st.kind)}" ${listable && listById(st.listId) ? 'readonly' : ''}>${esc(srcText())}</textarea>` : `<div class="ve">${visual()}</div>`}
+          <div class="ctl"><span class="lbl-s ex-help">${st.raw || (listable && listById(st.listId)) ? T('exoHelp_' + st.kind) : T('veHelp_' + veStepKey())}</span><span style="flex:1"></span>
+            ${st.kind === 'gap' || st.kind === 'table' ? `<label class="chk"><input type="checkbox" data-role="bank" ${st.bank ? 'checked' : ''}> ${T('exoBank')}</label>` : ''}
+            ${CHECKK.includes(st.kind) || st.kind === 'quiz' ? `<label class="chk" title="${T('exoCorrHint')}"><input type="checkbox" data-role="corr" ${st.noCorr ? '' : 'checked'}> ${T('exoCorr')}</label>` : ''}
+            <button class="btn" data-act="start">${T('exoStart')} (${model().n})</button></div>`;
+        $('[data-act=start]', b).disabled = model().n < minN();
+      }
+      /* ---------- éditeur visuel ---------- */
+      const WRE = /([\p{L}\p{N}][\p{L}\p{N}\-]*['’]?)/u;
+      function gapTokens(text) {
+        const out = []; const parts = String(text || '').split(/\*([^*\n]+)\*/);
+        parts.forEach((p, i) => { if (i % 2) { out.push({ k: 'g', t: p }); return; } p.split(WRE).forEach((x, j) => { if (x) out.push({ k: j % 2 ? 'w' : 's', t: x }); }); });
+        return out;
+      }
+      const gapText = T0 => T0.map(t => t.k === 'g' ? `*${t.t}*` : t.t).join('');
+      const veStepKey = () => st.kind === 'gap' ? (st.gapStep === 'text' || !st.text.trim() ? 'gapText' : 'gapPick') : st.kind === 'order' ? (orderIsSentence() ? (st.gapStep === 'text' || !st.text.trim() ? 'ordText' : 'ordCut') : 'ordSteps') : st.kind === 'table' ? (st.gapStep === 'pick' && tblParse(st.text).some(r => r.some(c => c.t)) ? 'tablePick' : 'tableEdit') : st.kind;
+      const orderIsSentence = () => (st.orderMode || 'sentence') === 'sentence';
+      function visual() {
+        const k = veStepKey();
+        if (k === 'gapText' || k === 'ordText') return `<textarea class="inp rn-list ex-ta" data-role="vetext" placeholder="${T(k === 'gapText' ? 'vePasteText' : 'vePasteSentence')}">${esc(k === 'gapText' ? st.text : st.text.replace(/\s*\|\s*/g, ' '))}</textarea>
+          <div class="ctl ve-next">${st.kind === 'order' ? orderModeSeg() : ''}<span style="flex:1"></span><button class="btn" data-ve="next">${T(k === 'gapText' ? 'veChooseGaps' : 'veCutBlocks')} →</button></div>`;
+        if (k === 'gapPick') {
+          const tk = gapTokens(st.text);
+          return `<div class="ve-gap" data-vegap="1">${tk.map((t, i) => t.k === 's' ? esc(t.t).replace(/\n/g, '<br>') : `<span class="ve-${t.k}" data-t="${i}">${esc(t.t)}</span>`).join('')}</div>
+            <div class="ctl ve-next"><button class="btn btn--ghost btn--s" data-ve="back">← ${T('veEditText')}</button><span class="lbl-s">${T('nGaps').replace('{n}', tk.filter(t => t.k === 'g').length)}</span><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="clearGaps">${T('veClearGaps')}</button></div>`;
+        }
+        if (k === 'ordCut') {
+          const words = st.text.replace(/\s*\|\s*/g, ' | ').split(/\s+/).filter(Boolean), W = [], cut = [];
+          words.forEach(w => { if (w === '|') { if (W.length) cut[W.length - 1] = true; } else W.push(w); });
+          const all = !st.text.includes('|');
+          return `<div class="ve-ord">${W.map((w, i) => `<span class="ve-blk ${i === 0 || all || cut[i - 1] ? 'is-start' : ''} ${i === W.length - 1 || all || cut[i] ? 'is-end' : ''}">${esc(w)}</span>${i < W.length - 1 ? `<button class="ve-cut ${all || cut[i] ? 'is-cut' : ''}" data-cut="${i}" title="${T('veCutHint')}" aria-label="${T('veCutHint')}">${all || cut[i] ? '✂' : '+'}</button>` : ''}`).join('')}</div>
+            <div class="ctl ve-next"><button class="btn btn--ghost btn--s" data-ve="back">← ${T('veEditText')}</button>${orderModeSeg()}<span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="cutAll">${T('veEachWord')}</button></div>`;
+        }
+        if (k === 'ordSteps') {
+          const L = st.text.split('\n').map(x => x.trim()).filter(Boolean); while (L.length < 2) L.push('');
+          return `<div class="ve-rows">${L.map((x, i) => `<div class="ve-row"><span class="ex-pos">${i + 1}</span><input class="inp" data-vr="${i}" value="${esc(x)}" placeholder="${T('veStep')} ${i + 1}"><button class="w-x" data-vdel="${i}" aria-label="${T('delete')}">×</button></div>`).join('')}</div>
+            <div class="ctl ve-next">${orderModeSeg()}<span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addRow">+ ${T('veStep')}</button></div>`;
+        }
+        if (PAIRK.includes(k)) {
+          const HD = { match: ['veLeft', 'veRight', 'vePair'], memory: ['veCardA', 'veCardB', 'vePair'], quiz: ['veQuestion', 'veAnswer', 'veQuestion'], hangman: ['veWord', 'veHint', 'veWord'], cross: ['veWord', 'veClue', 'veWord'] }[k];
+          const P = listCards(st.text); while (P.length < 2) P.push({ f: '', b: '' });
+          return `<div class="ve-rows"><div class="ve-row ve-hd"><span></span><b>${T(HD[0])}</b><b>${T(HD[1])}</b><span></span></div>${P.map((p, i) => `<div class="ve-row ve-2"><span class="ex-pos">${i + 1}</span><input class="inp" data-mf="${i}" value="${esc(p.f)}" aria-label="${T(HD[0])} ${i + 1}"><input class="inp" data-mb="${i}" value="${esc(p.b)}" aria-label="${T(HD[1])} ${i + 1}"><button class="w-x" data-vdel="${i}" aria-label="${T('delete')}">×</button></div>`).join('')}</div>
+            <div class="ctl ve-next"><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addRow">+ ${T(HD[2])}</button></div>`;
+        }
+        if (k === 'group') {
+          const C = vcache(groupParse, groupText); while (C.length < 2) C.push({ name: '', items: [] }); st.v_group = C;
+          return `<div class="ve-grp">${C.map((c, i) => `<div class="ve-cat"><div class="ve-row"><span class="ex-pos">${i + 1}</span><input class="inp ve-qt" data-gc="${i}" value="${esc(c.name)}" placeholder="${T('veCategory')} ${i + 1}"><button class="w-x" data-gdel="${i}" aria-label="${T('delete')}">×</button></div>
+            <textarea class="inp" data-gt="${i}" rows="5" placeholder="${T('veOnePerLine')}">${esc(c.items.join('\n'))}</textarea></div>`).join('')}</div>
+            <div class="ctl ve-next"><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addCat">+ ${T('veCategory')}</button></div>`;
+        }
+        if (k === 'matrix') {
+          const X = mxParse(st.text); while (X.cols.length < 2) X.cols.push(''); if (!X.rows.length) X.rows.push({ t: '', ok: [] }, { t: '', ok: [] }, { t: '', ok: [] });
+          return `<div class="ve-mx"><table><thead><tr><th></th>${X.cols.map((c, j) => `<th><div class="ve-mxc"><input class="inp" data-mxc="${j}" value="${esc(c)}" placeholder="${T('veColumn')} ${j + 1}"><button class="w-x" data-mxcdel="${j}" aria-label="${T('delete')}">×</button></div></th>`).join('')}<th><button class="btn btn--ghost btn--s" data-ve="addCol" title="${T('veColumn')}">+</button></th></tr></thead>
+            <tbody>${X.rows.map((r, i) => `<tr><td><input class="inp" data-mxr="${i}" value="${esc(r.t)}" placeholder="${T('veLine')} ${i + 1}"></td>${X.cols.map((_, j) => `<td class="ve-mxk"><input type="checkbox" data-mxk="${i}:${j}" ${r.ok[j] ? 'checked' : ''} aria-label="${T('veRight1')}"></td>`).join('')}<td><button class="w-x" data-mxrdel="${i}" aria-label="${T('delete')}">×</button></td></tr>`).join('')}</tbody></table></div>
+            <div class="ctl ve-next"><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addRow">+ ${T('veLine')}</button></div>`;
+        }
+        if (k === 'tableEdit' || k === 'tablePick') {
+          const R = tblParse(st.text); if (!R.length) for (let i = 0; i < 3; i++) R.push([0, 1, 2].map(() => ({ t: '', blank: false })));
+          if (k === 'tablePick') return `<div class="ve-tbl"><table>${R.map((r, i) => `<tr>${r.map((c, j) => `<td class="${i ? '' : 'is-h'}"><button class="ve-tc ${c.blank ? 'is-blank' : ''}" data-tp="${i}:${j}" ${c.t ? '' : 'disabled'}>${esc(c.t) || '&nbsp;'}</button></td>`).join('')}</tr>`).join('')}</table></div>
+            <div class="ctl ve-next"><button class="btn btn--ghost btn--s" data-ve="back">← ${T('veEditTable')}</button><span class="lbl-s">${T('nGaps').replace('{n}', R.flat().filter(c => c.blank && c.t).length)}</span></div>`;
+          return `<div class="ve-tbl"><table>${R.map((r, i) => `<tr>${r.map((c, j) => `<td class="${i ? '' : 'is-h'}"><input class="inp ${c.blank ? 'is-blank' : ''}" data-tc="${i}:${j}" value="${esc(c.t)}"></td>`).join('')}<td><button class="w-x" data-trdel="${i}" aria-label="${T('delete')}">×</button></td></tr>`).join('')}
+            <tr>${R[0].map((_, j) => `<td><button class="w-x" data-tcdel="${j}" aria-label="${T('delete')}">×</button></td>`).join('')}<td></td></tr></table></div>
+            <div class="ctl ve-next"><button class="btn btn--ghost btn--s" data-ve="addRow">+ ${T('veLine')}</button><button class="btn btn--ghost btn--s" data-ve="addCol">+ ${T('veColumn')}</button><span style="flex:1"></span><button class="btn" data-ve="next">${T('veChooseCells')} →</button></div>`;
+        }
+        if (k === 'qcm') {
+          const Q = qcmModel();
+          return `<div class="ve-qcm">${Q.map((q, i) => `<div class="ve-q" data-q="${i}"><div class="ve-row ve-qh"><span class="ex-pos">${i + 1}</span><input class="inp ve-qt" data-qq="${i}" value="${esc(q.q)}" placeholder="${T('veQuestion')} ${i + 1}"><button class="w-x" data-qdel="${i}" aria-label="${T('delete')}">×</button></div>
+            <div class="ctl ve-qn"><span class="lbl-s">${T('veNbAnswers')}</span><div class="seg-s" role="group" aria-label="${T('veNbAnswers')}">${[2, 3, 4, 5, 6].map(n => `<button data-qn="${i}:${n}" aria-pressed="${q.opts.length === n}">${n}</button>`).join('')}</div></div>
+            <div class="ve-opts">${q.opts.map((o, j) => `<label class="ve-opt c${j % 6} ${o.ok ? 'is-ok' : ''}"><input type="checkbox" data-qok="${i}:${j}" ${o.ok ? 'checked' : ''} title="${T('veRight1')}" aria-label="${T('veRight1')}"><input class="inp" data-qo="${i}:${j}" value="${esc(o.t)}" placeholder="${T('veAnswer')} ${j + 1}"></label>`).join('')}</div></div>`).join('')}</div>
+            <div class="ctl ve-next"><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addQ">+ ${T('veQuestion')}</button></div>`;
+        }
+        return '';
+      }
+      const orderModeSeg = () => `<div class="seg-s" role="group"><button data-omode="sentence" aria-pressed="${orderIsSentence()}">${T('veSentence')}</button><button data-omode="steps" aria-pressed="${!orderIsSentence()}">${T('veSteps')}</button></div>`;
+      function qcmParse(t) { return String(t || '').replace(/\r/g, '').split(/\n\s*\n/).map(bl => bl.split('\n').map(x => x.trim()).filter(Boolean)).filter(L => L.length).map(L => ({ q: L[0], opts: L.slice(1).map(x => ({ t: x.replace(/^[*+]\s*/, ''), ok: /^[*+]/.test(x) })) })); }
+      const qcmText = Q => Q.map(q => [q.q, ...q.opts.map(o => (o.ok ? '*' : '') + o.t)].join('\n')).join('\n\n');
+      // structure visuelle du QCM (garde les cases vides) ; st.text reste la source pour le jeu
+      const qcmClean = Q => Q.map(q => ({ q: q.q.trim(), opts: q.opts.map(o => ({ t: o.t.trim(), ok: o.ok })).filter(o => o.t) })).filter(q => q.q || q.opts.length);
+      const blankQ = () => ({ q: '', opts: [{ t: '', ok: true }, { t: '', ok: false }, { t: '', ok: false }, { t: '', ok: false }] });
+      function qcmModel() {
+        let Q = Array.isArray(st.qcm) && qcmText(qcmClean(st.qcm)) === qcmText(qcmClean(qcmParse(st.text))) ? st.qcm : qcmParse(st.text);
+        Q = Q.map(q => ({ q: q.q, opts: q.opts.slice(0, 6).map(o => ({ t: o.t, ok: !!o.ok })) }));
+        Q.forEach(q => { while (q.opts.length < 2) q.opts.push({ t: '', ok: false }); });
+        if (!Q.length) Q.push(blankQ());
+        return (st.qcm = Q);
+      }
+      const qcmSet = Q => { st.qcm = Q; st.text = qcmText(qcmClean(Q)); };
+      // lit l'éditeur (sans redessiner, pour garder le curseur)
+      function veRead() {
+        const k = veStepKey(), ve = $('.ve', b); if (!ve) return;
+        if (k === 'ordSteps') st.text = [...ve.querySelectorAll('[data-vr]')].map(i => i.value.trim()).join('\n');
+        if (k === 'group') { st.v_group = [...ve.querySelectorAll('[data-gc]')].map(i => ({ name: i.value, items: ve.querySelector(`[data-gt="${i.dataset.gc}"]`).value.split('\n') })); st.text = groupText(st.v_group); }
+        if (k === 'matrix') { const cols = [...ve.querySelectorAll('[data-mxc]')].map(i => i.value.trim().replace(/;/g, ',')); st.text = mxText({ cols, rows: [...ve.querySelectorAll('[data-mxr]')].map(i => ({ t: i.value.trim().replace(/;/g, ','), ok: cols.map((_, j) => ve.querySelector(`[data-mxk="${i.dataset.mxr}:${j}"]`).checked) })) }); }
+        if (k === 'tableEdit') { const R = tblParse(st.text), out = []; ve.querySelectorAll('[data-tc]').forEach(i => { const [r2, c] = i.dataset.tc.split(':').map(Number); (out[r2] = out[r2] || [])[c] = { t: i.value.trim().replace(/;/g, ','), blank: !!(R[r2] && R[r2][c] && R[r2][c].blank) }; }); st.text = tblText(out); }
+        if (PAIRK.includes(k)) st.text = [...ve.querySelectorAll('[data-mf]')].map(i => { const r2 = ve.querySelector(`[data-mb="${i.dataset.mf}"]`).value.trim().replace(/;/g, ','), l = i.value.trim().replace(/;/g, ','); return l || r2 ? (r2 ? `${l} ; ${r2}` : l) : ''; }).filter(Boolean).join('\n');
+        if (k === 'qcm') qcmSet([...ve.querySelectorAll('[data-q]')].map(qd => ({ q: qd.querySelector('[data-qq]').value, opts: [...qd.querySelectorAll('[data-qo]')].map(o => ({ t: o.value, ok: qd.querySelector(`[data-qok="${o.dataset.qo}"]`).checked })) })));
+        save(); refreshStart();
+      }
+      function refreshStart() { const s2 = $('[data-act=start]', b); if (s2) { const n = model().n; s2.textContent = `${T('exoStart')} (${n})`; s2.disabled = n < minN(); } }
+      function veClick(e) {
+        const t = e.target;
+        const raw = t.closest('[data-raw]'); if (raw) { if (!st.raw && $('.ve', b)) veRead(); st.raw = raw.dataset.raw === '1'; save(); edit(); return true; }
+        const om = t.closest('[data-omode]'); if (om) { st.orderMode = om.dataset.omode; st.gapStep = null; const L = st.text.split(om.dataset.omode === 'sentence' ? '\n' : (st.text.includes('|') ? '|' : '\n')).map(x => x.trim()).filter(Boolean); st.text = L.join(om.dataset.omode === 'sentence' ? (L.length > 1 ? ' | ' : ' ') : '\n'); save(); edit(); return true; }
+        const v = t.closest('[data-ve]');
+        if (v) {
+          const a = v.dataset.ve, ta = $('[data-role=vetext]', b);
+          if (a === 'next' && st.kind === 'table') { veRead(); st.gapStep = 'pick'; save(); edit(); return true; }
+          if (a === 'next') { if (ta) st.text = st.kind === 'order' ? ta.value.replace(/\s+/g, ' ').trim() : ta.value; if (!st.text.trim()) { ta && ta.focus(); return true; } st.gapStep = 'pick'; }
+          if (a === 'back') st.gapStep = 'text';
+          if (a === 'clearGaps') st.text = st.text.replace(/\*([^*\n]+)\*/g, (m, x) => x.split('/')[0]);
+          if (a === 'cutAll') st.text = st.text.replace(/\s*\|\s*/g, ' ');
+          if (a === 'addRow') { veRead();
+            if (st.kind === 'matrix') { const X = mxParse(st.text); while (X.cols.length < 2) X.cols.push(`${T('veColumn')} ${X.cols.length + 1}`); while (X.rows.length < 3) X.rows.push({ t: '', ok: [] }); X.rows.push({ t: '', ok: [] }); st.text = mxText(X); }
+            else if (st.kind === 'table') { const R = tblParse(st.text); R.push((R[0] || [0, 1, 2]).map(() => ({ t: '', blank: false }))); st.text = tblText(R); }
+            else st.text += (st.text ? '\n' : '') + (PAIRK.includes(st.kind) ? ' ; ' : ' '); }
+          if (a === 'addCol') { veRead();
+            if (st.kind === 'matrix') { const X = mxParse(st.text); while (X.cols.length < 2) X.cols.push(`${T('veColumn')} ${X.cols.length + 1}`); X.cols.push(`${T('veColumn')} ${X.cols.length + 1}`); st.text = mxText(X); }
+            else { const R = tblParse(st.text); R.forEach(r2 => r2.push({ t: '', blank: false })); st.text = tblText(R); } }
+          if (a === 'addCat') { veRead(); const C = vcache(groupParse, groupText); C.push({ name: '', items: [] }); st.v_group = C; save(); edit(); const f = b.querySelector(`[data-gc="${C.length - 1}"]`); if (f) f.focus(); return true; }
+          if (a === 'addQ') { veRead(); const Q = qcmModel(); Q.push(blankQ()); qcmSet(Q); save(); edit(); const f = b.querySelector(`[data-qq="${Q.length - 1}"]`); if (f) f.focus(); return true; }
+          save(); edit(); return true;
+        }
+        const cut = t.closest('[data-cut]');
+        if (cut) {
+          const i = +cut.dataset.cut, words = st.text.replace(/\s*\|\s*/g, ' | ').split(/\s+/).filter(Boolean), W = [], cuts = new Set();
+          words.forEach(w => { if (w === '|') { if (W.length) cuts.add(W.length - 1); } else W.push(w); });
+          if (!st.text.includes('|')) W.forEach((_, j) => { if (j < W.length - 1) cuts.add(j); });
+          if (cuts.has(i)) cuts.delete(i); else cuts.add(i);
+          st.text = W.map((w, j) => w + (j < W.length - 1 ? (cuts.has(j) ? ' | ' : ' ') : '')).join('');
+          save(); edit(); return true;
+        }
+        const gd = t.closest('[data-gdel]'); if (gd) { veRead(); const C = vcache(groupParse, groupText); C.splice(+gd.dataset.gdel, 1); st.v_group = C; st.text = groupText(C); save(); edit(); return true; }
+        const mcd = t.closest('[data-mxcdel]'), mrd = t.closest('[data-mxrdel]');
+        if (mcd || mrd) { veRead(); const X = mxParse(st.text); while (X.cols.length < 2) X.cols.push(`${T('veColumn')} ${X.cols.length + 1}`); if (mcd) { const j = +mcd.dataset.mxcdel; X.cols.splice(j, 1); X.rows.forEach(r2 => r2.ok.splice(j, 1)); } else X.rows.splice(+mrd.dataset.mxrdel, 1); st.text = mxText(X); save(); edit(); return true; }
+        const trd = t.closest('[data-trdel]'), tcd = t.closest('[data-tcdel]');
+        if (trd || tcd) { veRead(); const R = tblParse(st.text); if (trd) R.splice(+trd.dataset.trdel, 1); else R.forEach(r2 => r2.splice(+tcd.dataset.tcdel, 1)); st.text = tblText(R); save(); edit(); return true; }
+        const tp = t.closest('[data-tp]'); if (tp) { const [i, j] = tp.dataset.tp.split(':').map(Number), R = tblParse(st.text); if (R[i] && R[i][j]) R[i][j].blank = !R[i][j].blank; st.text = tblText(R); save(); edit(); return true; }
+        const del = t.closest('[data-vdel]'); if (del) { veRead(); const L = st.text.split('\n'); L.splice(+del.dataset.vdel, 1); st.text = L.join('\n'); save(); edit(); return true; }
+        const qd = t.closest('[data-qdel]'); if (qd) { veRead(); const Q = qcmModel(); Q.splice(+qd.dataset.qdel, 1); qcmSet(Q); save(); edit(); return true; }
+        const qn = t.closest('[data-qn]'); if (qn) { veRead(); const [i, n] = qn.dataset.qn.split(':').map(Number), Q = qcmModel(), q = Q[i]; if (q) { while (q.opts.length < n) q.opts.push({ t: '', ok: false }); q.opts.length = n; } qcmSet(Q); save(); edit(); return true; }
+        const tk = t.closest('.ve-gap [data-t]');
+        if (tk && !skipClick) { const T0 = gapTokens(st.text), i = +tk.dataset.t, x = T0[i];
+          if (x.k === 'w') x.k = 'g'; else if (x.k === 'g') T0.splice(i, 1, ...gapTokens(x.t.split('/')[0]));
+          st.text = gapText(T0); save(); edit(); return true; }
+        return false;
+      }
+      function csvExample() {
+        const H = k => T('csvH_' + k), E = {
+          gap: [[H('text')], ['Hier, je *suis* allé au cinéma avec *mes* amis.'], ['Nous *avons* mangé une pizza et nous *sommes* rentrés tard.'], ["Plusieurs réponses acceptées : il *ne/n'* aime pas les épinards."]],
+          order: [[H('steps')], ['Se lever'], ['Se doucher'], ['Prendre le petit-déjeuner'], ["Aller à l'école"]],
+          table: [['Infinitif', 'je', 'nous'], ['être', '*suis*', '*sommes*'], ['avoir', '*ai*', '*avons*'], ['aller', '*vais*', '*allons*']],
+          match: [[H('term'), H('transl')], ['le chien', 'der Hund'], ['le chat', 'die Katze'], ['la maison', 'das Haus'], ["l'école", 'die Schule']],
+          group: [['Masculin', 'Féminin'], ['le livre', 'la table'], ['le stylo', 'la gomme'], ['le cahier', 'la trousse']],
+          matrix: [['', 'Vrai', 'Faux'], ['Berne est la capitale de la Suisse', 'x', ''], ['Le Rhône passe à Zurich', '', 'x'], ['On parle quatre langues en Suisse', 'x', '']],
+          qcm: [[H('question'), H('right'), H('wrong'), H('wrong')], ['Quelle est la capitale de la Suisse ?', 'Berne', 'Zurich', 'Genève'], ['Je ___ à Berne demain.', 'vais', 'vas', 'va']],
+          quiz: [[H('question'), H('answer')], ['der Hund', 'le chien/un chien'], ['die Katze', 'le chat/un chat'], ['2 × 7', '14']],
+          hangman: [[H('word'), H('clue')], ['bibliothèque', 'On y emprunte des livres'], ['soleil', 'Il brille le jour'], ['grenouille', 'Elle saute et dit « coâ »']],
+          cross: [[H('word'), H('clue')], ['chien', 'der Hund'], ['maison', 'das Haus'], ['soleil', 'die Sonne'], ['école', 'die Schule'], ['livre', 'das Buch']]
+        };
+        E.memory = E.match;
+        const cell = v => /[;"\n,]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+        const csv = '﻿' + E[st.kind].map(r2 => r2.map(cell).join(';')).join('\r\n') + '\r\n';
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        a.download = `${T('csvExFile')}-${base(T('exo_' + st.kind)).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.csv`;
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      }
+      function hmState(word, g) {
+        const letters = new Set([...word].map(base).filter(c => /^[a-z]$/.test(c)));
+        const err = [...g].filter(l => !letters.has(l)).length;
+        return { letters, err, won: [...letters].every(l => g.includes(l)), lost: err >= MAXERR };
+      }
+      function hmGuess(l) {
+        const P = st.play, M = model(); if (!P || P.i >= M.n) return; const g = P.vals[P.i] || '', w = M.words[P.ord[P.i]];
+        if (g.includes(l) || P.res[P.i] !== undefined) return; P.vals[P.i] = g + l;
+        const s2 = hmState(w.f, P.vals[P.i]); if (s2.won || s2.lost) P.res[P.i] = s2.won;
+        save(); play(); const f = b.querySelector('.ex-hm'); if (f) f.focus();
+      }
+      function qzOk() {
+        const P = st.play, M = model(), inp = b.querySelector('[data-qz]'); if (!P || P.i >= M.n || !inp) return;
+        const v = inp.value; if (!v.trim()) { inp.focus(); return; }
+        P.vals[P.i] = v; P.res[P.i] = M.pairs[P.ord[P.i]].b.split('/').some(x => norm(x) === norm(v));
+        save(); play(); const f = b.querySelector('[data-act=qzNext]'); if (f) f.focus();
+      }
+      function grpPlace(i, c) { const P = st.play; if (c < 0) delete P.place[i]; else P.place[i] = c; P.pool = [...P.pool.filter(x => x !== i), i]; P.sel = null; P.checked = false; save(); play(); }
+      // mots croisés : saisie case par case
+      function cwMove(c, step) {
+        const P = st.play, L = P.lay, cells = crossCells(L), x = c % L.w, dx = P.dir === 'h' ? 1 : 0;
+        const n = c + step * (dx ? 1 : L.w), nx = n % L.w;
+        if (n < 0 || n >= L.w * L.h || (dx && Math.abs(nx - x) !== 1) || cells[n] === undefined) return false;
+        const f = b.querySelector(`[data-cc="${n}"]`); if (f) { f.focus(); f.select(); } return true;
+      }
+      b.addEventListener('input', e => {
+        if (e.target.dataset.qz !== undefined && st.play) { st.play.vals[st.play.i] = e.target.value; save(); return; }
+        const c = e.target.dataset.cc; if (c === undefined || !st.play) return;
+        const v = crossWord(e.target.value).slice(-1); e.target.value = v; st.play.vals[+c] = v; st.play.checked = false;
+        b.querySelectorAll('[data-cc]').forEach(x => x.classList.remove('is-ok', 'is-ko')); save(); if (v) cwMove(+c, 1);
+      });
+      b.addEventListener('pointerdown', e => { const c = e.target.dataset && e.target.dataset.cc; if (c !== undefined && st.play && document.activeElement === e.target) { st.play.dir = st.play.dir === 'h' ? 'v' : 'h'; save(); } });
+      b.addEventListener('keydown', e => {
+        const P = st.play; if (!P || st.view !== 'play') return;
+        const c = e.target.dataset.cc;
+        if (c !== undefined) {
+          const AR = { ArrowRight: ['h', 1], ArrowLeft: ['h', -1], ArrowDown: ['v', 1], ArrowUp: ['v', -1] }[e.key];
+          if (AR) { e.preventDefault(); P.dir = AR[0]; cwMove(+c, AR[1]); return; }
+          if (e.key === 'Backspace' && !e.target.value) { e.preventDefault(); if (cwMove(+c, -1)) { const f = document.activeElement; f.value = ''; P.vals[+f.dataset.cc] = ''; save(); } }
+          return;
+        }
+        if (e.target.dataset.qz !== undefined) { P.vals[P.i] = e.target.value; if (e.key === 'Enter') { e.preventDefault(); qzOk(); } return; }
+        if (st.kind === 'hangman' && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.closest('.ex-hm')) {
+          if (e.key === 'Enter') { const n = b.querySelector('[data-act=hmNext]'); if (n) { e.preventDefault(); n.click(); } return; }
+          const l = base(e.key); if (e.key.length === 1 && /^[a-z]$/.test(l)) { e.preventDefault(); hmGuess(l); }
+        }
+      });
+      b.addEventListener('dragstart', e => { const gi = e.target.closest && e.target.closest('[data-gi]'); if (gi) { e.dataTransfer.setData('text/plain', gi.dataset.gi); e.dataTransfer.effectAllowed = 'move'; } });
+      b.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('[data-gz]') && st.kind === 'group') e.preventDefault(); });
+      b.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('[data-gz]'); if (!z || !st.play || st.kind !== 'group') return; e.preventDefault(); const i = parseInt(e.dataTransfer.getData('text/plain'), 10); if (i >= 0 && i < model().items.length) grpPlace(i, +z.dataset.gz); });
+      b.addEventListener('paste', e => {
+        const tc = e.target.dataset && e.target.dataset.tc; if (tc === undefined) return;
+        const txt = (e.clipboardData || window.clipboardData).getData('text/plain'); if (!/[\t\n]/.test(txt.trim())) return;
+        e.preventDefault(); veRead();
+        const [r0, c0] = tc.split(':').map(Number), R = tblParse(st.text), L = txt.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t'));
+        while (R.length < r0 + L.length) R.push([]);
+        L.forEach((row, i) => row.forEach((v, j) => { R[r0 + i][c0 + j] = { t: v.trim().replace(/;/g, ','), blank: false }; }));
+        const w = Math.max(...R.map(r => r.length)); R.forEach(r => { for (let j = 0; j < w; j++) if (!r[j]) r[j] = { t: '', blank: false }; });
+        st.text = tblText(R); save(); edit();
+      });
+      // surligner plusieurs mots → un seul trou
+      let skipClick = false;
+      b.addEventListener('mouseup', () => {
+        const sel = window.getSelection(); skipClick = false;
+        if (!sel.rangeCount || sel.isCollapsed) return;
+        const box = $('.ve-gap', b); if (!box || !box.contains(sel.anchorNode) || !box.contains(sel.focusNode)) return;
+        const r = sel.getRangeAt(0), all = [...box.querySelectorAll('[data-t]')].filter(el => r.intersectsNode(el)).map(el => +el.dataset.t);
+        if (!all.length) return;
+        const i0 = Math.min(...all), i1 = Math.max(...all), T0 = gapTokens(st.text);
+        // surligneur précis : on peut ne prendre qu'une partie d'un mot (ex. « j'ai » → « ai »)
+        const inTok = (n, i) => { const el = (n.nodeType === 1 ? n : n.parentElement).closest('[data-t]'); return el && +el.dataset.t === i && n.nodeType === 3 && T0[i].k === 'w'; };
+        const pre = inTok(r.startContainer, i0) ? T0[i0].t.slice(0, r.startOffset) : '';
+        const post = inTok(r.endContainer, i1) ? T0[i1].t.slice(r.endOffset) : '';
+        if (all.length < 2 && !pre && !post) return;
+        const joined = T0.slice(i0, i1 + 1).map(x => x.k === 'g' ? x.t.split('/')[0] : x.t).join('');
+        let mid = joined.slice(pre.length, joined.length - post.length), a2 = pre, z2 = post;
+        const lead = /^\s*/.exec(mid)[0], trail = /\s*$/.exec(mid)[0]; a2 += lead; z2 = trail + z2; mid = mid.trim().replace(/\s+/g, ' ');
+        if (!mid) return;
+        T0.splice(i0, i1 - i0 + 1, ...[{ k: 's', t: a2 }, { k: 'g', t: mid }, { k: 's', t: z2 }].filter(x => x.t));
+        st.text = gapText(T0); sel.removeAllRanges(); skipClick = true; save(); edit();
+        setTimeout(() => { skipClick = false; }, 0);
+      });
+      b.addEventListener('input', e => { if (e.target.closest('.ve') && !e.target.dataset.role) veRead(); });
+      b.addEventListener('change', e => { if (e.target.dataset.qok) { veRead(); e.target.closest('.ve-opt').classList.toggle('is-ok', e.target.checked); } });
+      function play() {
+        const M = model(), P = st.play, ck = P.checked, nc = !!st.noCorr, sc = ck && !(nc && st.kind === 'quiz') ? score() : null;
+        let body = '';
+        if (st.kind === 'gap') {
+          let g = 0;
+          body = `<div class="ex-gap">${M.parts.map((p, i) => i % 2 === 0 ? esc(p).replace(/\n/g, '<br>') : (() => { const k = g++, good = M.gaps[k].some(x => norm(x) === norm(P.vals[k]));
+            return P.sol ? `<span class="ex-in is-sol">${esc(M.gaps[k][0])}</span>` : `<input class="ex-in ${ck ? (good ? 'is-ok' : 'is-ko') : ''}" data-gap="${k}" value="${esc(P.vals[k])}" size="${Math.max(4, ...M.gaps[k].map(x => x.length)) + 1}" autocomplete="off" spellcheck="false" aria-label="${T('exoGap')} ${k + 1}">`; })()).join('')}</div>
+            ${st.bank && !P.sol ? `<div class="ex-bank">${P.bank.map((w, i) => `<button class="chip ex-w ${P.vals.some(v => norm(v) === norm(w)) ? 'is-used' : ''}" data-bw="${i}">${esc(w)}</button>`).join('')}</div>` : ''}`;
+        }
+        if (st.kind === 'match') {
+          const col = i => { const k = Object.keys(P.links).indexOf(String(i)); return k < 0 ? '' : `style="background:var(--d-${PAIR[k % PAIR.length]})"`; };
+          const colR = j => { const i = Object.keys(P.links).find(k => P.links[k] === j); return i === undefined ? '' : col(+i); };
+          body = `<div class="ex-match"><div class="ex-col">${M.pairs.map((p, i) => `<button class="ex-card ${P.sel === i ? 'is-sel' : ''} ${ck && P.links[i] !== undefined ? (P.links[i] === i ? 'is-ok' : 'is-ko') : ''}" data-l="${i}" ${col(i)}>${esc(p.f)}</button>`).join('')}</div>
+            <div class="ex-col">${P.right.map(j => `<button class="ex-card" data-r="${j}" ${colR(j)}>${esc(M.pairs[j].b)}</button>`).join('')}</div></div>`;
+        }
+        if (st.kind === 'order') {
+          body = `<div class="ex-order ${M.words ? 'is-words' : ''}">${P.ord.map((v, i) => `<div class="ex-row ${P.sel === i ? 'is-sel' : ''} ${ck ? (M.items[v] === M.items[i] ? 'is-ok' : 'is-ko') : ''}">
+            ${M.words ? '' : `<span class="ex-pos">${i + 1}</span>`}<button class="ex-item" data-o="${i}">${esc(M.items[v])}</button>
+            ${M.words ? '' : `<span class="ex-mv"><button class="tb" data-up="${i}" ${i ? '' : 'disabled'} aria-label="${T('moveUp')}">↑</button><button class="tb" data-dn="${i}" ${i < P.ord.length - 1 ? '' : 'disabled'} aria-label="${T('moveDown')}">↓</button></span>`}</div>`).join('')}</div>`;
+        }
+        if (st.kind === 'table') {
+          let g = 0;
+          body = `<div class="ex-tblw"><table class="ex-tbl">${M.rows.map((r, i) => `<tr>${r.map(c => { const tag = i ? 'td' : 'th'; if (!(c.blank && c.t)) return `<${tag}>${esc(c.t)}</${tag}>`;
+            const k = g++, good = M.gaps[k].some(x => norm(x) === norm(P.vals[k]));
+            return `<${tag}>${P.sol ? `<span class="ex-in is-sol">${esc(M.gaps[k][0])}</span>` : `<input class="ex-in ${ck ? (good ? 'is-ok' : 'is-ko') : ''}" data-gap="${k}" value="${esc(P.vals[k])}" size="${Math.max(4, ...M.gaps[k].map(x => x.length)) + 1}" autocomplete="off" spellcheck="false" aria-label="${T('exoGap')} ${k + 1}">`}</${tag}>`; }).join('')}</tr>`).join('')}</table></div>
+            ${st.bank && !P.sol ? `<div class="ex-bank">${P.bank.map((w, i) => `<button class="chip ex-w ${P.vals.some(v => norm(v) === norm(w)) ? 'is-used' : ''}" data-bw="${i}">${esc(w)}</button>`).join('')}</div>` : ''}`;
+        }
+        if (st.kind === 'group') {
+          const chip = i => { const c = P.place[i], cl = ck ? (c === undefined ? '' : (M.cats[c].name === M.cats[M.items[i].c].name ? 'is-ok' : 'is-ko')) : ''; return `<button class="ex-gi ${P.sel === i ? 'is-sel' : ''} ${cl}" data-gi="${i}" draggable="true">${esc(M.items[i].t)}</button>`; };
+          body = `<div class="ex-grp"><div class="ex-pool" data-gz="-1">${P.pool.filter(i => P.place[i] === undefined).map(chip).join('') || `<span class="lbl-s">${T('grpAllPlaced')}</span>`}</div>
+            <div class="ex-cats" style="--n:${M.cats.length}">${M.cats.map((c, ci) => `<div class="ex-cat" data-gz="${ci}"><div class="ex-cat-h">${esc(c.name)}</div><div class="ex-cat-b">${P.pool.filter(i => P.place[i] === ci).map(chip).join('')}</div></div>`).join('')}</div></div>`;
+        }
+        if (st.kind === 'matrix') {
+          body = `<div class="ex-mxw"><table class="ex-mx"><thead><tr><th></th>${M.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${M.rows.map((r, k) => { const multi = r.ok.filter(Boolean).length > 1;
+            return `<tr><th>${esc(r.t)}${multi ? ` <span class="lbl-s">(${T('exoMulti')})</span>` : ''}</th>${M.cols.map((_, j) => { const on = (P.pick[k] || []).includes(j), cl = ck ? (on ? (r.ok[j] ? 'is-ok' : 'is-ko') : (r.ok[j] && !st.locked ? 'is-miss' : '')) : '';
+              return `<td><button class="ex-mxb ${on ? 'is-on' : ''} ${cl}" data-mx="${k}:${j}" aria-pressed="${on}" aria-label="${esc(r.t)} : ${esc(M.cols[j])}"><span class="ex-box ${multi ? 'is-sq' : ''}"></span></button></td>`; }).join('')}</tr>`; }).join('')}</tbody></table></div>`;
+        }
+        if (st.kind === 'memory') {
+          const n = P.cards.length, cols = Math.ceil(Math.sqrt(n * 1.5));
+          body = `<div class="ex-mem" style="--c:${cols}">${P.cards.map((c, i) => { const pr = c >> 1, up = P.open.includes(i) || P.found.includes(pr), txt = c & 1 ? M.pairs[pr].b : M.pairs[pr].f;
+            return `<button class="ex-mc ${up ? 'is-up' : ''} ${P.found.includes(pr) ? 'is-ok' : ''}" data-mc="${i}" ${P.found.includes(pr) ? 'disabled' : ''} aria-label="${up ? esc(txt) : T('memCard') + ' ' + (i + 1)}">${up ? `<span>${esc(txt)}</span>` : '<span class="ex-mc-back">?</span>'}</button>`; }).join('')}</div>`;
+        }
+        if (st.kind === 'quiz') {
+          if (P.i < M.n) {
+            const p = M.pairs[P.ord[P.i]], r = P.res[P.i];
+            body = `<div class="ex-qz"><div class="lbl-s">${P.i + 1} / ${M.n}</div><div class="ex-qz-card">${esc(p.f)}</div>
+              ${r === undefined ? `<div class="ex-qz-in"><input class="inp" data-qz value="${esc(P.vals[P.i] || '')}" autocomplete="off" spellcheck="false" aria-label="${T('veAnswer')}" placeholder="${T('veAnswer')}…"><button class="btn" data-act="qzOk">${T('qzValidate')}</button></div>`
+                : nc ? `<div class="ex-qz-res">${T('qzSaved')}</div><button class="btn" data-act="qzNext">${P.i + 1 < M.n ? T('qzNext') : T('qzEnd')} →</button>`
+                : `<div class="ex-qz-res ${r ? 'is-ok' : 'is-ko'}">${r ? '✓ ' + T('qzRight') : `✗ ${st.locked ? T('qzWrong') : `${T('qzAnswerWas')} <b>${esc(p.b.split('/')[0].trim())}</b>`}`}</div><button class="btn" data-act="qzNext">${P.i + 1 < M.n ? T('qzNext') : T('qzEnd')} →</button>`}</div>`;
+          } else if (nc) body = `<div class="ex-qz-sum"><p class="lbl-s">${T('qzSavedAll')}</p>${P.ord.map((o, i) => `<div class="ex-row"><span class="ex-pos">${i + 1}</span><span class="ex-qz-l"><b>${esc(M.pairs[o].f)}</b> · ${esc(P.vals[i] || '–')}</span></div>`).join('')}</div>`;
+          else body = `<div class="ex-qz-sum">${P.ord.map((o, i) => `<div class="ex-row ${P.res[i] ? 'is-ok' : 'is-ko'}"><span class="ex-pos">${P.res[i] ? '✓' : '✗'}</span><span class="ex-qz-l"><b>${esc(M.pairs[o].f)}</b> · ${esc(P.vals[i] || '–')}${!P.res[i] && !st.locked ? ` <span class="lbl-s">→ ${esc(M.pairs[o].b.split('/')[0].trim())}</span>` : ''}</span></div>`).join('')}</div>`;
+        }
+        if (st.kind === 'hangman') {
+          if (P.i < M.n) {
+            const w = M.words[P.ord[P.i]], g = P.vals[P.i] || '', st2 = hmState(w.f, g);
+            const parts = ['<line x1="150" y1="20" x2="150" y2="45"/>', '<circle cx="150" cy="62" r="17"/>', '<line x1="150" y1="79" x2="150" y2="135"/>', '<line x1="150" y1="95" x2="125" y2="118"/>', '<line x1="150" y1="95" x2="175" y2="118"/>', '<line x1="150" y1="135" x2="128" y2="172"/>', '<line x1="150" y1="135" x2="172" y2="172"/>'];
+            body = `<div class="ex-hm" tabindex="0"><svg class="ex-hm-svg" viewBox="0 0 220 200" aria-label="${st2.err} / ${MAXERR}"><g><line x1="20" y1="190" x2="120" y2="190"/><line x1="55" y1="190" x2="55" y2="20"/><line x1="55" y1="20" x2="150" y2="20"/><line x1="55" y1="55" x2="90" y2="20"/></g><g class="ex-hm-man">${parts.slice(0, st2.err).join('')}</g></svg>
+              <div class="ex-hm-r"><div class="lbl-s">${P.i + 1} / ${M.n}${w.b ? ` · ${T('veHint')} : ${esc(w.b)}` : ''}</div>
+              <div class="ex-hm-w">${[...w.f].map(ch => { if (!/\p{L}/u.test(ch) || !/[a-z]/.test(base(ch))) return ch === ' ' ? '<span class="ex-hm-sp"></span>' : `<span class="ex-hm-c">${esc(ch)}</span>`; const ok = g.includes(base(ch)); return `<span class="ex-hm-c ${ok ? '' : 'is-hid'} ${!ok && st2.lost ? 'is-lost' : ''}">${ok || st2.lost ? esc(ch) : ''}</span>`; }).join('')}</div>
+              ${st2.won || st2.lost ? `<div class="ex-qz-res ${st2.won ? 'is-ok' : 'is-ko'}">${st2.won ? '✓ ' + T('qzRight') : '✗ ' + T('hmLost')}</div><button class="btn" data-act="hmNext">${P.i + 1 < M.n ? T('qzNext') : T('qzEnd')} →</button>`
+                : `<div class="ex-hm-k">${'abcdefghijklmnopqrstuvwxyz'.split('').map(l => `<button class="ex-hk ${g.includes(l) ? (st2.letters.has(l) ? 'is-ok' : 'is-ko') : ''}" data-hl="${l}" ${g.includes(l) ? 'disabled' : ''}>${l.toUpperCase()}</button>`).join('')}</div><div class="lbl-s">${T('hmErrors')} : ${st2.err} / ${MAXERR}</div>`}</div></div>`;
+          } else body = `<div class="ex-qz-sum">${P.ord.map((o, i) => `<div class="ex-row ${P.res[i] ? 'is-ok' : 'is-ko'}"><span class="ex-pos">${P.res[i] ? '✓' : '✗'}</span><span class="ex-qz-l"><b>${esc(M.words[o].f)}</b></span></div>`).join('')}</div>`;
+        }
+        if (st.kind === 'cross') {
+          const L = P.lay, cells = crossCells(L), nums = {}; L.words.forEach(w => { nums[w.y * L.w + w.x] = w.n; });
+          const clue = d => L.words.filter(w => w.d === d).map(w => `<li data-cw="${w.n}:${d}"><b>${w.n}.</b> ${esc(M.words[w.i].clue)} <span class="lbl-s">(${w.a.length})</span></li>`).join('');
+          body = `<div class="ex-cw"><div class="ex-cw-g" style="--w:${L.w};--h:${L.h}">${Array.from({ length: L.w * L.h }, (_, c) => cells[c] === undefined ? '<span class="ex-cw-x"></span>'
+            : `<span class="ex-cw-c">${nums[c] ? `<i>${nums[c]}</i>` : ''}<input data-cc="${c}" maxlength="1" value="${esc(P.sol ? cells[c] : P.vals[c] || '')}" class="${ck && !P.sol ? ((P.vals[c] || '').toUpperCase() === cells[c] ? 'is-ok' : 'is-ko') : ''}" ${P.sol ? 'readonly' : ''} autocomplete="off" spellcheck="false" aria-label="${T('cwCell')}"></span>`).join('')}</div>
+            <div class="ex-cw-l"><b>${T('cwAcross')}</b><ol>${clue('h')}</ol><b>${T('cwDown')}</b><ol>${clue('v')}</ol>${L.words.length < M.n ? `<p class="lbl-s">${T('cwSkipped').replace('{n}', M.n - L.words.length)}</p>` : ''}</div></div>`;
+        }
+        if (st.kind === 'qcm') {
+          body = `<div class="ex-qcm">${M.qs.map((q, k) => `<div class="ex-q"><div class="ex-qt"><span class="ex-pos">${k + 1}</span>${esc(q.q)}${q.multi ? ` <span class="lbl-s">(${T('exoMulti')})</span>` : ''}</div>
+            <div class="ex-opts">${(P.qo[k] || []).map(i => { const o = q.opts[i], on = P.pick[k].includes(i);
+              const cl = ck ? (on ? (o.ok ? 'is-ok' : 'is-ko') : (o.ok && !st.locked ? 'is-miss' : '')) : '';
+              return `<button class="ex-opt ${on ? 'is-on' : ''} ${cl}" data-qk="${k}" data-qi="${i}" aria-pressed="${on}"><span class="ex-box ${q.multi ? 'is-sq' : ''}"></span>${esc(o.t)}</button>`; }).join('')}</div></div>`).join('')}</div>`;
+        }
+        b.innerHTML = `<div class="ex-play">${body}</div>
+          <div class="ctl ex-foot">${sc ? `<span class="ex-score ${sc.ok === sc.n ? 'is-full' : ''}">${sc.ok} / ${sc.n}${sc.ok === sc.n ? ' ★' : ''}</span><span class="lbl-s">${fmtDur(P.dt)}</span>` : `<span class="lbl-s">${T('exoHint_' + st.kind)}</span>`}
+            <span style="flex:1"></span>
+            ${st.kind === 'memory' ? `<span class="lbl-s">${T('memTries')} : ${P.tries}</span>` : ''}
+            ${CHECKK.includes(st.kind) && !nc ? `<button class="btn" data-act="check">${T('exoCheck')}</button>` : ''}
+            ${SOLK.includes(st.kind) && !st.locked && !nc ? `<button class="btn btn--ghost btn--s" data-act="sol">${P.sol ? T('exoHideSol') : T('exoSol')}</button>` : ''}
+            <button class="btn btn--ghost btn--s" data-act="again">${T('restart')}</button>
+            ${st.locked ? '' : `<button class="btn btn--ghost btn--s full-only" data-act="edit">${T('edit')}</button>`}</div>`;
+      }
+      const fmtDur = ms => { const s = Math.round((ms || 0) / 1000); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
+      const render = () => { if (st.locked) { if (!st.play) newPlay(); st.view = 'play'; } if (st.view === 'play' && !st.play && !st.pick && model().n >= minN()) newPlay(); return st.view === 'play' && st.play ? play() : edit(); };
+      let focusGap = 0;
+      b.addEventListener('focusin', e => { if (e.target.dataset.gap !== undefined) focusGap = +e.target.dataset.gap; });
+      b.addEventListener('input', e => {
+        if (e.target.dataset.role === 'text') { st.text = e.target.value; save(); const s = $('[data-act=start]', b); if (s) { const n = model().n; s.textContent = `${T('exoStart')} (${n})`; s.disabled = n < minN(); } }
+        if (e.target.dataset.gap !== undefined) { st.play.vals[+e.target.dataset.gap] = e.target.value; e.target.classList.remove('is-ok', 'is-ko'); save(); }
+      });
+      b.addEventListener('change', e => {
+        const r = e.target.dataset.role;
+        if (r === 'bank') { st.bank = e.target.checked; save(); }
+        if (r === 'corr') { st.noCorr = !e.target.checked; save(); }
+        if (r === 'listId') { st.listId = e.target.value; save(); edit(); }
+        if (r === 'csv' && e.target.files[0]) readTextFile(e.target.files[0]).then(text => {
+          if (PAIRK.includes(st.kind)) st.text = flashFromCSV(text).join('\n');
+          else if (st.kind === 'group') { const R = csvRows(text); st.text = (R[0] || []).map((nm, j) => [nm, ...R.slice(1).map(r2 => r2[j]).filter(Boolean)].join('\n')).filter(x => x.trim()).join('\n\n'); delete st.v_group; }
+          else if (st.kind === 'table' || st.kind === 'matrix') st.text = csvRows(text).map(r2 => r2.map(x => (x || '').replace(/;/g, ',')).join(' ; ')).join('\n');
+          else if (st.kind === 'qcm') { const R = csvRows(text); if (R.length && /^(question|frage|domanda)$/i.test((R[0][0] || '').trim())) R.shift(); st.text = R.filter(r2 => r2[0] && r2[1]).map(r2 => [r2[0], '*' + r2[1], ...r2.slice(2).filter(Boolean)].join('\n')).join('\n\n'); }
+          else { const L = text.replace(/^\ufeff/, '').replace(/\r/g, '').split('\n').map(l => { l = l.trim(); const m = /^"(.*)"[;,\t]*$/.exec(l); return (m ? m[1].replace(/""/g, '"') : l.replace(/[;\t]+$/, '')).trim(); }).filter(Boolean);
+            if (L.length > 1 && /^(texte|text|testo|etapes|schritte|steps|tappe)$/.test(base(L[0]).replace(/[^a-z]/g, ''))) L.shift();
+            st.text = st.kind === 'order' && L.length === 1 ? L[0] : L.join('\n'); }
+          st.listId = ''; save(); edit();
+        });
+      });
+      b.addEventListener('click', e => {
+        const k = e.target.closest('[data-kind]'); if (k) { st.pick = false; st.texts[st.kind] = st.text; st.kind = k.dataset.kind; st.text = st.texts[st.kind] || ''; st.play = null; st.gapStep = null; save(); edit(); return; }
+        if (veClick(e)) return;
+        const P = st.play;
+        const bw = e.target.closest('[data-bw]');
+        if (bw && P) { const w = P.bank[+bw.dataset.bw]; let i = P.vals[focusGap] ? P.vals.findIndex(v => !v) : focusGap; if (i < 0) i = focusGap; P.vals[i] = w; P.checked = false; const nx = P.vals.findIndex(v => !v); focusGap = nx < 0 ? i : nx; save(); play(); const f = b.querySelector(`[data-gap="${focusGap}"]`); if (f) f.focus(); return; }
+        const l = e.target.closest('[data-l]'); if (l && P) { P.sel = +l.dataset.l; P.checked = false; play(); return; }
+        const r = e.target.closest('[data-r]');
+        if (r && P && P.sel !== null && st.kind === 'match') { const j = +r.dataset.r; Object.keys(P.links).forEach(x => { if (P.links[x] === j) delete P.links[x]; }); delete P.links[P.sel]; P.links[P.sel] = j; P.sel = null; save(); play(); return; }
+        const o = e.target.closest('[data-o]');
+        if (o && P) { const i = +o.dataset.o; if (P.sel === null || P.sel === i) P.sel = P.sel === i ? null : i; else { [P.ord[P.sel], P.ord[i]] = [P.ord[i], P.ord[P.sel]]; P.sel = null; save(); } P.checked = false; play(); return; }
+        const qo = e.target.closest('[data-qk]');
+        if (qo && P) { const k = +qo.dataset.qk, i = +qo.dataset.qi, q = model().qs[k], cur = P.pick[k];
+          P.pick[k] = q.multi ? (cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i]) : (cur.includes(i) ? [] : [i]); P.checked = false; save(); play(); return; }
+        const up = e.target.closest('[data-up]'), dn = e.target.closest('[data-dn]');
+        if ((up || dn) && P) { const i = +(up || dn).dataset[up ? 'up' : 'dn'], j = up ? i - 1 : i + 1; [P.ord[i], P.ord[j]] = [P.ord[j], P.ord[i]]; P.sel = null; P.checked = false; save(); play(); return; }
+        const gi = e.target.closest('[data-gi]'), gz = e.target.closest('[data-gz]');
+        if (gi && P && st.kind === 'group') { const i = +gi.dataset.gi; if (P.sel !== null && P.sel !== i && gz && P.place[i] !== undefined) grpPlace(P.sel, +gz.dataset.gz); else { P.sel = P.sel === i ? null : i; play(); } return; }
+        if (gz && P && st.kind === 'group' && P.sel !== null) { grpPlace(P.sel, +gz.dataset.gz); return; }
+        const mx = e.target.closest('[data-mx]');
+        if (mx && P) { const [k, j] = mx.dataset.mx.split(':').map(Number), r = model().rows[k], cur = P.pick[k] || []; P.pick[k] = r.ok.filter(Boolean).length > 1 ? (cur.includes(j) ? cur.filter(x => x !== j) : [...cur, j]) : (cur.includes(j) ? [] : [j]); P.checked = false; save(); play(); return; }
+        const mc = e.target.closest('[data-mc]');
+        if (mc && P) {
+          const i = +mc.dataset.mc; if (P.open.length >= 2 || P.open.includes(i) || P.checked) return; P.open.push(i);
+          if (P.open.length === 2) { P.tries++; const [x, y] = P.open.map(o => P.cards[o]);
+            if (x >> 1 === y >> 1) { P.found.push(x >> 1); P.open = []; if (P.found.length * 2 === P.cards.length) { P.checked = true; P.dt = Date.now() - P.t0; } }
+            else { const P0 = P; setTimeout(() => { if (st.play === P0 && mounted.has(wd.id)) { P0.open = []; save(); if (st.view === 'play') play(); } }, 1300); } }
+          save(); play(); return;
+        }
+        const hl = e.target.closest('[data-hl]'); if (hl && P) { hmGuess(hl.dataset.hl); return; }
+        const cw = e.target.closest('[data-cw]');
+        if (cw && P) { const [n, d] = cw.dataset.cw.split(':'), w = P.lay.words.find(x => String(x.n) === n && x.d === d); if (w) { P.dir = d; const f = b.querySelector(`[data-cc="${w.y * P.lay.w + w.x}"]`); if (f) f.focus(); } return; }
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        const act = a.dataset.act;
+        if (act === 'csvEx') { csvExample(); return; }
+        if (act === 'pickType') { st.pick = true; save(); edit(); return; }
+        if (act === 'pickCancel') { st.pick = false; save(); edit(); return; }
+        if (act === 'qzOk' && P) { qzOk(); return; }
+        if ((act === 'qzNext' || act === 'hmNext') && P) {
+          P.i++; if (st.kind === 'hangman') P.vals[P.i] = P.vals[P.i] || '';
+          if (P.i >= model().n) { P.checked = true; P.dt = Date.now() - P.t0; }
+          save(); play(); const f = b.querySelector('[data-qz], .ex-hm'); if (f) f.focus(); return;
+        }
+        if (act === 'start' && $('.ve', b)) { const ta = $('[data-role=vetext]', b); if (ta && ta.value.trim()) st.text = st.kind === 'order' ? ta.value.replace(/\s+/g, ' ').trim() : ta.value; else veRead(); }
+        if (act === 'start' || act === 'again') { if (!model().n) { save(); edit(); return; } newPlay(); st.view = 'play'; }
+        if (act === 'edit' && !st.locked) st.view = 'edit';
+        if (act === 'check' && P && !st.noCorr) { P.checked = true; P.sol = false; P.dt = Date.now() - P.t0; }
+        if (act === 'sol' && P && !st.noCorr) { P.sol = !P.sol; P.checked = false; }
+        save(); render();
+        if (act === 'start' || act === 'again') { const f = b.querySelector('.ex-hm, [data-qz]'); if (f) f.focus(); }
+      });
+      render();
+    }
+  },
+
+  /* ----- Mind map : sujet au centre, branches colorées, nœuds déplaçables ----- */
+  mind: {
+    glyph: '◎', w: 760, h: 500, init: () => ({ nodes: [{ id: 'r', t: '', x: .5, y: .5, p: null, c: 'rot' }], sel: 'r' }),
+    mount(b, wd) {
+      const st = wd.state; if (!Array.isArray(st.nodes) || !st.nodes.length) st.nodes = [{ id: 'r', t: '', x: .5, y: .5, p: null, c: 'rot' }];
+      const MCOLS = ['blau', 'gruen', 'gelb', 'orange', 'pink', 'rot'];
+      const byId = id => st.nodes.find(n => n.id === id), root = () => st.nodes.find(n => !n.p) || st.nodes[0];
+      const depth = n => { let d = 0, x = n; while (x && x.p && d < 20) { x = byId(x.p); d++; } return d; };
+      const branchCol = n => { let x = n; while (x && x.p && byId(x.p) && byId(x.p).p) x = byId(x.p); return x && x.p ? x.c || 'blau' : 'rot'; };
+      b.innerHTML = `<div class="ctl mm-bar"><button class="btn btn--s" data-act="add" title="Tab">+ ${T('mmBranch')}</button><button class="btn btn--ghost btn--s" data-act="sib" title="Enter">+ ${T('mmSibling')}</button>
+          <span class="mm-cols" role="group" aria-label="${T('wColor')}">${MCOLS.map(c => `<button class="sw" data-mc="${c}" style="background:var(--d-${c})" aria-label="${T('bg_' + c)}"></button>`).join('')}</span>
+          <button class="btn btn--ghost btn--s" data-act="del">${T('delete')}</button><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-act="png">PNG</button></div>
+        <div class="mm" title="${T('mmHint')}"><span class="mm-hint lbl-s">${T('mmHint')}</span><svg class="mm-svg" aria-hidden="true"></svg><div class="mm-nodes"></div></div>`;
+      const area = $('.mm', b), svg = $('.mm-svg', b), box = $('.mm-nodes', b);
+      let editing = null;
+      function draw() {
+        const r = area.getBoundingClientRect(), W = r.width || 1, H = r.height || 1;
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        svg.innerHTML = st.nodes.filter(n => n.p && byId(n.p)).map(n => { const p = byId(n.p), x1 = p.x * W, y1 = p.y * H, x2 = n.x * W, y2 = n.y * H, mx = (x1 + x2) / 2;
+          return `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" stroke="var(--d-${branchCol(n)})" stroke-width="${depth(n) === 1 ? 6 : 3}" fill="none" stroke-linecap="round"/>`; }).join('');
+      }
+      function render() {
+        box.innerHTML = st.nodes.map(n => { const d = depth(n), c = branchCol(n);
+          return `<div class="mm-n mm-d${Math.min(d, 2)} ${st.sel === n.id ? 'is-sel' : ''}" data-n="${n.id}" style="left:${n.x * 100}%;top:${n.y * 100}%;--c:var(--d-${c});--tc:${d === 1 && c === 'rot' || d === 0 ? '#fff' : '#000'}" tabindex="0">${esc(n.t) || `<span class="mm-ph">${d ? T('mmIdea') : T('mmTopic')}</span>`}</div>`; }).join('');
+        draw();
+      }
+      const ro = new ResizeObserver(draw); ro.observe(area);
+      const clamp = v => Math.min(.94, Math.max(.06, v));
+      function addChild(pid) {
+        const p = byId(pid) || root(), R = root(), kids = st.nodes.filter(n => n.p === p.id).length; let x, y;
+        if (!p.p) { const A = [0, 180, 300, 120, 240, 60, 330, 150, 210, 30][kids % 10] * Math.PI / 180; x = p.x + Math.cos(A) * .3; y = p.y + Math.sin(A) * .32; }
+        else { const dx = p.x - R.x || .01, dy = p.y - R.y, L = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx) + ((kids % 2 ? 1 : -1) * Math.ceil(kids / 2) * .45); x = p.x + Math.cos(a) * .17; y = p.y + Math.sin(a) * .2; }
+        const used = st.nodes.filter(n => depth(n) === 1).map(n => n.c);
+        const n = { id: uid(), t: '', x: clamp(x), y: clamp(y), p: p.id, c: !p.p ? (MCOLS.find(c => !used.includes(c)) || MCOLS[kids % MCOLS.length]) : p.c };
+        st.nodes.push(n); st.sel = n.id; save(); render(); edit(n.id);
+      }
+      function edit(id) {
+        const el = box.querySelector(`[data-n="${id}"]`), n = byId(id); if (!el || !n) return;
+        editing = id; el.textContent = n.t; el.contentEditable = 'true'; el.classList.add('is-edit'); el.focus();
+        const rg = document.createRange(); rg.selectNodeContents(el); const s2 = getSelection(); s2.removeAllRanges(); s2.addRange(rg);
+      }
+      function stopEdit() { if (!editing) return; const el = box.querySelector(`[data-n="${editing}"]`), n = byId(editing); if (el && n) n.t = el.textContent.replace(/\s+/g, ' ').trim().slice(0, 120); editing = null; save(); render(); }
+      function del(id) { const n = byId(id); if (!n || !n.p) return; const kill = new Set([id]); let more = true; while (more) { more = false; st.nodes.forEach(x => { if (x.p && kill.has(x.p) && !kill.has(x.id)) { kill.add(x.id); more = true; } }); } st.nodes = st.nodes.filter(x => !kill.has(x.id)); st.sel = n.p; save(); render(); }
+      b.addEventListener('click', e => {
+        const a = e.target.closest('[data-act]'), mc = e.target.closest('[data-mc]');
+        if (mc) { let n = byId(st.sel); while (n && n.p && byId(n.p) && byId(n.p).p) n = byId(n.p); if (n && n.p) { n.c = mc.dataset.mc; save(); render(); } return; }
+        if (!a) return; stopEdit();
+        if (a.dataset.act === 'add') addChild(st.sel);
+        if (a.dataset.act === 'sib') { const n = byId(st.sel); addChild(n && n.p ? n.p : root().id); }
+        if (a.dataset.act === 'del') del(st.sel);
+        if (a.dataset.act === 'png') png();
+      });
+      box.addEventListener('dblclick', e => { const el = e.target.closest('[data-n]'); if (el) edit(el.dataset.n); });
+      area.addEventListener('dblclick', e => { if (!e.target.closest('[data-n]')) { const r = area.getBoundingClientRect(); stopEdit(); const p = byId(st.sel) || root(); addChild(p.id); const n = st.nodes[st.nodes.length - 1]; n.x = clamp((e.clientX - r.left) / r.width); n.y = clamp((e.clientY - r.top) / r.height); save(); render(); edit(n.id); } });
+      box.addEventListener('keydown', e => {
+        const el = e.target.closest('[data-n]'); if (!el) return;
+        if (editing) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); stopEdit(); const f = box.querySelector(`[data-n="${st.sel}"]`); if (f) f.focus(); } else if (e.key === 'Tab') { e.preventDefault(); stopEdit(); addChild(st.sel); } return; }
+        if (e.key === 'Tab') { e.preventDefault(); addChild(el.dataset.n); }
+        else if (e.key === 'Enter') { e.preventDefault(); const n = byId(el.dataset.n); addChild(n && n.p ? n.p : root().id); }
+        else if (e.key === 'F2' || e.key === ' ') { e.preventDefault(); edit(el.dataset.n); }
+        else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); del(el.dataset.n); }
+      });
+      box.addEventListener('focusout', e => { if (editing && e.target.closest && e.target.closest('[data-n]') && e.target.dataset.n === editing) setTimeout(stopEdit, 0); });
+      // glisser un nœud
+      box.addEventListener('pointerdown', e => {
+        const el = e.target.closest('[data-n]'); if (!el || editing === el.dataset.n || e.button !== 0) return;
+        const n = byId(el.dataset.n); if (st.sel !== n.id) { st.sel = n.id; box.querySelectorAll('.mm-n').forEach(x => x.classList.toggle('is-sel', x === el)); }
+        const r = area.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, x0 = n.x, y0 = n.y; let moved = false;
+        el.setPointerCapture(e.pointerId);
+        const mv = ev => { const dx = ev.clientX - sx, dy = ev.clientY - sy; if (!moved && Math.hypot(dx, dy) < 4) return; moved = true; n.x = clamp(x0 + dx / r.width); n.y = clamp(y0 + dy / r.height); el.style.left = n.x * 100 + '%'; el.style.top = n.y * 100 + '%'; draw(); };
+        const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); save(); };
+        el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+      });
+      function png() {
+        const r = area.getBoundingClientRect(), k = 2, cv = document.createElement('canvas'); cv.width = r.width * k; cv.height = r.height * k;
+        const g = cv.getContext('2d'), css = getComputedStyle(document.documentElement), col = c => css.getPropertyValue('--d-' + c).trim() || '#000';
+        g.scale(k, k); g.fillStyle = '#fff'; g.fillRect(0, 0, r.width, r.height); g.lineCap = 'round';
+        st.nodes.filter(n => n.p && byId(n.p)).forEach(n => { const p = byId(n.p), x1 = p.x * r.width, y1 = p.y * r.height, x2 = n.x * r.width, y2 = n.y * r.height, mx = (x1 + x2) / 2; g.strokeStyle = col(branchCol(n)); g.lineWidth = depth(n) === 1 ? 6 : 3; g.beginPath(); g.moveTo(x1, y1); g.bezierCurveTo(mx, y1, mx, y2, x2, y2); g.stroke(); });
+        box.querySelectorAll('[data-n]').forEach(el => { const n = byId(el.dataset.n), q = el.getBoundingClientRect(), x = q.left - r.left, y = q.top - r.top, d = depth(n), c = col(branchCol(n)), cs = getComputedStyle(el);
+          g.fillStyle = d === 0 ? col('rot') : d === 1 ? c : '#fff'; g.strokeStyle = d === 0 ? col('rot') : c; g.lineWidth = 2; g.beginPath(); g.roundRect(x, y, q.width, q.height, 10); g.fill(); g.stroke();
+          g.fillStyle = cs.color; g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n.t || '', x + q.width / 2, y + q.height / 2, q.width - 8); });
+        const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = (root().t || 'mindmap').replace(/[^\w-]+/g, '_') + '.png'; a.click();
+      }
+      render();
+      return () => ro.disconnect();
+    }
+  },
+
+  /* ----- Liste de classe : toute la classe sur la page (absents, cases à cocher) ----- */
+  roster: {
+    glyph: '☰', w: 560, h: 420, init: () => ({ classId: null, mode: 'abs', label: '', checked: {} }),
+    mount(b, wd) {
+      const st = wd.state; if (!st.checked || typeof st.checked !== 'object') st.checked = {};
+      function render() {
+        if (!classById(st.classId)) st.classId = S.classes[0] ? S.classes[0].id : null;
+        const cls = classById(st.classId);
+        if (!cls) { b.innerHTML = `<div class="ctl">${classSelect(null)}</div>`; return; }
+        const L = [...cls.students].sort((a, c) => a.name.localeCompare(c.name, locale())), ck = st.checked[cls.id] || [];
+        const nAbs = L.filter(s => isAbsent(cls.id, s.id)).length, nCk = L.filter(s => ck.includes(s.id)).length;
+        b.innerHTML = `<div class="ctl rs-bar">${classSelect(cls.id)}<div class="seg-s" role="group">${['abs', 'check'].map(m => `<button data-mode="${m}" aria-pressed="${st.mode === m}">${T('rs_' + m)}</button>`).join('')}</div>
+            ${st.mode === 'check' ? `<input class="inp rs-lab" data-role="label" value="${esc(st.label)}" placeholder="${T('rsLabelPh')}" aria-label="${T('rsLabelPh')}"><button class="btn btn--ghost btn--s" data-act="clear">${T('rsClear')}</button>` : ''}</div>
+          <div class="rs-sum">${st.mode === 'check' ? `${st.label ? `<b>${esc(st.label)}</b> · ` : ''}${nCk} / ${L.length} ✓` : `${T('presentCount').replace('{n}', L.length - nAbs)} · ${nAbs} ${T('rsAbsent')}`}</div>
+          <div class="rs-grid" style="--n:${L.length}">${L.map(s => { const abs = isAbsent(cls.id, s.id), on = ck.includes(s.id);
+            return `<button class="rs-n ${abs ? 'is-abs' : ''} ${st.mode === 'check' && on ? 'is-on' : ''}" data-s="${s.id}" aria-pressed="${st.mode === 'check' ? on : abs}">${st.mode === 'check' ? `<span class="rs-box">${on ? '✓' : ''}</span>` : ''}${esc(s.name)}</button>`; }).join('')}</div>`;
+      }
+      b.addEventListener('click', e => {
+        const m = e.target.closest('[data-mode]'); if (m) { st.mode = m.dataset.mode; save(); render(); return; }
+        const s = e.target.closest('[data-s]');
+        if (s) { const id = s.dataset.s; if (st.mode === 'check') { const L = st.checked[st.classId] = st.checked[st.classId] || []; const i = L.indexOf(id); if (i >= 0) L.splice(i, 1); else L.push(id); save(); } else toggleAbsent(st.classId, id); render(); return; }
+        const a = e.target.closest('[data-act=clear]'); if (a) { st.checked[st.classId] = []; save(); render(); }
+      });
+      b.addEventListener('change', e => { if (e.target.dataset.role === 'cls') { st.classId = e.target.value; save(); render(); } });
+      b.addEventListener('input', e => { if (e.target.dataset.role === 'label') { st.label = e.target.value.slice(0, 60); save(); const sm = $('.rs-sum b', b); if (sm) sm.textContent = st.label; } });
+      render();
+    }
+  },
+
+  /* ----- Calculatrice ----- */
+  calc: {
+    glyph: '+−×÷', w: 340, h: 440, init: () => ({ expr: '', res: '' }),
+    mount(b, wd) {
+      const st = wd.state;
+      const KEYS = [['C', 'fn'], ['(', 'fn'], [')', 'fn'], ['÷', 'op'], ['7'], ['8'], ['9'], ['×', 'op'], ['4'], ['5'], ['6'], ['−', 'op'], ['1'], ['2'], ['3'], ['+', 'op'], ['⌫', 'fn'], ['0'], ['.'], ['=', 'eq']];
+      b.innerHTML = `<div class="calc" tabindex="0"><div class="calc-screen"><div class="calc-expr"></div><div class="calc-res"></div></div>
+        <div class="calc-keys">${KEYS.map(([k, t]) => `<button class="ck ${t === 'op' ? 'ck--op' : ''} ${t === 'eq' ? 'ck--eq' : ''}" data-k="${k}">${k}</button>`).join('')}</div></div>`;
+      const ex = $('.calc-expr', b), rs = $('.calc-res', b);
+      const show = () => { ex.textContent = st.expr || ' '; rs.textContent = st.res !== '' ? st.res : (st.expr ? '' : '0'); };
+      function press(k) {
+        if (k === 'C') { st.expr = ''; st.res = ''; }
+        else if (k === '⌫') st.expr = st.expr.slice(0, -1);
+        else if (k === '=') {
+          try { const v = evalExpr(st.expr); st.res = fmtNum(v); }
+          catch (e) { st.res = T('error'); }
+        } else {
+          if (st.res !== '' && st.res !== T('error') && /[+−×÷]/.test(k)) st.expr = st.res.replace(/’/g, '').replace(',', '.') + k;
+          else if (st.res !== '' && /[0-9.(]/.test(k)) st.expr = k;
+          else st.expr += k;
+          st.res = '';
+        }
+        save(); show();
+      }
+      b.addEventListener('click', e => { const k = e.target.closest('[data-k]'); if (k) press(k.dataset.k); });
+      $('.calc', b).addEventListener('keydown', e => {
+        const map = { '*': '×', '/': '÷', '-': '−', '+': '+', 'Enter': '=', '=': '=', 'Backspace': '⌫', 'Escape': 'C', ',': '.' };
+        const k = map[e.key] || (/^[0-9.()]$/.test(e.key) ? e.key : null);
+        if (k) { e.preventDefault(); press(k); }
+      });
+      show();
+    }
+  },
+
+  /* ----- Dessin (crayon + formes toutes faites) ----- */
+  draw: {
+    icon: 'paint-palette', w: 680, h: 460, init: () => ({ img: '', color: '#000000', size: 6, tool: 'pen', fill: false }),
+    mount(b, wd) {
+      const st = wd.state; st.tool = st.tool || 'pen';
+      const COLORS = ['#000000', '#88004A', '#575757', '#29B8D8', '#8CC63F', '#F5C300', '#F07D00', '#E8507A'];
+      const TOOLS = [['pen', '✎'], ['line', '╱'], ['arrow', '➜'], ['rect', '▭'], ['ellipse', '◯'], ['triangle', '△'], ['star', '☆']];
+      b.innerHTML = `<div class="dr-tools">
+          <div class="dr-shapes" role="group" aria-label="${T('shapes')}">${TOOLS.map(([k, g]) => `<button class="tb" data-tool="${k}" aria-pressed="${st.tool === k}" title="${T('sh_' + k)}" aria-label="${T('sh_' + k)}">${g}</button>`).join('')}</div>
+          <label class="chk" title="${T('fillShape')}"><input type="checkbox" data-role="fill" ${st.fill ? 'checked' : ''}> ${T('fill')}</label>
+          <span class="dock-sep" style="margin:2px"></span>
+          ${COLORS.map(c => `<button class="sw" style="background:${c}" data-c="${c}" aria-label="${c}" aria-pressed="${st.color === c}"></button>`).join('')}
+          <button class="tb" data-c="eraser" aria-pressed="${st.color === 'eraser'}">${T('eraser')}</button>
+          <select class="inp" data-role="size" aria-label="${T('thickness')}">${[3, 6, 12, 24].map(s => `<option value="${s}" ${s === st.size ? 'selected' : ''}>${s} px</option>`).join('')}</select>
+          <span class="sp" style="flex:1"></span>
+          <button class="btn btn--s btn--ghost" data-act="undo" title="${T('undo')}">↶</button>
+          <button class="btn btn--s btn--ghost" data-act="clear">${T('clear')}</button>
+          <button class="btn btn--s" data-act="png">PNG</button>
+        </div><div class="dr-canvas"><canvas></canvas></div>`;
+      const wrap = $('.dr-canvas', b), cv = $('canvas', b), g = cv.getContext('2d');
+      let drawing = false, last = null, start = null, snap = null, saveTimer = null; const hist = [];
+      function loadImg() { if (!st.img) return; const im = new Image(); im.onload = () => g.drawImage(im, 0, 0, im.width, im.height); im.src = st.img; }
+      function fit() {
+        const r = wrap.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1;
+        const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+        if (cv.width === W && cv.height === H) return;
+        const old = cv.width > 1 ? cv.toDataURL() : null;
+        cv.width = W; cv.height = H; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+        if (old) { const im = new Image(); im.onload = () => g.drawImage(im, 0, 0); im.src = old; } else loadImg();
+      }
+      const ro = new ResizeObserver(fit); ro.observe(wrap);
+      const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+      const pen = () => { const dpr = window.devicePixelRatio || 1; const col = st.color === 'eraser' ? '#fff' : st.color; g.strokeStyle = col; g.fillStyle = col; g.lineWidth = (st.color === 'eraser' ? st.size * 3 : st.size) * dpr; g.lineCap = 'round'; g.lineJoin = 'round'; };
+      cv.addEventListener('pointerdown', e => {
+        drawing = true; cv.setPointerCapture(e.pointerId); last = start = pos(e);
+        hist.push(g.getImageData(0, 0, cv.width, cv.height)); if (hist.length > 15) hist.shift();
+        if (st.tool === 'pen' || st.color === 'eraser') stroke(last, last); else snap = hist[hist.length - 1];
+      });
+      cv.addEventListener('pointermove', e => {
+        if (!drawing) return; const p = pos(e);
+        if (st.tool === 'pen' || st.color === 'eraser') { stroke(last, p); last = p; }
+        else { g.putImageData(snap, 0, 0); shape(start, p, e.shiftKey); }
+      });
+      const end = () => { if (!drawing) return; drawing = false; snap = null; clearTimeout(saveTimer); saveTimer = setTimeout(() => { st.img = cv.toDataURL('image/png'); save(); }, 400); };
+      cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+      function stroke(a, c) { pen(); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.stroke(); }
+      function shape(a, c, square) {
+        pen();
+        let [x0, y0] = a, [x1, y1] = c;
+        if (square && st.tool !== 'line' && st.tool !== 'arrow') { const d = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); x1 = x0 + Math.sign(x1 - x0 || 1) * d; y1 = y0 + Math.sign(y1 - y0 || 1) * d; }
+        const fill = st.fill && !['line', 'arrow'].includes(st.tool);
+        g.beginPath();
+        if (st.tool === 'line') { g.moveTo(x0, y0); g.lineTo(x1, y1); }
+        if (st.tool === 'arrow') {
+          g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.beginPath();
+          const ang = Math.atan2(y1 - y0, x1 - x0), hl = Math.max(14, g.lineWidth * 4);
+          g.moveTo(x1, y1); g.lineTo(x1 - hl * Math.cos(ang - 0.45), y1 - hl * Math.sin(ang - 0.45)); g.lineTo(x1 - hl * Math.cos(ang + 0.45), y1 - hl * Math.sin(ang + 0.45)); g.closePath(); g.fill();
+          return;
+        }
+        if (st.tool === 'rect') g.rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+        if (st.tool === 'ellipse') g.ellipse((x0 + x1) / 2, (y0 + y1) / 2, Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, 0, 0, Math.PI * 2);
+        if (st.tool === 'triangle') { g.moveTo((x0 + x1) / 2, Math.min(y0, y1)); g.lineTo(Math.max(x0, x1), Math.max(y0, y1)); g.lineTo(Math.min(x0, x1), Math.max(y0, y1)); g.closePath(); }
+        if (st.tool === 'star') {
+          const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.abs(x1 - x0) / 2, ry = Math.abs(y1 - y0) / 2;
+          for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.45 : 1, an = -Math.PI / 2 + i * Math.PI / 5; const px = cx + rx * r * Math.cos(an), py = cy + ry * r * Math.sin(an); i ? g.lineTo(px, py) : g.moveTo(px, py); }
+          g.closePath();
+        }
+        fill ? g.fill() : g.stroke();
+      }
+      b.addEventListener('click', e => {
+        const tl = e.target.closest('[data-tool]');
+        if (tl) { st.tool = tl.dataset.tool; if (st.color === 'eraser') { st.color = '#000000'; b.querySelectorAll('[data-c]').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === st.color)); } b.querySelectorAll('[data-tool]').forEach(x => x.setAttribute('aria-pressed', x === tl)); save(); return; }
+        const c = e.target.closest('[data-c]');
+        if (c) { st.color = c.dataset.c; b.querySelectorAll('[data-c]').forEach(x => x.setAttribute('aria-pressed', x === c)); save(); return; }
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'undo' && hist.length) { const im = hist.pop(); if (im.width === cv.width && im.height === cv.height) g.putImageData(im, 0, 0); st.img = cv.toDataURL('image/png'); save(); }
+        if (a.dataset.act === 'clear') { hist.push(g.getImageData(0, 0, cv.width, cv.height)); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); st.img = ''; save(); }
+        if (a.dataset.act === 'png') { const l = document.createElement('a'); l.download = `${T('drawing')}-${todayISO()}.png`; l.href = cv.toDataURL('image/png'); l.click(); }
+      });
+      b.addEventListener('change', e => {
+        if (e.target.dataset.role === 'size') { st.size = +e.target.value; save(); }
+        if (e.target.dataset.role === 'fill') { st.fill = e.target.checked; save(); }
+      });
+      return () => { ro.disconnect(); clearTimeout(saveTimer); };
+    }
+  },
+
+  /* ----- Planning de la leçon (icônes, liste ou checklist) ----- */
+  plan: {
+    icon: 'task-list', w: 400, h: 400, init: () => ({ title: '', items: [], mode: 'check' }),
+    mount(b, wd) {
+      const st = wd.state; st.mode = st.mode || 'check';
+      let editing = !st.items.length, draft = null;
+      function render() {
+        if (editing) {
+          draft = draft || st.items.map(i => ({ ...i }));
+          if (!draft.length) draft.push({ t: '', d: false, icon: '' });
+          b.innerHTML = `<div class="panel-sub" style="padding:10px;gap:8px">
+            <label class="field"><span>${T('planTitle')}</span><input class="inp" data-role="title" value="${esc(st.title)}" placeholder="${T('w_plan')}"></label>
+            <div class="row"><span class="lbl-s">${T('display')}</span><div class="seg-s" role="group">${['check', 'list'].map(m => `<button data-mode="${m}" aria-pressed="${st.mode === m}">${T('plan_' + m)}</button>`).join('')}</div></div>
+            <div class="plan-edit">${draft.map((it, i) => `<div class="plan-erow">
+              <button class="ic-btn" data-pick="${i}" title="${T('chooseIcon')}" aria-label="${T('chooseIcon')}">${it.icon ? ICON(it.icon) : '<span>+</span>'}</button>
+              <input class="inp" data-t="${i}" value="${esc(it.t)}" placeholder="${T('activity')} ${i + 1}">
+              <button class="w-x" data-up="${i}" aria-label="↑" title="↑">↑</button><button class="w-x" data-del="${i}" aria-label="${T('delete')}" title="${T('delete')}">×</button></div>`).join('')}</div>
+            <div class="row"><button class="btn btn--s btn--ghost" data-act="addrow">+ ${T('addActivity')}</button><span style="flex:1"></span><button class="btn" data-act="ok">OK</button></div></div>`;
+          return;
+        }
+        b.innerHTML = `${st.title ? `<div class="plan-title">${esc(st.title)}</div>` : ''}<div class="plan-list">${st.items.map((it, i) => {
+          const lead = it.icon ? `<span class="plan-ic">${ICON(it.icon)}</span>` : `<span class="plan-n">${i + 1}</span>`;
+          return st.mode === 'check'
+            ? `<label class="plan-item ${it.d ? 'is-done' : ''}">${lead}<span class="plan-t">${esc(it.t)}</span><input type="checkbox" data-i="${i}" ${it.d ? 'checked' : ''}></label>`
+            : `<div class="plan-item">${lead}<span class="plan-t">${esc(it.t)}</span></div>`;
+        }).join('')}</div>
+          <div class="ctl"><button class="btn btn--s btn--ghost" data-act="edit">${T('edit')}</button>${st.mode === 'check' ? `<button class="btn btn--s btn--ghost" data-act="uncheck">${T('uncheckAll')}</button>` : ''}</div>`;
+      }
+      const readDraft = () => { b.querySelectorAll('[data-t]').forEach(inp => { draft[+inp.dataset.t].t = inp.value; }); const ti = $('[data-role=title]', b); if (ti) st.title = ti.value.trim(); };
+      b.addEventListener('change', e => { if (e.target.dataset.i !== undefined) { st.items[+e.target.dataset.i].d = e.target.checked; save(); render(); } });
+      b.addEventListener('click', e => {
+        const md = e.target.closest('[data-mode]'); if (md) { readDraft(); st.mode = md.dataset.mode; save(); render(); return; }
+        const pk = e.target.closest('[data-pick]');
+        if (pk) { readDraft(); const i = +pk.dataset.pick; iconPicker(draft[i].icon, ic => { draft[i].icon = ic; render(); }); return; }
+        const up = e.target.closest('[data-up]'); if (up) { readDraft(); const i = +up.dataset.up; if (i > 0) [draft[i - 1], draft[i]] = [draft[i], draft[i - 1]]; render(); return; }
+        const del = e.target.closest('[data-del]'); if (del) { readDraft(); draft.splice(+del.dataset.del, 1); render(); return; }
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'addrow') { readDraft(); draft.push({ t: '', d: false, icon: '' }); render(); const ins = b.querySelectorAll('[data-t]'); ins[ins.length - 1].focus(); }
+        if (a.dataset.act === 'edit') { editing = true; draft = null; render(); }
+        if (a.dataset.act === 'uncheck') { st.items.forEach(i => i.d = false); save(); render(); }
+        if (a.dataset.act === 'ok') { readDraft(); st.items = draft.map(i => ({ ...i, t: i.t.trim() })).filter(i => i.t || i.icon); draft = null; editing = !st.items.length; save(); render(); }
+      });
+      b.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.t !== undefined) { e.preventDefault(); $('[data-act=addrow]', b).click(); } });
+      render();
+    }
+  },
+
+  /* ----- Sticker (icône posée sur la page) ----- */
+  sticker: {
+    icon: 'star-1', w: 180, h: 200, cls: 'w--sticker', init: () => ({ icon: '', label: '' }),
+    mount(b, wd) {
+      const st = wd.state;
+      function render() {
+        if (!st.icon) { b.innerHTML = `<div class="big"><button class="btn btn--s" data-act="pick">${T('chooseIcon')}</button></div>`; return; }
+        b.innerHTML = `<button class="stk" data-act="pick" title="${T('changeIcon')}">${ICON(st.icon)}</button>
+          <input class="stk-lbl" data-role="lbl" value="${esc(st.label)}" placeholder="${T('stickerLabel')}" aria-label="${T('stickerLabel')}">`;
+      }
+      b.addEventListener('click', e => { if (e.target.closest('[data-act=pick]')) iconPicker(st.icon, ic => { st.icon = ic; save(); render(); }); });
+      b.addEventListener('input', e => { if (e.target.dataset.role === 'lbl') { st.label = e.target.value; save(); } });
+      render();
+      if (!st.icon) setTimeout(() => iconPicker('', ic => { st.icon = ic; save(); render(); }), 50);
+    }
+  },
+
+  /* ----- Symboles de travail : volume, forme sociale, activité (icônes) ----- */
+  work: {
+    icon: 'chat-two-bubbles-oval', w: 560, h: 300, compact: true, init: () => ({ vol: 0, soc: 0, act: null, compact: false }),
+    mount(b, wd) {
+      const st = wd.state;
+      const CATS = [
+        ['vol', T('wkVolume'), [['ear-hearing', 'wk_silence'], ['chat-bubble-oval', 'wk_whisper'], ['chat-two-bubbles-oval', 'wk_talk']]],
+        ['soc', T('wkSocial'), [['user-single-neutral-male', 'wk_alone'], ['user-multiple-group', 'wk_pairs'], ['collaborations-idea', 'wk_group'], ['class-lesson', 'wk_plenum']]],
+        ['act', T('wkActivity'), [['ear-hearing', 'wk_listen'], ['book-reading', 'wk_read'], ['pencil', 'wk_write'], ['politics-speech', 'wk_speak'], ['magnifying-glass', 'wk_search'], ['computer-pc-desktop', 'wk_computer'], ['help-question-1', 'wk_ask']]]];
+      function render() {
+        const shown = CATS.filter(([k]) => st[k] !== null && st[k] !== undefined);
+        b.innerHTML = `<div class="wk-tiles">${shown.length ? shown.map(([k, , L]) => { const [ic, lb] = L[st[k]] || L[0];
+            return `<button class="wk-tile" data-cycle="${k}" title="${T('wkCycle')}">${ICON(ic)}<span>${T(lb)}</span></button>`; }).join('') : `<p class="lbl-s">${T('wkNone')}</p>`}</div>
+          <div class="wk-pick full-only">${CATS.map(([k, name, L]) => `<div class="wk-row"><span class="lbl-s">${name}</span>
+            <button class="wk-opt" data-set="${k}|" aria-pressed="${st[k] === null}">—</button>${L.map(([ic, lb], i) => `<button class="wk-opt" data-set="${k}|${i}" aria-pressed="${st[k] === i}" title="${T(lb)}" aria-label="${T(lb)}">${ICON(ic)}</button>`).join('')}</div>`).join('')}</div>`;
+      }
+      b.addEventListener('click', e => {
+        const s = e.target.closest('[data-set]'); if (s) { const [k, v] = s.dataset.set.split('|'); st[k] = v === '' ? null : +v; save(); render(); return; }
+        const c = e.target.closest('[data-cycle]'); if (c) { const k = c.dataset.cycle, L = CATS.find(x => x[0] === k)[2]; st[k] = (st[k] + 1) % L.length; save(); render(); }
+      });
+      render();
+    }
+  },
+
+  /* ----- Feu tricolore ----- */
+  light: {
+    glyph: '●', w: 260, h: 420, compact: true, init: () => ({ on: 2, labels: ['', '', ''], compact: false }),
+    mount(b, wd) {
+      const st = wd.state; st.labels = st.labels || ['', '', ''];
+      const COLS = ['rot', 'gelb', 'gruen'], DEF = ['tl_red', 'tl_yellow', 'tl_green'];
+      function render() {
+        b.innerHTML = `<div class="tl"><div class="tl-box">${COLS.map((c, i) => `<button class="tl-lamp tl-${c} ${st.on === i ? 'is-on' : ''}" data-lamp="${i}" aria-pressed="${st.on === i}" aria-label="${esc(st.labels[i] || T(DEF[i]))}"></button>`).join('')}</div>
+          ${st.on !== null && st.labels[st.on] ? `<div class="tl-cap">${esc(st.labels[st.on])}</div>` : ''}</div>
+          <div class="tl-edit full-only">${COLS.map((c, i) => `<label class="tl-in"><span class="sw" style="background:var(--d-${c})"></span><input class="inp" data-lbl="${i}" value="${esc(st.labels[i])}" placeholder="${T('tlCaption')}" aria-label="${T('tlCaption')} ${T(DEF[i])}"></label>`).join('')}</div>`;
+      }
+      b.addEventListener('click', e => { const l = e.target.closest('[data-lamp]'); if (l) { const i = +l.dataset.lamp; st.on = st.on === i ? null : i; save(); render(); } });
+      b.addEventListener('input', e => { const i = e.target.dataset.lbl; if (i !== undefined) { st.labels[+i] = e.target.value; save(); const cap = $('.tl-cap', b); if (+i === st.on) { if (cap) cap.textContent = e.target.value; else render(); } } });
+      render();
+    }
+  },
+
+  /* ----- Devoirs : repris de l'agenda (copie non chiffrée des textes de devoirs) ----- */
+  homework: {
+    icon: 'book-reading', w: 480, h: 320, compact: true, init: () => ({ classId: '', compact: false }),
+    mount(b, wd) {
+      const st = wd.state;
+      function render() {
+        const all = S.homework || [], today = todayISO();
+        const L0 = all.filter(h => !st.classId || h.classId === st.classId);
+        // devoirs « en cours » : depuis la dernière leçon passée (ou d'aujourd'hui) + les suivants planifiés
+        const past = L0.filter(h => h.date <= today), start = past.length ? past[past.length - 1].date : today;
+        const L = L0.filter(h => h.date >= start).slice(0, 6);
+        const fmt = d => new Date(d + 'T12:00:00').toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
+        const classes = [...new Map(all.filter(h => h.classId).map(h => [h.classId, h.cls])).entries()];
+        b.innerHTML = `<div class="ctl full-only"><select class="inp" data-role="cls" aria-label="${T('class')}"><option value="">${T('allClasses')}</option>${classes.map(([id, n]) => `<option value="${id}" ${id === st.classId ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+          <div class="hw-list">${L.length ? L.map(h => `<div class="hw-item ${h.date === today ? 'is-today' : h.date > today ? 'is-next' : ''}"><div class="hw-top"><b>${T('hwGiven')} ${fmt(h.date)}</b>${!st.classId && h.cls ? `<span class="tag">${esc(h.cls)}</span>` : ''}${h.topic ? `<span class="lbl-s">${esc(h.topic)}</span>` : ''}</div><div class="rt">${cleanHTML(h.html)}</div></div>`).join('')
+            : `<div class="big"><p class="lbl-s">${T('hwEmpty')}</p></div>`}</div>`;
+      }
+      b.addEventListener('change', e => { if (e.target.dataset.role === 'cls') { st.classId = e.target.value; save(); render(); } });
+      window.addEventListener('didac-homework', render);
+      render();
+      return () => window.removeEventListener('didac-homework', render);
+    }
+  },
+
+  /* ----- Sondage rapide : l'enseignant·e compte les mains levées ----- */
+  poll: {
+    icon: 'politics-vote-2', w: 520, h: 340, compact: true, init: () => ({ kind: 'thumbs', q: '', labels: ['A', 'B', 'C', 'D'], counts: [0, 0, 0, 0], hide: false, compact: false }),
+    mount(b, wd) {
+      const st = wd.state;
+      const SURF = ['gelb', 'blau', 'gruen', 'orange'];
+      const opts = () => st.kind === 'thumbs' ? [['like-1', T('pl_yes')], ['help-question-1', T('pl_unsure')], ['sad-face', T('pl_no')]]
+        : st.kind === 'yn' ? [['like-1', T('pl_yes')], ['sad-face', T('pl_no')]] : st.labels.map(l => [null, l]);
+      let lastVote = [];
+      function render() {
+        const O = opts(), C = O.map((_, i) => st.counts[i] || 0), tot = C.reduce((a, c) => a + c, 0), mx = Math.max(1, ...C);
+        b.innerHTML = `<input class="pl-q" data-role="q" value="${esc(st.q)}" placeholder="${T('pollQ')}" aria-label="${T('pollQ')}">
+          <div class="pl-bars">${O.map(([ic, lb], i) => `<button class="pl-opt" data-vote="${i}" title="${T('pollAdd')}">
+            <span class="pl-track"><span class="pl-bar" style="height:${st.hide ? 0 : C[i] / mx * 100}%;background:var(--d-${SURF[i]})"></span></span>
+            <span class="pl-n">${st.hide ? '?' : C[i]}</span><span class="pl-lb">${ic ? ICON(ic) : ''}<span>${esc(lb)}</span></span></button>`).join('')}</div>
+          <div class="ctl"><span class="lbl-s">${T('pollTotal').replace('{n}', tot)}</span><span style="flex:1"></span>
+            <button class="btn btn--ghost btn--s" data-act="hide">${st.hide ? T('pollShow') : T('pollHide')}</button>
+            <button class="btn btn--ghost btn--s" data-act="undo" ${tot ? '' : 'disabled'} aria-label="${T('pollUndo')}" title="${T('pollUndo')}">−1</button>
+            <button class="btn btn--ghost btn--s" data-act="reset">${T('reset')}</button></div>
+          <div class="ctl full-only"><div class="seg-s" role="group" aria-label="${T('pollKind')}">${['thumbs', 'yn', 'abcd'].map(k => `<button data-kind="${k}" aria-pressed="${st.kind === k}">${T('pk_' + k)}</button>`).join('')}</div>
+            ${st.kind === 'abcd' ? st.labels.map((l, i) => `<input class="inp pl-in" data-lbl="${i}" value="${esc(l)}" aria-label="${T('pollOption')} ${i + 1}">`).join('') : ''}</div>`;
+      }
+      b.addEventListener('click', e => {
+        const v = e.target.closest('[data-vote]'); if (v) { const i = +v.dataset.vote; st.counts[i] = (st.counts[i] || 0) + 1; lastVote.push(i); save(); render(); return; }
+        const k = e.target.closest('[data-kind]'); if (k) { st.kind = k.dataset.kind; st.counts = [0, 0, 0, 0]; lastVote = []; save(); render(); return; }
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'hide') st.hide = !st.hide;
+        if (a.dataset.act === 'reset') { st.counts = [0, 0, 0, 0]; lastVote = []; }
+        if (a.dataset.act === 'undo') { const i = lastVote.length ? lastVote.pop() : st.counts.findIndex(c => c > 0); if (i >= 0 && st.counts[i] > 0) st.counts[i]--; }
+        save(); render();
+      });
+      b.addEventListener('input', e => {
+        if (e.target.dataset.role === 'q') { st.q = e.target.value; save(); }
+        const i = e.target.dataset.lbl;
+        if (i !== undefined) { st.labels[+i] = e.target.value; save(); const lb = b.querySelectorAll('.pl-lb span')[+i]; if (lb) lb.textContent = e.target.value; }
+      });
+      render();
+    }
+  },
+
+  /* ----- Image ----- */
+  image: {
+    glyph: 'IMG', w: 480, h: 360, init: () => ({ src: '' }),
+    mount(b, wd) {
+      const st = wd.state;
+      function render() {
+        b.innerHTML = st.src ? `<div class="img-box"><img src="${st.src}" alt="${T('w_image')}"></div><div class="ctl"><label class="btn btn--s btn--ghost">${T('changeImage')}<input type="file" accept="image/*" hidden></label></div>`
+          : `<div class="big"><div><p class="lbl-s">${T('imageHint')}</p><label class="btn">${T('chooseImage')}<input type="file" accept="image/*" hidden></label></div></div>`;
+        $('input', b).onchange = async e => { const f = e.target.files[0]; if (!f) return; st.src = await shrinkImage(f, 1400); if (!save(true)) { st.src = ''; alertBox(T('storageFull')); } render(); };
+      }
+      render();
+    }
+  }
+};
+const ORDER = ['clock', 'timer', 'schedule', 'stopwatch', 'random', 'flash', 'exo', 'groups', 'seats', 'dice', 'goose', 'countdown', 'plan', 'homework', 'work', 'light', 'poll', 'rec', 'text', 'sticker', 'image', 'embed', 'calc', 'draw'];
+
+/* ---------- Choix d'une icône (planning, stickers) ---------- */
+function iconPicker(current, onPick) {
+  const names = Object.keys(window.DIDAC_ICONS || {}).filter(k => k.startsWith('couleur/')).map(k => k.slice(8));
+  openDlg(`<h2>${T('chooseIcon')}</h2>
+    <div class="ic-grid">${names.map(n => `<button class="ic-btn ic-btn--l" data-ic="${n}" aria-pressed="${n === current}" title="${n.replace(/-/g, ' ')}" aria-label="${n.replace(/-/g, ' ')}">${ICON(n)}</button>`).join('')}</div>
+    <div class="row"><button class="btn btn--ghost btn--s" data-ic="">${T('noIcon')}</button><span style="flex:1"></span><span class="lbl-s">${T('iconCredit')}</span><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button></div>`, body => {
+    body.onclick = e => { const b = e.target.closest('[data-ic]'); if (!b) return; closeDlg(); onPick(b.dataset.ic); };
+  });
+}
+
+/* ---------- Images : réduction avant stockage local ---------- */
+function shrinkImage(file, max) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => { const im = new Image(); im.onload = () => {
+      const k = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      res(c.toDataURL('image/jpeg', 0.82)); }; im.onerror = rej; im.src = r.result; };
+    r.onerror = rej; r.readAsDataURL(file);
+  });
+}
+function alertBox(msg) { openDlg(`<h2>${T('error')}</h2><p>${msg}</p><div class="row row--end"><button class="btn" data-act="closeDlg">${T('ok')}</button></div>`); }
+
+/* ---------- Calculatrice : analyseur sûr (pas d'eval) ---------- */
+function evalExpr(src) {
+  const s = src.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\s+/g, '');
+  let i = 0;
+  const peek = () => s[i];
+  function num() {
+    const m = /^\d*\.?\d+(?:e[+-]?\d+)?|^\d+\./i.exec(s.slice(i)); if (!m) throw new Error('num');
+    i += m[0].length; return parseFloat(m[0]);
+  }
+  function factor() {
+    if (peek() === '-') { i++; return -factor(); }
+    if (peek() === '+') { i++; return factor(); }
+    if (peek() === '(') { i++; const v = expr(); if (peek() === ')') i++; return v; }
+    return num();
+  }
+  function term() { let v = factor(); while (peek() === '*' || peek() === '/') { const o = s[i++]; const r = factor(); v = o === '*' ? v * r : v / r; } return v; }
+  function expr() { let v = term(); while (peek() === '+' || peek() === '-') { const o = s[i++]; const r = term(); v = o === '+' ? v + r : v - r; } return v; }
+  if (!s) return 0;
+  const v = expr(); if (i < s.length || !isFinite(v)) throw new Error('syntax'); return v;
+}
+function fmtNum(v) { return String(parseFloat(v.toPrecision(12))); }
+
+/* ---------- Texte enrichi sûr (gras + surlignage), partagé avec l'espace prof ---------- */
+const ALLOWED = new Set(['b', 'strong', 'i', 'em', 'u', 'br', 'div', 'p', 'span', 'ul', 'ol', 'li']);
+/* ---------- Tableaux dans l'outil Texte ---------- */
+const TBL_SVG = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="16" height="14" rx="1.5"/><path d="M2 8h16M2 12.5h16M8 3v14M13 3v14"/></svg>';
+// tableau collé depuis Word / Excel / Google Sheets / une page web : on garde la structure et le gras/italique, rien d'autre
+function pasteTableHTML(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const KEEP = new Set(['table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'b', 'strong', 'i', 'em', 'u', 'br', 'p', 'ul', 'ol', 'li']);
+  doc.querySelectorAll('script, style, meta, link, title, colgroup, col, xml, img, svg, iframe, object').forEach(n => n.remove());
+  (function walk(n) {
+    for (const c of [...n.childNodes]) {
+      if (c.nodeType === 8) { c.remove(); continue; }
+      if (c.nodeType !== 1) continue;
+      walk(c);
+      const tag = c.tagName.toLowerCase();
+      // Excel/Sheets mettent le gras en style : on le convertit
+      const stl = c.getAttribute('style') || '';
+      if (!KEEP.has(tag)) {
+        if (/font-weight:\s*(bold|[6-9]00)/i.test(stl)) { const bb = doc.createElement('b'); bb.append(...c.childNodes); c.replaceWith(bb); }
+        else c.replaceWith(...c.childNodes);
+        continue;
+      }
+      for (const a of [...c.attributes]) if (!((a.name === 'colspan' || a.name === 'rowspan') && /^\d{1,2}$/.test(a.value) && /^t[dh]$/.test(tag))) c.removeAttribute(a.name);
+      if ((tag === 'td' || tag === 'th') && /font-weight:\s*(bold|[6-9]00)/i.test(stl) && tag === 'td') { const bb = doc.createElement('b'); bb.append(...c.childNodes); c.appendChild(bb); }
+    }
+  })(doc.body);
+  // paragraphes Word dans les cellules → retours à la ligne
+  doc.querySelectorAll('td p, th p').forEach(p => { const nx = p.nextElementSibling; p.replaceWith(...p.childNodes, ...(nx ? [doc.createElement('br')] : [])); });
+  doc.querySelectorAll('table').forEach(t => { t.className = 'tx-tbl'; t.querySelectorAll('td, th').forEach(c => { if (!c.textContent.trim() && !c.querySelector('br')) c.innerHTML = '<br>'; }); });
+  return doc.body.innerHTML.trim();
+}
+// texte avec tabulations (copie de tableur sans HTML) → tableau
+function tsvTable(t) {
+  const rows = t.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map(r => r.split('\t'));
+  const C = Math.max(...rows.map(r => r.length)); if (C < 2) return null;
+  return '<table class="tx-tbl">' + rows.map(r => '<tr>' + Array.from({ length: C }, (_, i) => `<td>${r[i] ? esc(r[i]) : '<br>'}</td>`).join('') + '</tr>').join('') + '</table>';
+}
+function cleanHTML(html) {
+  html = String(html || '');
+  if (!/[<>]/.test(html)) html = esc(html).replace(/\n/g, '<br>');
+  const doc = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html'); const root0 = doc.body.firstChild;
+  (function walk(n) {
+    for (const c of [...n.childNodes]) {
+      if (c.nodeType === 3) continue;
+      if (c.nodeType !== 1) { c.remove(); continue; }
+      const tag = c.tagName.toLowerCase();
+      if (['script', 'style', 'iframe', 'object', 'img', 'svg'].includes(tag)) { c.remove(); continue; }
+      walk(c);
+      if (!ALLOWED.has(tag)) { c.replaceWith(...c.childNodes); continue; }
+      for (const a of [...c.attributes]) if (!(a.name === 'class' && /^hl-(gelb|blau|gruen|orange|pink)$/.test(a.value))) c.removeAttribute(a.name);
+    }
+  })(root0);
+  return root0.innerHTML;
+}
+
+/* ---------- Export PDF (impression navigateur → « Enregistrer en PDF ») ---------- */
+function exportPDF(html, title) {
+  const base = location.href.replace(/[^/]*$/, '');
+  const doc = `<!doctype html><html lang="${S.lang}"><head><meta charset="utf-8"><title>${esc(title || T('textExport'))}</title>
+  <link rel="stylesheet" href="${base}fonts/fonts.css">
+  <style>@page{size:A4;margin:18mm 20mm 20mm}body{font-family:"Atkinson Hyperlegible Next",Verdana,sans-serif;font-weight:300;font-size:12pt;line-height:1.45;color:#000;margin:0}
+  header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid #DADADA;padding-bottom:8px;margin-bottom:18px}
+  header img{height:12mm} header span{font-size:9pt;color:#575757;font-weight:400}
+  b,strong{font-weight:700}.hl{background:#F5C300}table{border-collapse:collapse;margin:.4em 0}td,th{border:1px solid #878787;padding:3pt 6pt;vertical-align:top;text-align:left}th{background:#DADADA;font-weight:700}
+  footer{position:fixed;bottom:0;left:0;right:0;font-size:8.5pt;color:#575757;font-weight:400;border-top:1px solid #DADADA;padding-top:4px}
+  </style></head><body><header><span></span><span>${new Date().toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })}</span></header>
+  <main>${html}</main></body></html>`;
+  const fr = $('#printFrame');
+  fr.onload = () => { setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { console.error(e); } }, 400); fr.onload = null; };
+  fr.srcdoc = doc;
+}
+
+/* =====================================================================
+   PAGES ET WIDGETS À L'ÉCRAN
+   ===================================================================== */
+const board = $('#board');
+board.addEventListener('scroll', () => { board.scrollTop = 0; board.scrollLeft = 0; });
+const mounted = new Map(); // id → { el, cleanup }
+const page = () => S.pages[S.current] || S.pages[0];
+const pageName = (p, i) => p.name || `${T('page')} ${S.pages.filter((x, j) => j <= i && x.course === p.course).length || i + 1}`;
+
+/* ---------- Onglets + catalogue des pages ----------
+   Barre : pages épinglées + 3 dernières ouvertes + page active. Toutes les pages : catalogue avec recherche. */
+const MAX_AUTO_PIN = 8;
+const isPinned = p => p.pinned !== false;
+const curCourse = () => (S.pages[S.current] || S.pages[0] || {}).course || (S.courses[0] || {}).id;
+const courseById = id => S.courses.find(c => c.id === id);
+const courseName = c => c ? (c.name || T('defaultCourse')) : '';
+function newPage(name, course) {
+  course = course || curCourse();
+  const p = { id: uid(), name: name || '', bg: 'blanc', widgets: [], created: Date.now(), course };
+  p.pinned = S.pages.filter(x => x.course === course && isPinned(x)).length < MAX_AUTO_PIN;
+  S.pages.push(p); return p;
+}
+function tabVisible(p, i) { return isPinned(p) || i === S.current || (S.recent || []).includes(p.id); }
+const CAT_SVG = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="1" y="1" width="7.5" height="7.5" rx="1.5"/><rect x="11.5" y="1" width="7.5" height="7.5" rx="1.5"/><rect x="1" y="11.5" width="7.5" height="7.5" rx="1.5"/><rect x="11.5" y="11.5" width="7.5" height="7.5" rx="1.5"/></svg>';
+const SIDE_SVG = '<svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="2" y="3" width="16" height="14" rx="2.5"/><path d="M7.5 3v14"/></svg>';
+/* volet des pages à gauche : épinglées (ordre des pages) puis les autres (ouvertes récemment), filtre rapide */
+function renderTabs() {
+  const tabs = $('#tabs'), qIn = $('#sideQ');
+  const words = fold(qIn.value).split(/\s+/).filter(Boolean);
+  const match = (p, i) => { if (!words.length) return true; const t = pageText(p) + ' ' + fold(pageName(p, i)); return words.every(w => t.includes(w)); };
+  const cc = curCourse(), mine = S.pages.map((p, i) => ({ p, i })).filter(({ p }) => p.course === cc);
+  const all = mine.filter(({ p, i }) => match(p, i));
+  const elsewhere = words.length ? S.pages.map((p, i) => ({ p, i })).filter(({ p, i }) => p.course !== cc && match(p, i)) : [];
+  const pin = all.filter(({ p }) => isPinned(p)), other = all.filter(({ p }) => !isPinned(p)).sort((a, b) => (b.p.opened || 0) - (a.p.opened || 0));
+  const row = ({ p, i }) => `<div class="side-row"><button class="tab ${isPinned(p) ? '' : 'tab--tmp'}" aria-current="${i === S.current ? 'page' : 'false'}" data-i="${i}" title="${T('tabHint')}">${esc(pageName(p, i))}${p.course !== cc ? `<small class="side-crs">${esc(courseName(courseById(p.course)))}</small>` : ''}</button>`
+    + `<button class="side-pin" data-pin="${i}" aria-pressed="${isPinned(p)}" title="${isPinned(p) ? T('unpinTab') : T('pinTab')}" aria-label="${isPinned(p) ? T('unpinTab') : T('pinTab')} : ${esc(pageName(p, i))}">${isPinned(p) ? '★' : '☆'}</button></div>`;
+  tabs.innerHTML = (pin.length ? `<h3 class="side-h">${T('pinnedPages')}</h3>${pin.map(row).join('')}` : '')
+    + (other.length ? `<h3 class="side-h">${T('otherPages')}</h3>${other.map(row).join('')}` : '')
+    + (elsewhere.length ? `<h3 class="side-h">${T('otherCourses')}</h3>${elsewhere.map(row).join('')}` : '')
+    + (all.length || elsewhere.length ? '' : `<p class="lbl-s side-none">${T('noPageFound')}</p>`);
+  $('#sideTitle').textContent = `${T('pagesTitle')} (${mine.length})`;
+  const ccObj = courseById(cc), stu = ccObj && ccObj.shared && ccObj.shared.from === 'prof';
+  $('#sideShare').innerHTML = stu ? `${T('sendBack')} ↩` : `${T('share')} ↗`; $('#sideShare').classList.toggle('btn--ghost', !stu);
+  const sc = $('#sideCourse'); sc.setAttribute('aria-label', T('course'));
+  sc.innerHTML = S.courses.map(c => `<option value="${c.id}" ${c.id === cc ? 'selected' : ''}>${esc(courseName(c))}</option>`).join('') + `<option value="__new">+ ${T('newCourse')}</option>`;
+  const cur = tabs.querySelector('[aria-current=page]'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+}
+function applySide() {
+  document.body.classList.toggle('side-hidden', !!S.sideHidden);
+  const b = $('#btnSide'); b.innerHTML = `${SIDE_SVG}<span class="lbl">${T('pagesTitle')}</span>`; b.title = T('toggleSide'); b.setAttribute('aria-expanded', String(!S.sideHidden));
+  $('#sideHide').innerHTML = '«'; $('#sideHide').title = T('hideSide'); $('#sideHide').setAttribute('aria-label', T('hideSide'));
+  $('#sideAdd').textContent = '+ ' + T('addPage'); $('#sideCat').innerHTML = `${CAT_SVG}<span>${T('allPages')}</span>`;
+  $('#sideQ').placeholder = T('filterPages'); $('#sideQ').setAttribute('aria-label', T('filterPages')); $('#side').setAttribute('aria-label', T('pagesTitle'));
+}
+function setSide(hidden) { S.sideHidden = hidden; save(); applySide(); }
+// le volet passe par-dessus le tableau : un clic ailleurs le referme
+document.addEventListener('pointerdown', e => { if (S.sideHidden || HOME || e.target.closest('#side, #btnSide, dialog')) return; setSide(true); });
+$('#btnSide').onclick = () => setSide(!S.sideHidden);
+$('#sideHide').onclick = () => setSide(true);
+$('#sideQ').addEventListener('input', () => renderTabs());
+$('#sideCourse').addEventListener('change', e => { const v = e.target.value; if (v === '__new') { renderTabs(); editCourse(null); } else { $('#sideQ').value = ''; openCourse(v); } });
+
+/* ---------- Accueil + cours ---------- */
+const HOME_SVG = '<svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9.5 10 3l7 6.5"/><path d="M5 8v9h10V8"/></svg>';
+function openCourse(id) {
+  let L = S.pages.map((p, i) => ({ p, i })).filter(({ p }) => p.course === id);
+  if (!L.length) { newPage('', id); L = [{ p: S.pages[S.pages.length - 1], i: S.pages.length - 1 }]; }
+  L.sort((a, b) => (b.p.opened || 0) - (a.p.opened || 0));
+  S.current = L[0].i; HOME = false; save(); applyHome(); renderBoard(); renderTabs();
+}
+function goHome() {
+  if ($('#btnProf').getAttribute('aria-pressed') === 'true') $('#btnProf').click();
+  closeDlg(); HOME = true; applyHome();
+}
+function applyHome() {
+  document.body.classList.toggle('home-on', HOME);
+  $('#home').hidden = !HOME;
+  const b = $('#btnHome'); b.innerHTML = `${HOME_SVG}<span class="lbl">${T('home')}</span>`; b.title = T('home'); b.setAttribute('aria-pressed', String(HOME));
+  if (HOME) renderHome();
+  applyRO();
+}
+/* ---------- Cours de démonstration : pages modèles pour présenter l'outil aux collègues ---------- */
+function addDemoCourse() {
+  const r = board.getBoundingClientRect();
+  const W = r.width > 300 ? r.width : Math.max(900, innerWidth), H = r.height > 200 ? r.height : Math.max(520, innerHeight - 160);
+  const box = (fx, fy, fw, fh) => ({ x: Math.round(fx * W) + 8, y: Math.round(fy * H) + 8, w: Math.max(180, Math.round(fw * W) - 16), h: Math.max(120, Math.round(fh * H) - 16) });
+  const c = { id: uid(), name: T('demoCourse'), color: 'rot', created: Date.now() };
+  S.courses.push(c);
+  const list = (name, lines) => { const l = { id: uid(), name, text: lines.join('\n'), created: Date.now() }; S.lists.push(l); return l.id; };
+  const exo = (kind, text, extra) => ({ type: 'exo', state: Object.assign(WIDGETS.exo.init(), { kind, text, texts: { [kind]: text }, pick: false, view: 'play' }, extra || {}) });
+  const txt = html => ({ type: 'text', state: { html, size: 20 } });
+  const head = () => [Object.assign({ type: 'clock', state: { sec: false, mode: 'digital' } }, box(0, 0, .17, .27)), Object.assign({ type: 'timer', state: Object.assign(WIDGETS.timer.init(), { compact: true }) }, box(0, .27, .17, .22))];
+  const page = (name, bg, widgets) => {
+    const p = newPage(name, c.id); p.bg = bg; p.pinned = true;
+    p.widgets = [...head().filter(h => !(h.type === 'timer' && widgets.some(w => w.type === 'timer'))), ...widgets].map(w => Object.assign({ id: uid(), z: ++S.z }, w, { state: Object.assign(WIDGETS[w.type].init(), w.state) }));
+  };
+  // 1. Allemand : jeu de l'oie Präteritum / Perfekt
+  const V = [['gehen', 'ging', 'ist gegangen'], ['kommen', 'kam', 'ist gekommen'], ['sehen', 'sah', 'hat gesehen'], ['essen', 'aß', 'hat gegessen'], ['trinken', 'trank', 'hat getrunken'], ['schreiben', 'schrieb', 'hat geschrieben'],
+    ['lesen', 'las', 'hat gelesen'], ['fahren', 'fuhr', 'ist gefahren'], ['nehmen', 'nahm', 'hat genommen'], ['sprechen', 'sprach', 'hat gesprochen'], ['finden', 'fand', 'hat gefunden'], ['bleiben', 'blieb', 'ist geblieben'],
+    ['schlafen', 'schlief', 'hat geschlafen'], ['geben', 'gab', 'hat gegeben'], ['helfen', 'half', 'hat geholfen'], ['laufen', 'lief', 'ist gelaufen'], ['denken', 'dachte', 'hat gedacht'], ['bringen', 'brachte', 'hat gebracht'],
+    ['wissen', 'wusste', 'hat gewusst'], ['sein', 'war', 'ist gewesen'], ['haben', 'hatte', 'hat gehabt'], ['werden', 'wurde', 'ist geworden'], ['vergessen', 'vergaß', 'hat vergessen'], ['treffen', 'traf', 'hat getroffen']];
+  const lPrat = list('Demo · Präteritum (er/sie)', V.map(v => `${v[0]} → er … ; er ${v[1]}`));
+  const lPerf = list('Demo · Perfekt (er/sie)', V.map(v => `${v[0]} → er … ; er ${v[2]}`));
+  page('DE · Gänsespiel Präteritum / Perfekt', 'blanc', [
+    Object.assign({ type: 'goose', state: { cells: 36, dice: 1, nTeams: 4, fill: true, names: ['Team A', 'Team B', 'Team C', 'Team D'], listId: '', view: 'setup', types: [
+      { id: 'prat', label: 'Präteritum', color: 'blau', effect: 'card', n: 2, count: 6, listId: lPrat },
+      { id: 'perf', label: 'Perfekt', color: 'gelb', effect: 'card', n: 2, count: 6, listId: lPerf },
+      { id: 'fwd', label: '+2', color: 'gruen', effect: 'fwd', n: 2, count: 2, listId: '' },
+      { id: 'back', label: '−3', color: 'orange', effect: 'back', n: 3, count: 2, listId: '' },
+      { id: 'again', label: '↻', color: 'pink', effect: 'again', n: 0, count: 1, listId: '' },
+      { id: 'pause', label: 'Pause', color: 'rot', effect: 'skip', n: 0, count: 1, listId: '' }] } }, box(.17, 0, .83, 1)),
+    Object.assign(txt('<b>Spielregeln</b><br>Würfeln und vorrücken.<br><b>Blau</b> = Präteritum, <b>Gelb</b> = Perfekt: die Form sagen, die Klasse kontrolliert.<br>Richtig = 1 ★'), box(0, .49, .17, .51))]);
+  // 2. Français : adjectifs avant / après le nom + conjugaison
+  page('FR · Les adjectifs : avant ou après le nom ?', 'blanc', [
+    Object.assign(exo('group', 'Avant le nom (une petite maison)\npetit\ngrand\nbeau\njoli\njeune\nvieux\nbon\nmauvais\nnouveau\ngros\n\nAprès le nom (une maison rouge)\nrouge\nfrançais\nrond\nintelligent\nintéressant\nfatigué\nsportif\ndélicieux\nsuisse\ncarré'), box(.17, 0, .55, 1)),
+    Object.assign(exo('qcm', 'C’est une ___ voiture.\n*belle\nbel\nbeau\n\nIl habite dans un ___ appartement.\n*vieil\nvieux\nvieille\n\nElle porte une robe ___.\n*verte\nvert\nverts'), box(.72, 0, .28, .62)),
+    Object.assign(txt('<b>Consigne</b><br>Classe les adjectifs.<br>Astuce BAGS : Beauté, Âge, Grandeur, bonté (Sens) → avant le nom.'), box(0, .49, .17, .51)),
+    Object.assign(exo('hangman', 'délicieux ; adjectif après le nom\nnouveau ; adjectif avant le nom\nintelligent ; adjectif après le nom'), box(.72, .62, .28, .38))]);
+  // 3. Allemand : place du verbe et groupes prépositionnels
+  page('DE · Satzbau : Verb an Position 2', 'blanc', [
+    Object.assign(exo('order', 'Am Montag | gehe | ich | mit meinem Bruder | ins Kino.'), box(.17, 0, .42, .34)),
+    Object.assign(exo('order', 'Nach der Schule | spielen | wir | im Park | Fussball.'), box(.17, .34, .42, .33)),
+    Object.assign(exo('order', 'Wegen des Regens | bleibt | die Klasse | im Schulzimmer.'), box(.17, .67, .42, .33)),
+    Object.assign(exo('matrix', ' ; Wo? (Dativ) ; Wohin? (Akkusativ)\nIch bin in der Schule. ; x ; \nIch gehe in die Schule. ;  ; x\nDas Buch liegt auf dem Tisch. ; x ; \nEr legt das Buch auf den Tisch. ;  ; x\nDas Bild hängt an der Wand. ; x ; \nWir hängen das Bild an die Wand. ;  ; x'), box(.59, 0, .41, .62)),
+    Object.assign(exo('match', 'mit ; Dativ\nfür ; Akkusativ\nseit ; Dativ\nohne ; Akkusativ\nwegen ; Genitiv'), box(.59, .62, .41, .38)),
+    Object.assign(txt('<b>Aufgabe</b><br>Bringe die Satzteile in die richtige Reihenfolge.<br>Das Verb steht immer an <b>Position 2</b>.'), box(0, .49, .17, .51))]);
+  // 4. Anglais : verbes irréguliers
+  page('EN · Irregular verbs', 'blanc', [
+    Object.assign(exo('memory', 'go ; went\nsee ; saw\neat ; ate\ntake ; took\nbuy ; bought\nthink ; thought\nwrite ; wrote\ncome ; came'), box(.17, 0, .45, 1)),
+    Object.assign(exo('quiz', 'go → past simple ; went\nbuy → past simple ; bought\nteach → past simple ; taught\nbring → past simple ; brought\ndrink → past participle ; drunk\nspeak → past participle ; spoken'), box(.62, 0, .38, .5)),
+    Object.assign(exo('gap', 'Yesterday I *went* to the cinema with my friends. We *saw* a great film and *ate* popcorn.\nI *have* never *been* to London, but my sister *has visited* it twice.'), box(.62, .5, .38, .5)),
+    Object.assign(txt('<b>Task</b><br>Find the pairs: infinitive + past simple.<br>Then type the forms in the quiz.'), box(0, .49, .17, .51))]);
+  // 5. Natur und Technik : Mitose (en allemand, pour les collègues germanophones)
+  page('NT · Die Phasen der Mitose', 'blanc', [
+    Object.assign(exo('order', 'Interphase: Die DNA wird verdoppelt.\nProphase: Die Chromosomen verdichten sich.\nMetaphase: Die Chromosomen ordnen sich in der Mitte an.\nAnaphase: Die Chromatiden werden zu den Polen gezogen.\nTelophase: Zwei neue Zellkerne entstehen.\nZytokinese: Die Zelle teilt sich in zwei Tochterzellen.', { orderMode: 'steps' }), box(.17, 0, .45, .62)),
+    Object.assign(exo('cross', 'Chromosom ; Träger der Erbinformation\nZellkern ; Enthält die DNA\nZelle ; Kleinste Einheit des Lebens\nSpindel ; Fasern, die die Chromatiden ziehen\nMitose ; Teilung einer Zelle in zwei gleiche Zellen\nProphase ; Erste Phase der Mitose\nPol ; Ende der Zelle, zu dem die Chromatiden wandern'), box(.62, 0, .38, 1)),
+    Object.assign(exo('table', 'Phase ; Was sieht man?\nProphase ; *Chromosomen verdichten sich*\nMetaphase ; *Chromosomen in der Mitte*\nAnaphase ; *Chromatiden trennen sich*', { bank: true }), box(.17, .62, .45, .38)),
+    Object.assign(txt('<b>Auftrag</b><br>Bringe die Phasen der Mitose in die richtige Reihenfolge. Löse dann das Kreuzworträtsel.'), box(0, .49, .17, .51))]);
+  // classe fictive pour les pages « classe » (créée une seule fois)
+  let dc = S.classes.find(k => k.demo);
+  if (!dc) { dc = { id: uid(), name: 'Demo-Klasse', demo: true, students: ['Alessia', 'Ben', 'Chiara', 'David', 'Elif', 'Fabio', 'Giulia', 'Hannes', 'Ines', 'Jonas', 'Lara', 'Luca', 'Mia', 'Noah', 'Sara', 'Tim'].map(name => ({ id: uid(), name })) }; S.classes.push(dc); }
+  const mm = (topic, branches) => { const N = [{ id: 'r', t: topic, x: .5, y: .5, p: null, c: 'rot' }], MC = ['blau', 'gruen', 'gelb', 'orange', 'pink', 'rot'];
+    branches.forEach(([t, kids], i) => { const a = (i / branches.length) * 2 * Math.PI - Math.PI / 2, bx = .5 + Math.cos(a) * .27, by = .5 + Math.sin(a) * .3, id = 'b' + i;
+      N.push({ id, t, x: bx, y: by, p: 'r', c: MC[i % MC.length] });
+      (kids || []).forEach((k, j) => { const a2 = a + (j - (kids.length - 1) / 2) * .8; N.push({ id: id + 'k' + j, t: k, x: Math.min(.9, Math.max(.1, bx + Math.cos(a2) * .2)), y: Math.min(.92, Math.max(.08, by + Math.sin(a2) * .24)), p: id, c: MC[i % MC.length] }); }); });
+    return { type: 'mind', state: { nodes: N, sel: 'r' } }; };
+  const timer = min => ({ type: 'timer', state: Object.assign(WIDGETS.timer.init(), { dur: min * 60, remaining: min * 60 }) });
+  // 6. Maths
+  page('Mathe · Prozent und Proportionalität', 'blanc', [
+    Object.assign(exo('memory', '1/2 ; 50 %\n1/4 ; 25 %\n3/4 ; 75 %\n1/5 ; 20 %\n1/10 ; 10 %\n2/5 ; 40 %\n1/8 ; 12,5 %\n3/10 ; 30 %'), box(.17, 0, .43, .6)),
+    Object.assign(exo('quiz', '20 % von 80 ; 16\n15 % von 200 ; 30\nEin Pullover kostet 50 CHF, −10 %. Neuer Preis? ; 45/45 CHF/CHF 45\n3 Hefte kosten 6 CHF. Wie viel kosten 5 Hefte? ; 10/10 CHF/CHF 10\n25 % von 48 ; 12\nWie viel Prozent sind 9 von 36? ; 25/25 %/25%'), box(.6, 0, .4, .5)),
+    Object.assign(exo('matrix', ' ; proportional ; nicht proportional\nAnzahl Brötchen → Preis ; x ; \nAlter → Körpergrösse ;  ; x\nLiter Benzin → Preis ; x ; \nAnzahl Personen → Arbeitszeit für eine Aufgabe ;  ; x\nZeit bei gleicher Geschwindigkeit → Strecke ; x ; '), box(.17, .6, .43, .4)),
+    Object.assign({ type: 'calc', state: {} }, box(.6, .5, .2, .5)),
+    Object.assign(txt('<b>Auftrag</b><br>1. Memory: Bruch ↔ Prozent.<br>2. Quiz: rechnen und die Antwort eintippen.<br>3. Proportional oder nicht?'), box(0, .49, .17, .51))]);
+  // 7. Techniques d'apprentissage
+  page('Lerntechniken · Wie lerne ich gut?', 'blanc', [
+    Object.assign(mm('Gut lernen', [['Planen', ['Lernplan', 'Ziele setzen']], ['Wiederholen', ['Karteikarten', 'Verteilt lernen']], ['Aktiv lernen', ['Sich testen', 'Erklären']], ['Pausen', ['Pomodoro', 'Bewegung']], ['Umgebung', ['Handy weg', 'Ordnung']]]), box(.17, 0, .5, .56)),
+    Object.assign(exo('group', 'Vor dem Lernen\nZiele setzen\nLernplan erstellen\nArbeitsplatz aufräumen\n\nWährend des Lernens\nSich selbst abfragen\nPausen machen\nZusammenfassen\n\nNach dem Lernen\nNach einem Tag wiederholen\nFehler analysieren\nSich belohnen'), box(.17, .56, .5, .44)),
+    Object.assign({ type: 'plan', state: { title: 'Pomodoro', mode: 'check', items: [{ t: '25 Min. lernen', d: false, icon: '' }, { t: '5 Min. Pause', d: false, icon: '' }, { t: '25 Min. lernen', d: false, icon: '' }, { t: '5 Min. Pause', d: false, icon: '' }, { t: '25 Min. lernen', d: false, icon: '' }, { t: '15 Min. lange Pause', d: false, icon: '' }] } }, box(.67, 0, .33, .6)),
+    Object.assign(timer(25), box(.67, .6, .33, .4)),
+    Object.assign(txt('<b>Auftrag</b><br>Ergänzt die Mindmap zu zweit (Doppelklick = neue Idee).<br>Ordnet dann die Lerntechniken.'), box(0, .49, .17, .51))]);
+  // 8. Culture générale : les impôts
+  page('VKB · Steuern', 'blanc', [
+    Object.assign(exo('group', 'Direkte Steuern\nEinkommenssteuer\nVermögenssteuer\nGewinnsteuer\nKapitalsteuer\n\nIndirekte Steuern\nMehrwertsteuer (MWST)\nTabaksteuer\nMineralölsteuer\nAlkoholsteuer'), box(.17, 0, .43, .5)),
+    Object.assign(exo('matrix', ' ; Bund ; Kanton ; Gemeinde\nMehrwertsteuer ; x ;  ; \nEinkommenssteuer ; x ; x ; x\nVermögenssteuer ;  ; x ; x\nMotorfahrzeugsteuer ;  ; x ; \nVerrechnungssteuer ; x ;  ; '), box(.17, .5, .43, .5)),
+    Object.assign(exo('cross', 'Einkommen ; Lohn, auf den man Steuern zahlt\nAbzug ; Betrag, der das steuerbare Einkommen senkt\nGemeinde ; Kleinste politische Einheit\nKanton ; Bestimmt seinen eigenen Steuerfuss\nBund ; Erhebt die direkte Bundessteuer\nSteuererklärung ; Formular, das man jedes Jahr ausfüllt\nMehrwertsteuer ; Steuer auf fast alle Waren und Dienstleistungen'), box(.6, 0, .4, 1)),
+    Object.assign(txt('<b>Auftrag</b><br>Direkte oder indirekte Steuer?<br>Wer erhebt welche Steuer?<br>Zum Schluss: Kreuzworträtsel.'), box(0, .49, .17, .51))]);
+  // 9. Gesundheit und Glück : anti-stress
+  page('Gesundheit und Glück · Anti-Stress', 'blanc', [
+    Object.assign({ type: 'poll', state: { kind: 'thumbs', q: 'Wie geht es dir heute?' } }, box(.17, 0, .3, .45)),
+    Object.assign({ type: 'random', state: { classId: '__list', noRepeat: true, list: '4-7-8-Atmung\nBox Breathing (4-4-4-4)\nProgressive Muskelentspannung\n5-4-3-2-1: alle Sinne\nKurzer Spaziergang\n3 gute Dinge von heute\nSchultern lockern\nLieblingsmusik hören' } }, box(.47, 0, .25, .45)),
+    Object.assign(timer(4), box(.72, 0, .28, .45)),
+    Object.assign(mm('Was hilft mir gegen Stress?', [['Körper', ['Sport', 'Schlaf']], ['Kopf', ['Atmen', 'Planen']], ['Menschen', ['Freunde', 'Familie']], ['Natur', ['Spaziergang']]]), box(.17, .45, .5, .55)),
+    Object.assign(txt('<b>Box Breathing</b><br>4 Sek. einatmen<br>4 Sek. halten<br>4 Sek. ausatmen<br>4 Sek. halten<br>→ 4 Minuten wiederholen.'), box(.67, .45, .33, .55)),
+    Object.assign(txt('<b>Ablauf</b><br>1. Stimmung abfragen.<br>2. Eine Technik auslosen und zusammen ausprobieren.<br>3. Mindmap ergänzen.'), box(0, .49, .17, .51))]);
+  // 10. Préparation Goethe
+  const lG = list('Demo · Goethe B1 Wortschatz', ['die Bewerbung ; la candidature', 'der Lebenslauf ; le CV', 'die Erfahrung ; l’expérience', 'sich bewerben um ; postuler à', 'die Wohnung kündigen ; résilier l’appartement', 'der Termin ; le rendez-vous', 'sich beschweren über ; se plaindre de', 'die Ermässigung ; la réduction']);
+  page('DE · Goethe-Zertifikat B1 vorbereiten', 'blanc', [
+    Object.assign(exo('match', 'Ich bin der Meinung, dass … ; Meinung äussern\nEinerseits …, andererseits … ; abwägen\nKönnten Sie das bitte wiederholen? ; nachfragen\nWas hältst du davon, wenn …? ; vorschlagen\nDa stimme ich dir zu. ; zustimmen\nDa bin ich anderer Meinung. ; widersprechen'), box(.17, 0, .43, .55)),
+    Object.assign(exo('gap', 'Ich lerne Deutsch, *weil* ich in der Schweiz arbeite. *Obwohl* es manchmal schwierig ist, macht es mir Spass. *Nachdem* ich die Prüfung bestanden habe, suche ich eine neue Stelle. Ich freue mich schon *auf* die Ferien und warte jeden Tag *auf* den Bus.'), box(.17, .55, .43, .45)),
+    Object.assign({ type: 'flash', state: { listId: lG, view: 'play' } }, box(.6, 0, .4, .5)),
+    Object.assign({ type: 'plan', state: { title: 'Prüfungsteile B1', mode: 'list', items: [{ t: 'Lesen · 65 Min.', d: false, icon: '' }, { t: 'Hören · 40 Min.', d: false, icon: '' }, { t: 'Schreiben · 60 Min.', d: false, icon: '' }, { t: 'Sprechen · 15 Min.', d: false, icon: '' }] } }, box(.6, .5, .4, .5)),
+    Object.assign(txt('<b>Training</b><br>Redemittel zuordnen, Konnektoren ergänzen, Wortschatz mit den Karten wiederholen.'), box(0, .49, .17, .51))]);
+  // 11. Préparer une activité
+  page('Klasse · Aktivität vorbereiten', 'blanc', [
+    Object.assign({ type: 'groups', state: { classId: dc.id, mode: 'count', n: 4 } }, box(.17, 0, .42, .55)),
+    Object.assign({ type: 'seats', state: { classId: dc.id } }, box(.59, 0, .41, .55)),
+    Object.assign({ type: 'random', state: { classId: dc.id, noRepeat: true } }, box(.17, .55, .28, .45)),
+    Object.assign({ type: 'work', state: { vol: 1, soc: 2, act: null } }, box(.45, .55, .32, .45)),
+    Object.assign(timer(15), box(.77, .55, .23, .45)),
+    Object.assign(txt('<b>Gruppenarbeit</b><br>1. Gruppen bilden.<br>2. Plätze im Plan prüfen.<br>3. Wer präsentiert? → Zufall.'), box(0, .49, .17, .51))]);
+  // 12. Administration de la classe
+  page('Klasse · Admin', 'blanc', [
+    Object.assign({ type: 'roster', state: { classId: dc.id, mode: 'check', label: 'Hausaufgabe abgegeben' } }, box(.17, 0, .45, .6)),
+    Object.assign({ type: 'plan', state: { title: 'Checkliste', mode: 'check', items: [{ t: 'Absenzen kontrollieren', d: false, icon: '' }, { t: 'Hausaufgaben einsammeln', d: false, icon: '' }, { t: 'Info Elternabend verteilen', d: false, icon: '' }, { t: 'Material für morgen bereitstellen', d: false, icon: '' }] } }, box(.62, 0, .38, .6)),
+    Object.assign({ type: 'homework', state: {} }, box(.17, .6, .45, .4)),
+    Object.assign({ type: 'schedule', state: {} }, box(.62, .6, .38, .4)),
+    Object.assign(txt('<b>Admin</b><br>Klassenliste: abhaken, wer die Hausaufgabe abgegeben hat. Modus «Anwesenheit» = Absenzen.'), box(0, .49, .17, .51))]);
+  const first = S.pages.findIndex(p => p.course === c.id);
+  save(); return { course: c, first };
+}
+function renderHome() {
+  const now = new Date(), fmtD = ts => ts ? new Date(ts).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) : '';
+  const cards = S.courses.map(c => {
+    const P = S.pages.filter(p => p.course === c.id), last = Math.max(0, ...P.map(p => p.opened || 0)), cls = classById(c.classId);
+    return `<div class="crs" style="--c:var(--d-${COURSE_COLORS.includes(c.color) ? c.color : 'rot'})"><button class="crs-open" data-open="${c.id}"><span class="crs-band"></span>
+      <b class="crs-n">${esc(courseName(c))}</b>${c.shared ? `<span class="crs-tag">${c.shared.from === 'eleve' ? T('tagReturn') : c.shared.ro ? T('tagSharedRO') : T('tagShared')}</span>` : ''}<span class="lbl-s">${cls ? esc(cls.name) + ' · ' : ''}${T('nPages').replace('{n}', P.length)}</span>
+      <span class="lbl-s">${last ? T('lastUsed') + ' ' + fmtD(last) : '&nbsp;'}</span></button>
+      <button class="crs-edit" data-edit="${c.id}" title="${T('editCourse')}" aria-label="${T('editCourse')} : ${esc(courseName(c))}">✎</button></div>`;
+  }).join('');
+  $('#home').innerHTML = `<div class="home-in">
+    <div class="home-hero"><div><h1>${T(now.getHours() >= 18 ? 'homeEvening' : 'homeHello')}</h1>
+      <p class="home-date">${now.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div>
+      <div class="home-quick">
+        <button class="home-q" data-h="prof"><span class="home-ic">${ICON('graduation-cap')}</span><span><b>${T('profSpace')}</b><span class="lbl-s">${T('homeProfD')}</span></span></button>
+        <button class="home-q" data-h="classes"><span class="home-ic">${ICON('class-lesson')}</span><span><b>${T('classes')}</b><span class="lbl-s">${T('homeClassesD')}</span></span></button>
+      </div></div>
+    <div class="home-h"><h2>${T('myCourses')}</h2><span class="home-acts"><label class="btn btn--ghost" title="${T('openSharedHint')}">${T('openShared')}<input type="file" accept=".tableau,.didac,.json,application/json" hidden data-h-file="1"></label><button class="btn btn--ghost" data-h="demo" title="${T('demoAddHint')}">${T('demoAdd')}</button><button class="btn" data-h="newCourse">+ ${T('newCourse')}</button></span></div>
+    <div class="home-grid">${cards}</div>
+    <p class="lbl-s home-hint">${T('homeHint')}</p>
+    <div class="home-foot"><div class="seg-top seg-side" role="group" aria-label="Langue / Sprache / Language / Lingua">${['fr', 'de', 'en', 'it'].map(l => `<button type="button" data-hlang="${l}" aria-pressed="${l === S.lang}">${l.toUpperCase()}</button>`).join('')}</div></div></div>`;
+}
+$('#home').addEventListener('change', e => { if (e.target.dataset.hFile && e.target.files[0]) { openShareFile(e.target.files[0]); e.target.value = ''; } });
+$('#home').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'); if (o) { openCourse(o.dataset.open); return; }
+  const ed = e.target.closest('[data-edit]'); if (ed) { editCourse(ed.dataset.edit); return; }
+  const hl = e.target.closest('[data-hlang]'); if (hl) { setLang(hl.dataset.hlang); return; }
+  const a = e.target.closest('[data-h]'); if (!a) return;
+  if (a.dataset.h === 'prof') { HOME = false; applyHome(); renderBoard(); renderTabs(); $('#btnProf').click(); }
+  if (a.dataset.h === 'classes') openClasses();
+  if (a.dataset.h === 'newCourse') editCourse(null);
+  if (a.dataset.h === 'demo') { const d = addDemoCourse(); openCourse(d.course.id); }
+});
+$('#btnHome').onclick = () => { if (HOME) { HOME = false; applyHome(); renderBoard(); renderTabs(); } else goHome(); };
+$('#btnProf').addEventListener('click', () => { if (HOME) { HOME = false; applyHome(); renderBoard(); renderTabs(); } });
+function editCourse(id) {
+  const c = id ? courseById(id) : null, n = c ? S.pages.filter(p => p.course === c.id).length : 0;
+  let color = c ? c.color || 'rot' : COURSE_COLORS[S.courses.length % COURSE_COLORS.length];
+  openDlg(`<h2>${c ? T('editCourse') : T('newCourse')}</h2>
+    <label class="field"><span>${T('courseName')}</span><input class="inp" id="crsName" value="${esc(c ? c.name : '')}" placeholder="${c ? esc(courseName(c)) : T('courseNamePh')}"></label>
+    <div class="field"><span>${T('courseColor')}</span><div class="crs-cols" role="group" aria-label="${T('courseColor')}">${COURSE_COLORS.map(k => `<button type="button" class="crs-col" data-col="${k}" aria-pressed="${k === color}" style="background:var(--d-${k})" aria-label="${k}"></button>`).join('')}</div></div>
+    <label class="field"><span>${T('courseClass')}</span><select class="inp" id="crsCls"><option value="">${T('noneOpt')}</option>${S.classes.map(k => `<option value="${k.id}" ${c && c.classId === k.id ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>
+    <div class="row row--end">${c && S.courses.length > 1 ? `<button class="btn btn--black" data-c="del">${T('deleteCourse')}</button><span style="flex:1"></span>` : ''}<button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn" data-c="ok">${c ? T('save') : T('createCourse')}</button></div>`, body => {
+    const inp = $('#crsName', body); inp.focus();
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-c=ok]', body).click(); } };
+    body.onclick = async e => {
+      const col = e.target.closest('[data-col]'); if (col) { color = col.dataset.col; body.querySelectorAll('[data-col]').forEach(b => b.setAttribute('aria-pressed', b === col)); return; }
+      const b = e.target.closest('[data-c]'); if (!b) return;
+      if (b.dataset.c === 'ok') {
+        const name = inp.value.trim(), classId = $('#crsCls', body).value;
+        if (c) { c.name = name; c.color = color; c.classId = classId; delete c.auto; save(); closeDlg(); renderTabs(); if (HOME) renderHome(); return; }
+        const nc = { id: uid(), name: name || T('newCourse'), color, classId, created: Date.now() }; S.courses.push(nc); closeDlg(); openCourse(nc.id); return;
+      }
+      if (b.dataset.c === 'del') {
+        closeDlg(); if (!(await confirmBox(T('deleteCourseQ').replace('{n}', esc(courseName(c))).replace('{p}', n), T('deleteCourse')))) return;
+        const curId = (S.pages[S.current] || {}).id;
+        S.pages = S.pages.filter(p => p.course !== c.id); S.courses = S.courses.filter(x => x !== c);
+        if (!S.pages.length) newPage('', S.courses[0].id);
+        S.current = Math.max(0, S.pages.findIndex(p => p.id === curId)); save(); renderTabs(); if (HOME) renderHome(); else renderBoard();
+      }
+    };
+  });
+}
+$('#side').addEventListener('click', e => {
+  const t = e.target.closest('[data-i]');
+  if (t) { const i = +t.dataset.i; if (i === S.current) pageMenu(i); else { S.current = i; save(); renderBoard(); renderTabs(); setSide(true); } return; }
+  const pn = e.target.closest('[data-pin]'); if (pn) { const p = S.pages[+pn.dataset.pin]; p.pinned = !isPinned(p); save(); renderTabs(); return; }
+  if (e.target.closest('[data-act=catalog]')) { openCatalog(); return; }
+  if (e.target.closest('[data-act=share]')) { setSide(true); shareDlg(); return; }
+  if (e.target.closest('[data-act=addPage]')) { newPage(); S.current = S.pages.length - 1; $('#sideQ').value = ''; save(); renderBoard(); renderTabs(); }
+});
+const fold = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function pageText(p) {
+  const out = [p.name];
+  p.widgets.forEach(w => { const st = w.state || {}; out.push(st.title, st.text, st.label, st.html && st.html.replace(/<[^>]+>/g, ' '));
+    (st.items || []).forEach(it => out.push(it.t)); });
+  return fold(out.filter(Boolean).join(' '));
+}
+function openCatalog() {
+  let q = '', sort = S.catSort || 'recent';
+  const fmtD = ts => ts ? new Date(ts).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  function list() {
+    const words = fold(q).split(/\s+/).filter(Boolean);
+    let L = S.pages.map((p, i) => ({ p, i })).filter(({ p }) => { if (!words.length) return true; const t = pageText(p); return words.every(w => t.includes(w)); });
+    if (sort === 'recent') L.sort((a, b) => (b.p.opened || 0) - (a.p.opened || 0));
+    if (sort === 'name') L.sort((a, b) => pageName(a.p, a.i).localeCompare(pageName(b.p, b.i), locale(), { numeric: true }));
+    if (sort === 'nameDesc') L.sort((a, b) => pageName(b.p, b.i).localeCompare(pageName(a.p, a.i), locale(), { numeric: true }));
+    return L.length ? L.map(({ p, i }) => `<div class="cat-row ${i === S.current ? 'is-cur' : ''}">
+      <button class="cat-pin" data-pin="${i}" aria-pressed="${isPinned(p)}" title="${T('pinTab')}" aria-label="${T('pinTab')} : ${esc(pageName(p, i))}">${isPinned(p) ? '★' : '☆'}</button>
+      <button class="cat-open" data-open="${i}"><b>${esc(pageName(p, i))}</b><span class="lbl-s">${esc(courseName(courseById(p.course)))} · ${T('nTools').replace('{n}', p.widgets.length)} · ${T('openedOn')} ${fmtD(p.opened)}</span>
+        <span class="cat-ic">${[...new Set(p.widgets.map(w => w.type))].slice(0, 8).map(ty => WIDGETS[ty] ? ICON(WIDGETS[ty].icon) : '').join('')}</span></button>
+      <button class="btn btn--ghost btn--s" data-dup="${i}">${T('duplicate')}</button>
+      <button class="w-x" data-del="${i}" ${S.pages.length < 2 ? 'disabled' : ''} title="${T('deletePage')}" aria-label="${T('deletePage')} ${esc(pageName(p, i))}">×</button></div>`).join('')
+      : `<p class="lbl-s">${T('noPageFound')}</p>`;
+  }
+  const go = i => { S.current = i; closeDlg(); save(); renderBoard(); renderTabs(); };
+  openDlg(`<h2>${T('allPages')} (${S.pages.length})</h2>
+    <div class="row"><input class="inp" type="search" id="catQ" placeholder="${T('pageSearchPh')}" aria-label="${T('search')}" style="flex:1;min-width:180px">
+      <select class="inp" id="catSort" aria-label="${T('sortBy')}">${['recent', 'name', 'nameDesc', 'order'].map(k => `<option value="${k}" ${k === sort ? 'selected' : ''}>${T('sort_' + k)}</option>`).join('')}</select>
+      <button class="btn btn--ghost" data-act="catTpl">${T('fromTemplate')}</button><button class="btn" data-act="catNew">+ ${T('addPage')}</button></div>
+    <p class="lbl-s" style="margin:0">${T('catHint')}</p>
+    <div class="cat-list" id="catList">${list()}</div>
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('close')}</button></div>`, body => {
+    const inp = $('#catQ', body), box = $('#catList', body); inp.value = q; inp.focus();
+    const refresh = () => { box.innerHTML = list(); };
+    inp.oninput = () => { q = inp.value; refresh(); };
+    inp.onkeydown = e => { if (e.key === 'Enter') { const f = $('[data-open]', box); if (f) go(+f.dataset.open); } };
+    $('#catSort', body).onchange = e => { sort = S.catSort = e.target.value; save(); refresh(); };
+    body.onclick = async e => {
+      const t = e.target;
+      const o = t.closest('[data-open]'); if (o) return go(+o.dataset.open);
+      const pn = t.closest('[data-pin]'); if (pn) { const p = S.pages[+pn.dataset.pin]; p.pinned = !isPinned(p); save(); renderTabs(); refresh(); return; }
+      const d = t.closest('[data-dup]'); if (d) { const i = +d.dataset.dup, p = S.pages[i]; const c = JSON.parse(JSON.stringify(p)); c.id = uid(); c.name = (p.name || pageName(p, i)) + ' (2)'; c.opened = Date.now(); c.widgets.forEach(w => w.id = uid()); S.pages.splice(i + 1, 0, c); if (S.current > i) S.current++; save(); renderTabs(); refresh(); return; }
+      const x = t.closest('[data-del]'); if (x) { const i = +x.dataset.del, p = S.pages[i];
+        if (await confirmBox(T('deletePageQ').replace('{p}', esc(pageName(p, i))), T('deletePage'))) { S.pages.splice(i, 1); if (S.current >= i) S.current = Math.max(0, S.current - 1); save(); renderBoard(); renderTabs(); }
+        openCatalog(); return; }
+      if (t.closest('[data-act=catTpl]')) { openTemplates(); return; }
+      if (t.closest('[data-act=catNew]')) { const p = newPage(inp.value.trim()); go(S.pages.indexOf(p)); }
+    };
+  }, true);
+}
+
+function unmountAll() { mounted.forEach(m => { try { m.cleanup && m.cleanup(); } catch (e) { } m.el.remove(); }); mounted.clear(); }
+function renderBoard() {
+  unmountAll();
+  const p = page();
+  p.opened = Date.now();
+  S.recent = [p.id, ...(S.recent || []).filter(id => id !== p.id && S.pages.some(x => x.id === id))].slice(0, 4);
+  board.dataset.bg = p.bg || 'blanc';
+  board.style.backgroundImage = p.bg === 'image' && p.bgImg ? `url("${p.bgImg}")` : '';
+  p.widgets.forEach(wd => mountWidget(wd));
+  $('#empty').hidden = p.widgets.length > 0;
+  renderDock(); applyRO();
+}
+const WCOLS = ['blanc', 'rot', 'gelb', 'orange', 'blau', 'gruen', 'pink'];
+function clampBox(wd) {
+  const r = board.getBoundingClientRect();
+  if (r.width < 50 || r.height < 50) return; // tableau caché (accueil, espace prof) : ne jamais toucher aux positions
+  wd.w = Math.min(Math.max(180, wd.w), Math.max(180, r.width));
+  wd.h = Math.min(Math.max(120, wd.h), Math.max(120, r.height));
+  wd.x = Math.min(Math.max(0, wd.x), Math.max(0, r.width - wd.w));
+  wd.y = Math.min(Math.max(0, wd.y), Math.max(0, r.height - wd.h));
+}
+// affichage seulement : sur un écran plus petit, l'outil est ramené dans le tableau sans modifier sa position enregistrée
+function fit(wd) { const c = { x: wd.x, y: wd.y, w: wd.w, h: wd.h, z: wd.z }; clampBox(c); return c; }
+// « Ranger les outils » : grille régulière qui remplit le tableau
+function tidyPage(p) {
+  const r = board.getBoundingClientRect(); if (r.width < 50) return;
+  const n = p.widgets.length; if (!n) return;
+  const cols = Math.ceil(Math.sqrt(n * r.width / r.height / 1.3)), rows = Math.ceil(n / cols), g = 12;
+  const cw = (r.width - g * (cols + 1)) / cols, ch = (r.height - g * (rows + 1)) / rows;
+  p.widgets.forEach((wd, i) => { const c = i % cols, rr = Math.floor(i / cols); wd.x = Math.round(g + c * (cw + g)); wd.y = Math.round(g + rr * (ch + g)); wd.w = Math.round(cw); wd.h = Math.round(ch); clampBox(wd); });
+}
+function placeEl(el, wd) { el.style.left = wd.x + 'px'; el.style.top = wd.y + 'px'; el.style.width = wd.w + 'px'; el.style.height = wd.h + 'px'; el.style.zIndex = wd.z || 10; }
+
+function mountWidget(wd) {
+  const def = WIDGETS[wd.type]; if (!def) return;
+  const el = h(`<section class="w" data-id="${wd.id}" aria-label="${T('w_' + wd.type)}">
+    <div class="w-head"><span class="w-title">${T('w_' + wd.type)}</span>${def.big ? `<button class="w-opt w-max" data-act="max" aria-pressed="${!!wd.max}" title="${T('maximize')}">${wd.max ? T('reduce') : T('maximize')}</button>` : ''}${def.compact ? `<button class="w-opt" data-act="compact" aria-pressed="${!!wd.state.compact}">${wd.state.compact ? T('fullView') : T('lightView')}</button>` : ''}<button class="w-col" data-act="wcol" title="${T('wColor')}" aria-label="${T('wColor')}" aria-expanded="false"></button><span class="w-cols" role="group" aria-label="${T('wColor')}">${WCOLS.map(c => `<button class="sw" data-wc="${c}" style="background:var(--d-${c})" aria-label="${T('bg_' + c)}" aria-pressed="${(wd.color || 'blanc') === c}"></button>`).join('')}</span><button class="w-x" title="${T('close')}" aria-label="${T('close')}">×</button></div>
+    <div class="w-body"></div><div class="w-resize" title="${T('resize')}"></div></section>`);
+  board.appendChild(el); placeEl(el, fit(wd));
+  const body = $('.w-body', el);
+  const ctx = { el };
+  el.classList.toggle('is-compact', !!wd.state.compact);
+  if (def.cls) el.classList.add(def.cls);
+  el.classList.toggle('is-max', !!wd.max);
+  if (WCOLS.includes(wd.color) && wd.color !== 'blanc') el.dataset.col = wd.color;
+  const head = $('.w-head', el), colBtn = $('.w-col', el);
+  colBtn.onclick = () => { const on = !head.classList.contains('is-pick'); head.classList.toggle('is-pick', on); colBtn.setAttribute('aria-expanded', on); };
+  $('.w-cols', el).onclick = e => { const b2 = e.target.closest('[data-wc]'); if (!b2) return; wd.color = b2.dataset.wc; if (wd.color === 'blanc') { delete wd.color; delete el.dataset.col; } else el.dataset.col = wd.color;
+    el.querySelectorAll('[data-wc]').forEach(x => x.setAttribute('aria-pressed', x === b2)); head.classList.remove('is-pick'); colBtn.setAttribute('aria-expanded', false); save(); };
+  const mxb = $('.w-max', el); if (mxb) mxb.onclick = () => { wd.max = !wd.max; save(); remount(wd); };
+  const cleanup = def.mount(body, wd, ctx);
+  mounted.set(wd.id, { el, cleanup });
+  const opt = $('.w-opt[data-act=compact]', el);
+  if (opt) opt.onclick = () => {
+    wd.state.compact = !wd.state.compact;
+    if (wd.state.compact) { wd.h = Math.min(wd.h, 200); wd.w = Math.min(wd.w, 380); } else { wd.h = Math.max(wd.h, def.h); wd.w = Math.max(wd.w, def.w); }
+    save(); remount(wd);
+  };
+
+  el.addEventListener('pointerdown', () => { if ((wd.z || 0) < S.z) { wd.z = ++S.z; el.style.zIndex = wd.z; save(); } }, true);
+  $('.w-x', el).onclick = () => removeWidget(wd.id);
+  body.addEventListener('click', e => { if (e.target.closest('[data-act=openClasses]')) openClasses(); });
+  dragify($('.w-head', el), (dx, dy, start) => { if (wd.max) return; wd.x = start.x + dx; wd.y = start.y + dy; clampBox(wd); placeEl(el, wd); }, () => { const f = fit(wd); return { x: f.x, y: f.y }; });
+  dragify($('.w-resize', el), (dx, dy, start) => { if (wd.max) return; wd.w = start.w + dx; wd.h = start.h + dy; clampBox(wd); placeEl(el, wd); }, () => { const f = fit(wd); return { w: f.w, h: f.h }; });
+}
+function dragify(handle, move, getStart) {
+  handle.addEventListener('pointerdown', e => {
+    if (e.target.closest('button') || e.button !== 0) return;
+    e.preventDefault();
+    const sx = e.clientX, sy = e.clientY, start = getStart();
+    handle.setPointerCapture(e.pointerId);
+    const mv = ev => move(ev.clientX - sx, ev.clientY - sy, start);
+    const up = () => { handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); save(); };
+    handle.addEventListener('pointermove', mv); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+  });
+}
+function remount(wd) {
+  const m = mounted.get(wd.id); if (m) { try { m.cleanup && m.cleanup(); } catch (e) { } m.el.remove(); mounted.delete(wd.id); }
+  mountWidget(wd);
+}
+function addWidget(type, state) {
+  const def = WIDGETS[type], p = page(), r = board.getBoundingClientRect();
+  const n = p.widgets.length;
+  const wd = { id: uid(), type, w: def.w, h: def.h, x: Math.max(8, (r.width - def.w) / 2 + (n % 6) * 28 - 70), y: Math.max(8, (r.height - def.h) / 2 + (n % 6) * 28 - 70), z: ++S.z, state: Object.assign(def.init(), state || {}) };
+  p.widgets.push(wd); save(); mountWidget(wd); $('#empty').hidden = true;
+}
+function removeWidget(id) {
+  const p = page(); p.widgets = p.widgets.filter(w => w.id !== id);
+  const m = mounted.get(id); if (m) { try { m.cleanup && m.cleanup(); } catch (e) { } m.el.remove(); mounted.delete(id); }
+  $('#empty').hidden = p.widgets.length > 0; save();
+}
+
+/* ---------- Dock ---------- */
+const BGS = [['blanc', '#FFFFFF'], ['gris1', '#DADADA'], ['rot', '#88004A'], ['gelb', '#F5C300'], ['orange', '#F07D00'], ['blau', '#29B8D8'], ['gruen', '#8CC63F'], ['pink', '#E8507A']];
+/* Outils rangés en familles ; la barre du bas montre seulement les favoris + « Tous les outils » */
+const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'poll', 'plan', 'homework']],
+  ['act', ['flash', 'exo', 'goose', 'dice']], ['content', ['text', 'mind', 'image', 'embed', 'sticker', 'draw', 'rec', 'calc']]];
+const DEFAULT_FAV = ['clock', 'timer', 'random', 'groups', 'flash', 'exo', 'text', 'image'];
+const favs = () => (Array.isArray(S.favTools) ? S.favTools : DEFAULT_FAV).filter(k => WIDGETS[k]);
+const toolVis = k => { const d = WIDGETS[k]; return d.icon ? ICON(d.icon) : `<span class="glyph" aria-hidden="true">${d.glyph}</span>`; };
+const ALL_SVG = '<svg viewBox="0 0 20 20" width="32" height="32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><path d="M14.5 11.5v6M11.5 14.5h6" stroke-linecap="round"/></svg>';
+function openTools() {
+  let q = '';
+  const card = k => `<div class="tl-card"><button class="tl-add" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>
+    <button class="tl-fav" data-fav="${k}" aria-pressed="${favs().includes(k)}" title="${favs().includes(k) ? T('favRemove') : T('favAdd')}" aria-label="${(favs().includes(k) ? T('favRemove') : T('favAdd'))} : ${T('w_' + k)}">${favs().includes(k) ? '★' : '☆'}</button></div>`;
+  const body = () => { const w = fold(q).split(/\s+/).filter(Boolean), hit = k => !w.length || w.every(x => fold(T('w_' + k) + ' ' + k).includes(x));
+    const html = FAMILIES.map(([f, L]) => { const M = L.filter(k => WIDGETS[k] && hit(k)); return M.length ? `<h3 class="tpl-h">${T('fam_' + f)}</h3><div class="tl-grid">${M.map(card).join('')}</div>` : ''; }).join('');
+    return html || `<p class="lbl-s">${T('noToolFound')}</p>`; };
+  openDlg(`<h2>${T('allTools')}</h2>
+    <div class="row"><input class="inp" type="search" id="tlQ" placeholder="${T('toolSearch')}" aria-label="${T('toolSearch')}" style="flex:1;min-width:180px"><button class="btn btn--ghost btn--s" data-act="favReset">${T('resetFav')}</button></div>
+    <p class="lbl-s" style="margin:0">${T('favHint')}</p>
+    <div id="tlBody">${body()}</div>
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('close')}</button></div>`, root => {
+    const inp = $('#tlQ', root); inp.focus();
+    inp.oninput = () => { q = inp.value; $('#tlBody', root).innerHTML = body(); };
+    inp.onkeydown = e => { if (e.key === 'Enter') { const f = $('[data-add]', root); if (f) f.click(); } };
+    root.onclick = e => {
+      const a = e.target.closest('[data-add]'); if (a) { closeDlg(); addWidget(a.dataset.add); return; }
+      const fv = e.target.closest('[data-fav]');
+      if (fv) { const k = fv.dataset.fav, F = favs(); S.favTools = F.includes(k) ? F.filter(x => x !== k) : [...F, k]; save(); renderDock(); $('#tlBody', root).innerHTML = body(); return; }
+      if (e.target.closest('[data-act=favReset]')) { S.favTools = [...DEFAULT_FAV]; save(); renderDock(); $('#tlBody', root).innerHTML = body(); }
+    };
+  }, true);
+}
+function renderDock() {
+  const p = page();
+  $('#dock').innerHTML = `<button class="tool tool--hide" data-act="hideDock" title="${T('hideDock')}">${DOCK_SVG(false)}<span>${T('hideDockShort')}</span></button><span class="dock-sep"></span>` + favs().map(k => `<button class="tool" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>`).join('')
+    + `<button class="tool tool--all" data-act="allTools" title="${T('allToolsHint')}">${ALL_SVG}<span>${T('allTools')}</span></button>` + `<span class="sp"></span><span class="dock-sep"></span>
+    <div class="bgpick" role="group" aria-label="${T('background')}"><span class="lbl-s">${T('background')}</span>${BGS.map(([k, c]) => `<button class="sw" style="background:${c}" data-bg="${k}" aria-pressed="${p.bg === k}" aria-label="${T('bg_' + k)}" title="${T('bg_' + k)}"></button>`).join('')}
+    <label class="btn btn--s btn--ghost" title="${T('bgImageHint')}" ${p.bg === 'image' ? 'style="background:var(--d-gris1)"' : ''}>${T('bg_image')}<input type="file" accept="image/*" hidden data-role="bgimg"></label></div>`;
+}
+/* Barre d'outils masquable : plus de place pour le tableau ; un petit bouton la fait revenir */
+const DOCK_SVG = up => `<svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${up ? 'M4 13l6-6 6 6' : 'M4 7l6 6 6-6'}"/></svg>`;
+function applyDock() {
+  document.body.classList.toggle('dock-hidden', !!S.dockHidden);
+  let b = $('#dockShow');
+  if (!b) { b = document.createElement('button'); b.id = 'dockShow'; b.className = 'dock-show'; b.onclick = () => { S.dockHidden = false; save(); applyDock(); }; document.body.appendChild(b); }
+  b.innerHTML = `${DOCK_SVG(true)}<span>${T('showDock')}</span>`; b.title = T('showDock'); b.hidden = !S.dockHidden;
+}
+$('#dock').addEventListener('click', e => {
+  const a = e.target.closest('[data-add]'); if (a) { addWidget(a.dataset.add); return; }
+  if (e.target.closest('[data-act=hideDock]')) { S.dockHidden = true; save(); applyDock(); return; }
+  if (e.target.closest('[data-act=allTools]')) { openTools(); return; }
+  const bg = e.target.closest('[data-bg]'); if (bg) { const p = page(); p.bg = bg.dataset.bg; delete p.bgImg; board.dataset.bg = p.bg; board.style.backgroundImage = ''; save(); renderDock(); }
+});
+$('#dock').addEventListener('change', async e => {
+  if (e.target.dataset.role !== 'bgimg' || !e.target.files[0]) return;
+  const p = page(), prev = [p.bg, p.bgImg];
+  p.bgImg = await shrinkImage(e.target.files[0], 1920); p.bg = 'image';
+  if (!save(true)) { [p.bg, p.bgImg] = prev; alertBox(T('storageFull')); }
+  renderBoard();
+});
+
+/* ---------- Boîte de dialogue générique ---------- */
+const dlg = $('#dlg');
+function openDlg(html, onReady, wide) {
+  dlg.classList.toggle('dlg--wide', !!wide); $('#dlgBody').innerHTML = html; if (!dlg.open) dlg.showModal(); onReady && onReady($('#dlgBody'));
+}
+function closeDlg() { if (dlg.open) dlg.close(); }
+dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); if (e.target.closest('[data-act=closeDlg]')) closeDlg(); });
+function confirmBox(msg, okLabel) {
+  return new Promise(res => {
+    openDlg(`<h2>${T('confirm')}</h2><p>${msg}</p><div class="row row--end"><button class="btn btn--ghost" data-r="0">${T('cancel')}</button><button class="btn" data-r="1">${okLabel || T('ok')}</button></div>`, body => {
+      body.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { dlg.removeEventListener('close', onClose); closeDlg(); res(b.dataset.r === '1'); });
+    });
+    // un « close » en attente d'un dialogue précédent ne doit pas répondre « non » à la place de l'utilisateur
+    function onClose() { if (dlg.open) return; dlg.removeEventListener('close', onClose); res(false); }
+    dlg.addEventListener('close', onClose);
+  });
+}
+
+function pageMenu(i) {
+  const p = S.pages[i];
+  const sib = d => { for (let j = i + d; j >= 0 && j < S.pages.length; j += d) if (S.pages[j].course === p.course) return j; return -1; };
+  openDlg(`<h2>${T('pageSettings')}</h2>
+    <label class="field"><span>${T('pageName')}</span><input class="inp" id="pgName" value="${esc(p.name)}" placeholder="${esc(pageName(p, i))}"></label>
+    <label class="field"><span>${T('course')}</span><select class="inp" id="pgCourse">${S.courses.map(c => `<option value="${c.id}" ${c.id === p.course ? 'selected' : ''}>${esc(courseName(c))}</option>`).join('')}</select></label>
+    <div class="row">
+      <button class="btn btn--ghost btn--s" data-m="left" ${sib(-1) < 0 ? 'disabled' : ''}>↑ ${T('moveUp')}</button>
+      <button class="btn btn--ghost btn--s" data-m="right" ${sib(1) < 0 ? 'disabled' : ''}>↓ ${T('moveDown')}</button>
+      <button class="btn btn--ghost btn--s" data-m="pin">${isPinned(p) ? '★ ' + T('unpinTab') : '☆ ' + T('pinTab')}</button>
+      <button class="btn btn--ghost btn--s" data-m="dup">${T('duplicate')}</button>
+      <button class="btn btn--ghost btn--s" data-m="tpl" ${p.widgets.length ? '' : 'disabled'}>${T('saveTpl')}</button>
+      <button class="btn btn--ghost btn--s" data-m="share">${T('share')} ↗</button>
+      <button class="btn btn--ghost btn--s" data-m="tidy" ${p.widgets.length ? '' : 'disabled'}>${T('tidyPage')}</button>
+      <button class="btn btn--ghost btn--s" data-m="clear">${T('clearPage')}</button>
+      <button class="btn btn--black btn--s" data-m="del" ${S.pages.length < 2 ? 'disabled' : ''}>${T('deletePage')}</button>
+    </div>
+    <div class="row row--end"><button class="btn" data-m="ok">${T('ok')}</button></div>`, body => {
+    const inp = $('#pgName', body); inp.focus(); inp.select();
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-m=ok]', body).click(); } };
+    body.onclick = async e => {
+      const b = e.target.closest('[data-m]'); if (!b) return;
+      p.name = inp.value.trim(); p.course = $('#pgCourse', body).value || p.course;
+      const m = b.dataset.m;
+      if (m === 'left' || m === 'right') { const j = sib(m === 'left' ? -1 : 1); if (j >= 0) { [S.pages[i], S.pages[j]] = [S.pages[j], S.pages[i]]; S.current = j; } }
+      if (m === 'tpl') { save(); renderTabs(); saveAsTemplate(i); return; }
+      if (m === 'pin') p.pinned = !isPinned(p);
+      if (m === 'tidy') tidyPage(p);
+      if (m === 'share') { closeDlg(); save(); renderTabs(); shareDlg(p.course); return; }
+      if (m === 'dup') { const c = JSON.parse(JSON.stringify(p)); c.id = uid(); c.name = (p.name || pageName(p, i)) + ' (2)'; c.widgets.forEach(w => w.id = uid()); S.pages.splice(i + 1, 0, c); S.current = i + 1; }
+      if (m === 'clear') { closeDlg(); if (await confirmBox(T('clearPageQ'))) { p.widgets = []; } }
+      if (m === 'del') { closeDlg(); if (await confirmBox(T('deletePageQ').replace('{p}', esc(pageName(p, i))), T('deletePage'))) { S.pages.splice(i, 1); S.current = Math.max(0, Math.min(S.current, S.pages.length - 1)); } }
+      closeDlg(); save(); renderTabs(); renderBoard();
+    };
+  });
+}
+
+/* ---------- Modèles de pages : fournis + enregistrés par chaque prof ----------
+   Positions en fractions du tableau (x, y, w, h entre 0 et 1) pour s'adapter à tous les écrans. */
+const BUILTIN_TPL = [
+  { id: 'b-input', name: 'tpl_input', desc: 'tpl_input_d', widgets: [
+    ['plan', .02, .03, .30, .62, () => ({ title: T('tpl_input'), mode: 'check', items: [{ t: T('tpl_i1'), d: false, icon: 'ear-hearing' }, { t: T('tpl_i2'), d: false, icon: 'collaborations-idea' }, { t: T('tpl_i3'), d: false, icon: 'chat-two-bubbles-oval' }, { t: T('tpl_i4'), d: false, icon: 'book-reading' }] })],
+    ['timer', .34, .03, .30, .40, () => ({ dur: 600, remaining: 600 })],
+    ['work', .66, .03, .32, .40, () => ({ vol: 0, soc: 0, act: 0 })],
+    ['homework', .34, .47, .40, .48, () => ({})],
+    ['clock', .76, .47, .22, .30, () => ({})]] },
+  { id: 'b-groups', name: 'tpl_groups', desc: 'tpl_groups_d', widgets: [
+    ['groups', .02, .03, .50, .70, () => ({})],
+    ['timer', .54, .03, .26, .40, () => ({ dur: 1200, remaining: 1200 })],
+    ['light', .82, .03, .16, .60, () => ({ on: 2 })],
+    ['work', .54, .47, .26, .40, () => ({ vol: 1, soc: 2, act: null })]] },
+  { id: 'b-start', name: 'tpl_start', desc: 'tpl_start_d', widgets: [
+    ['clock', .02, .03, .26, .34, () => ({})],
+    ['schedule', .02, .41, .34, .54, () => ({})],
+    ['plan', .38, .03, .30, .62, () => ({ title: T('tpl_today'), mode: 'list', items: [] })],
+    ['homework', .70, .03, .28, .50, () => ({})],
+    ['random', .70, .57, .28, .38, () => ({})]] },
+  { id: 'b-vocab', name: 'tpl_vocab', desc: 'tpl_vocab_d', widgets: [
+    ['flash', .02, .03, .48, .62, () => ({})],
+    ['random', .52, .03, .30, .45, () => ({ classId: '__list' })],
+    ['timer', .52, .52, .30, .40, () => ({ dur: 300, remaining: 300 })]] },
+  { id: 'b-test', name: 'tpl_test', desc: 'tpl_test_d', widgets: [
+    ['clock', .02, .03, .30, .40, () => ({})],
+    ['timer', .34, .03, .36, .50, () => ({ dur: 2700, remaining: 2700 })],
+    ['work', .72, .03, .26, .40, () => ({ vol: 0, soc: 0, act: 2 })],
+    ['light', .02, .47, .14, .48, () => ({ on: 0 })],
+    ['text', .18, .57, .52, .38, () => ({})]] }];
+function boardBox() { const r = board.getBoundingClientRect(); return { W: Math.max(600, r.width), H: Math.max(400, r.height) }; }
+function pageFromTemplate(tpl) {
+  const { W, H } = boardBox();
+  const p = newPage(tpl.builtin ? T(tpl.name) : tpl.name); p.bg = tpl.bg || 'blanc'; if (tpl.bgImg) p.bgImg = tpl.bgImg;
+  p.widgets = tpl.widgets.filter(w => WIDGETS[w[0]]).map(([type, x, y, w, h, st]) => {
+    const wd = { id: uid(), type, x: Math.round(x * W), y: Math.round(y * H), w: Math.round(w * W), h: Math.round(h * H), z: ++S.z,
+      state: Object.assign(WIDGETS[type].init(), typeof st === 'function' ? st() : JSON.parse(JSON.stringify(st || {}))) };
+    clampBox(wd); return wd;
+  });
+  return p;
+}
+function saveAsTemplate(i) {
+  const p = S.pages[i], { W, H } = boardBox();
+  openDlg(`<h2>${T('saveTpl')}</h2>
+    <label class="field"><span>${T('tplName')}</span><input class="inp" id="tplName" value="${esc(p.name || '')}" required></label>
+    <p class="lbl-s" style="margin:0">${T('saveTplHint')}</p>
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn" id="tplOk">${T('save')}</button></div>`, body => {
+    const inp = $('#tplName', body); inp.focus(); inp.select();
+    const ok = () => {
+      const name = inp.value.trim() || pageName(p, i);
+      // l'état des widgets est copié, sauf les résultats du moment (tirages, votes, chronos en cours)
+      const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, flash: { pos: 0, known: [], flipped: false } };
+      const widgets = p.widgets.map(w => [w.type, +(w.x / W).toFixed(3), +(w.y / H).toFixed(3), +(w.w / W).toFixed(3), +(w.h / H).toFixed(3), Object.assign(JSON.parse(JSON.stringify(w.state || {})), reset[w.type] || {})]);
+      S.templates = S.templates || []; S.templates.push({ id: uid(), name, bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, widgets, created: Date.now() });
+      if (!save(true)) { S.templates.pop(); alertBox(T('storageFull')); return; }
+      closeDlg(); toast(T('tplSaved').replace('{n}', esc(name)));
+    };
+    $('#tplOk', body).onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
+  });
+}
+function openTemplates() {
+  const icons = t => [...new Set(t.widgets.map(w => w[0]))].filter(ty => WIDGETS[ty]).slice(0, 7).map(ty => WIDGETS[ty].icon ? ICON(WIDGETS[ty].icon) : `<span class="glyph">${WIDGETS[ty].glyph}</span>`).join('');
+  const card = (t, mine) => `<div class="tpl-card"><button class="tpl-use" data-tpl="${t.id}"><b>${esc(mine ? t.name : T(t.name))}</b><span class="lbl-s">${mine ? T('nTools').replace('{n}', t.widgets.length) : T(t.desc)}</span><span class="cat-ic">${icons(t)}</span></button>
+    ${mine ? `<button class="w-x" data-tpldel="${t.id}" title="${T('delete')}" aria-label="${T('delete')} ${esc(t.name)}">×</button>` : ''}</div>`;
+  const mine = S.templates || [];
+  openDlg(`<h2>${T('templates')}</h2>
+    <p class="lbl-s" style="margin:0">${T('templatesHint')}</p>
+    <h3 class="tpl-h">${T('tplBuiltin')}</h3><div class="tpl-grid">${BUILTIN_TPL.map(t => card(t, false)).join('')}</div>
+    <h3 class="tpl-h">${T('tplMine')}</h3>${mine.length ? `<div class="tpl-grid">${mine.map(t => card(t, true)).join('')}</div>` : `<p class="lbl-s" style="margin:0">${T('tplMineEmpty')}</p>`}
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('close')}</button></div>`, body => {
+    body.onclick = async e => {
+      const u = e.target.closest('[data-tpl]');
+      if (u) { const id = u.dataset.tpl, b0 = BUILTIN_TPL.find(t => t.id === id), t = b0 ? Object.assign({ builtin: true }, b0) : mine.find(x => x.id === id); if (!t) return;
+        closeDlg(); pageFromTemplate(t); S.current = S.pages.length - 1; save(); renderBoard(); renderTabs(); return; }
+      const d = e.target.closest('[data-tpldel]');
+      if (d) { const t = mine.find(x => x.id === d.dataset.tpldel); if (t && await confirmBox(T('tplDelQ').replace('{n}', esc(t.name)), T('delete'))) { S.templates = S.templates.filter(x => x !== t); save(); } openTemplates(); }
+    };
+  }, true);
+}
+
+/* ---------- Rappel de sauvegarde (toutes les données vivent dans ce navigateur) ---------- */
+const BACKUP_DAYS = 14, DAY = 864e5;
+function toast(html, actions) {
+  let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.innerHTML = `<span>${html}</span>${(actions || []).map((a, i) => `<button class="btn btn--s ${i ? 'btn--ghost' : ''}" data-ti="${i}">${a[0]}</button>`).join('')}${actions ? '' : ''}`;
+  t.hidden = false; clearTimeout(t._h);
+  t.onclick = e => { const b = e.target.closest('[data-ti]'); if (b) { t.hidden = true; actions[+b.dataset.ti][1](); } };
+  if (!actions) t._h = setTimeout(() => { t.hidden = true; }, 3500);
+}
+function hasData() { return S.classes.length > 0 || S.pages.some(p => p.widgets.length) || !!LS.get('tdc-tableau-vault', null); }
+function checkBackup() {
+  const now = Date.now(); S.since = S.since || now;
+  if (!hasData() || (S.backupSnooze || 0) > now) return;
+  const last = S.lastBackup || 0, ref = last || S.since;
+  if (now - ref < BACKUP_DAYS * DAY) return;
+  const days = Math.floor((now - (last || S.since)) / DAY);
+  toast(last ? T('backupOld').replace('{n}', days) : T('backupNever'),
+    [[T('backupNow'), () => exportBoard()], [T('later'), () => { S.backupSnooze = now + 7 * DAY; save(); }]]);
+}
+
+/* ---------- Gestion des classes ---------- */
+function openClasses(editId) {
+  if (editId !== undefined) return editClass(editId);
+  openDlg(`<h2>${T('classes')}</h2>
+    <div class="note">${T('classesNote')}</div>
+    <div class="cls-list">${S.classes.length ? S.classes.map(c => `<div class="cls-item"><b>${esc(c.name)}</b><span class="lbl-s">${c.students.length} ${T('students')}</span>
+      <button class="btn btn--s btn--ghost" data-edit="${c.id}">${T('edit')}</button></div>`).join('') : `<p class="lbl-s">${T('noClass')}</p>`}</div>
+    <div class="row"><button class="btn" data-edit="">${T('newClass')}</button><span style="flex:1"></span>
+      <button class="btn btn--ghost btn--s" data-act="exportAll">${T('exportBoard')}</button>
+      <label class="btn btn--ghost btn--s">${T('importBoard')}<input type="file" accept=".json,application/json" hidden data-role="import"></label></div>
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('close')}</button></div>`, body => {
+    body.onclick = e => {
+      const ed = e.target.closest('[data-edit]'); if (ed) { editClass(ed.dataset.edit || null); return; }
+      if (e.target.closest('[data-act=exportAll]')) exportBoard();
+    };
+    $('[data-role=import]', body).onchange = e => importBoard(e.target.files[0]);
+  });
+}
+function editClass(id) {
+  const c = id ? classById(id) : null;
+  openDlg(`<h2>${c ? T('editClass') : T('newClass')}</h2>
+    <label class="field"><span>${T('className')}</span><input class="inp" id="clsName" value="${esc(c ? c.name : '')}" placeholder="ÜFK 2026/27"></label>
+    <label class="field"><span>${T('studentList')}</span><textarea class="inp" id="clsStudents" placeholder="Anna&#10;Luca&#10;Noah">${c ? esc(c.students.map(s => s.name).join('\n')) : ''}</textarea></label>
+    <div class="note note--tip"><b>${T('tip')}</b> ${T('studentTip')}</div>
+    <div class="row">${c ? `<button class="btn btn--black btn--s" data-act="del">${T('deleteClass')}</button>` : ''}<span style="flex:1"></span>
+      <button class="btn btn--ghost" data-act="back">${T('cancel')}</button><button class="btn" data-act="save">${T('save')}</button></div>`, body => {
+    $('#clsName', body).focus();
+    body.onclick = async e => {
+      const a = e.target.closest('[data-act]'); if (!a) return;
+      if (a.dataset.act === 'back') return openClasses();
+      if (a.dataset.act === 'del') {
+        closeDlg();
+        if (await confirmBox(T('deleteClassQ').replace('{c}', esc(c.name)), T('deleteClass'))) { S.classes = S.classes.filter(x => x.id !== c.id); delete S.presence[c.id]; save(); renderBoard(); }
+        return openClasses();
+      }
+      if (a.dataset.act === 'save') {
+        const name = $('#clsName', body).value.trim() || T('class');
+        const lines = $('#clsStudents', body).value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const cls = c || { id: uid(), name, students: [] };
+        cls.name = name;
+        // garder les identifiants des élèves déjà présents (notes, absences)
+        const pool = cls.students.slice();
+        cls.students = lines.map(n => { const k = pool.findIndex(s => s.name === n); if (k >= 0) return pool.splice(k, 1)[0]; return { id: uid(), name: n }; });
+        if (!c) S.classes.push(cls);
+        save(); renderBoard(); openClasses();
+        window.dispatchEvent(new Event('didac-classes'));
+      }
+    };
+  });
+}
+function download(name, text, type = 'application/json') {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+async function exportBoard() {
+  S.lastBackup = Date.now(); S.backupSnooze = 0; save();
+  const data = { app: 'didac-tableau', v: 1, date: new Date().toISOString(), state: S, vault: LS.get('tdc-tableau-vault', null), docs: window.DidacDocs ? await window.DidacDocs.exportAll() : [] };
+  download(`tableau-classe-${todayISO()}.json`, JSON.stringify(data));
+}
+function importBoard(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = async () => {
+    try {
+      const d = JSON.parse(r.result); if (d.app !== 'didac-tableau' || !d.state) throw new Error('format');
+      closeDlg();
+      if (!(await confirmBox(T('importQ')))) return;
+      S = d.state; S.classes = S.classes || []; S.presence = S.presence || {}; ensureCourses(); S.lists = Array.isArray(S.lists) ? S.lists : [];
+      if (d.vault) LS.set('tdc-tableau-vault', d.vault);
+      if (d.docs && window.DidacDocs) await window.DidacDocs.importAll(d.docs);
+      save(true); applyStatic(); renderTabs(); renderBoard();
+      window.dispatchEvent(new Event('didac-vault-replaced'));
+    } catch (e) { openDlg(`<h2>${T('error')}</h2><p>${T('importErr')}</p><div class="row row--end"><button class="btn" data-act="closeDlg">${T('ok')}</button></div>`); }
+  };
+  r.readAsText(file);
+}
+
+/* ---------- Bandeau ---------- */
+// EN et IT sont chargés seulement quand on les choisit (le site reste léger)
+function loadLang(l, done) {
+  if (window.DIDAC_I18N[l]) return done();
+  const sc = document.createElement('script'); sc.src = `i18n-${l}.js?v=${window.DIDAC_V || ''}`; sc.onload = done; sc.onerror = done; document.head.appendChild(sc);
+}
+function setLang(l) { loadLang(l, () => { S.lang = l; save(); applyStatic(); renderTabs(); renderBoard(); window.dispatchEvent(new Event('didac-lang')); }); }
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => setLang(b.dataset.lang));
+if (!window.DIDAC_I18N[S.lang]) setLang(S.lang);
+$('#btnClasses').onclick = () => openClasses();
+$('#btnFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); };
+document.addEventListener('fullscreenchange', applyStatic);
+let rzT; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { page().widgets.forEach(wd => { const m = mounted.get(wd.id); if (m) placeEl(m.el, fit(wd)); }); }, 150); });
+
+
+/* =====================================================================
+   PARTAGE SANS SERVEUR
+   Le prof choisit des pages → lien (#share=… compressé, jamais envoyé à un serveur : le # reste dans le navigateur)
+   ou fichier .didac. L'élève obtient sa propre copie (cours « partagé »), modifiable ou en lecture seule,
+   puis « Renvoie au prof » sa version complétée de la même façon.
+   ===================================================================== */
+const b64u = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = str => { const s = atob(str.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+async function packShare(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  if (window.CompressionStream) { const z = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); return 'z' + b64u(z); }
+  return 'j' + b64u(bytes);
+}
+async function unpackShare(code) {
+  const kind = code[0], bytes = unb64u(code.slice(1));
+  const raw = kind === 'z' ? new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()) : bytes;
+  return JSON.parse(new TextDecoder().decode(raw));
+}
+const SHARE_LINK_MAX = 8000; // au-delà, Teams / e-mail coupent souvent les liens → fichier conseillé
+const DATA_IMG = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/;
+const SHARE_BGS = ['blanc', 'gris1', 'rot', 'gelb', 'orange', 'blau', 'gruen', 'pink', 'image'];
+const FREE_KEYS = new Set(['vals', 'text', 'title', 'label', 'q', 'list', 'name', 'n', 'url', 't', 'f', 'b', 'msg', 'labels', 'names', 'items', 'cls', 'topic']);
+// nettoie l'état d'un outil reçu par lien : nombres → nombres, textes libres gardés (toujours affichés échappés), le reste limité à des mots simples
+function cleanState(type, st) {
+  const base = WIDGETS[type].init();
+  if (type === 'seats' || type === 'rec') return base;
+  const walk = (v, key, d) => {
+    if (d > 5) return undefined;
+    if (v === null || typeof v === 'boolean') return v;
+    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+    if (typeof v === 'string') return /^[\w.:-]{0,64}$/.test(v) || FREE_KEYS.has(key) ? v.slice(0, 20000) : undefined;
+    if (Array.isArray(v)) return v.slice(0, 500).map(x => walk(x, key, d + 1)).filter(x => x !== undefined);
+    if (typeof v === 'object') { const o = {}; for (const k of Object.keys(v).slice(0, 80)) { if (!/^[\w-]{1,40}$/.test(k)) continue; const w = walk(v[k], k, d + 1); if (w !== undefined) o[k] = w; } return o; }
+    return undefined;
+  };
+  const out = Object.assign(base, walk(st || {}, '', 0) || {});
+  if (type === 'text') out.html = cleanRich(st && st.html);
+  if (type === 'image') out.src = st && DATA_IMG.test(st.src || '') ? st.src : '';
+  if (type === 'draw') out.img = st && DATA_IMG.test(st.img || '') ? st.img : '';
+  if (type === 'embed') { out.url = embedUrlOf(st && st.url); out.src = embedSrc(out.url); }
+  if (type === 'random' && out.classId !== '__list') { out.classId = '__list'; out.drawn = []; }
+  if (type === 'groups') { out.groups = []; }
+  if (type === 'exo') { out.texts = {}; out.pick = false; Object.keys(out).forEach(k => { if (/^v_|^qcm$/.test(k)) delete out[k]; }); }
+  return out;
+}
+// texte riche reçu : balises de mise en forme et tableaux seulement, aucun attribut sauf hl / colspan / rowspan
+function cleanRich(html) {
+  const doc = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html'), root = doc.body.firstChild;
+  const KEEP = new Set(['b', 'strong', 'i', 'em', 'u', 'br', 'div', 'p', 'span', 'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td']);
+  (function w(n) {
+    for (const c of [...n.childNodes]) {
+      if (c.nodeType === 3) continue;
+      if (c.nodeType !== 1) { c.remove(); continue; }
+      const tag = c.tagName.toLowerCase();
+      if (['script', 'style', 'iframe', 'object', 'embed', 'img', 'svg', 'math', 'link', 'meta', 'form', 'input', 'button', 'textarea', 'select'].includes(tag)) { c.remove(); continue; }
+      w(c);
+      if (!KEEP.has(tag)) { c.replaceWith(...c.childNodes); continue; }
+      for (const a of [...c.attributes]) {
+        const ok = (a.name === 'class' && /^(hl|tx-tbl)$/.test(a.value)) || ((a.name === 'colspan' || a.name === 'rowspan') && /^\d{1,2}$/.test(a.value));
+        if (!ok) c.removeAttribute(a.name);
+      }
+    }
+  })(root);
+  return root.innerHTML;
+}
+// paquet : pages + listes utilisées ; côté prof on remet à zéro les résultats du moment
+function buildShare(pageIdx, meta) {
+  const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [], running: false }, flash: { pos: 0, known: [], flipped: false, order: [] }, exo: { play: null, view: 'play' }, goose: { teams: [], view: 'setup', winner: null, card: null, decks: {}, deck: [] } };
+  const listIds = new Set(), pages = pageIdx.map(i => S.pages[i]).map(p => ({
+    name: p.name || pageName(p, S.pages.indexOf(p)), bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined,
+    widgets: p.widgets.filter(w => WIDGETS[w.type] && w.type !== 'rec').map(w => {
+      const st = JSON.parse(JSON.stringify(w.state || {}));
+      if (st.listId) listIds.add(st.listId); if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) listIds.add(t.listId); });
+      if (meta.from === 'prof') { Object.assign(st, reset[w.type] || {}); if (w.type === 'exo') { st.locked = true; if (meta.noCorr) st.noCorr = true; } if (w.type === 'seats') return null; }
+      return { type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, z: w.z, color: w.color, state: st };
+    }).filter(Boolean)
+  }));
+  const lists = [...listIds].map(listById).filter(Boolean).map(l => ({ id: l.id, name: l.name, text: l.text }));
+  return Object.assign({ app: 'didac-share', v: 1, at: Date.now(), pages, lists }, meta);
+}
+// réception : crée un cours avec sa propre copie des pages
+function acceptShare(pkg, group) {
+  if (!pkg || pkg.app !== 'didac-share' || !Array.isArray(pkg.pages) || !pkg.pages.length) throw new Error('format');
+  const fromStudent = pkg.from === 'eleve', title = String(pkg.title || T('sharedActivity')).slice(0, 120);
+  const listMap = {};
+  (pkg.lists || []).slice(0, 50).forEach(l => { if (!l || typeof l.text !== 'string') return; const nl = { id: uid(), name: String(l.name || '').slice(0, 120) || T('flashCards'), text: l.text.slice(0, 50000), created: Date.now() }; S.lists.push(nl); listMap[l.id] = nl.id; });
+  const c = { id: uid(), name: fromStudent ? `${title} · ${String(pkg.group || '?').slice(0, 60)}` : group ? `${title} · ${group}` : title, color: fromStudent ? 'orange' : 'blau', created: Date.now(),
+    shared: { title, group: fromStudent ? String(pkg.group || '').slice(0, 60) : group, ro: !fromStudent && !!pkg.ro, from: fromStudent ? 'eleve' : 'prof', at: Date.now() } };
+  S.courses.push(c);
+  let first = -1;
+  pkg.pages.slice(0, 40).forEach(pg => {
+    const p = newPage(String(pg.name || '').slice(0, 120), c.id); p.pinned = true;
+    p.bg = SHARE_BGS.includes(pg.bg) ? pg.bg : 'blanc'; if (p.bg === 'image') { if (DATA_IMG.test(pg.bgImg || '')) p.bgImg = pg.bgImg; else p.bg = 'blanc'; }
+    p.widgets = (Array.isArray(pg.widgets) ? pg.widgets : []).slice(0, 60).filter(w => w && WIDGETS[w.type]).map(w => {
+      const st = cleanState(w.type, w.state); if (st.listId) st.listId = listMap[st.listId] || ''; if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) t.listId = listMap[t.listId] || ''; });
+      if (fromStudent && w.type === 'exo') { st.locked = false; st.noCorr = false; }
+      const n = v => Number.isFinite(+v) ? Math.round(+v) : 0;
+      return Object.assign({ id: uid(), type: w.type, x: n(w.x), y: n(w.y), w: Math.max(180, n(w.w)), h: Math.max(120, n(w.h)), z: ++S.z, state: st }, WCOLS.includes(w.color) && w.color !== 'blanc' ? { color: w.color } : {});
+    });
+    if (first < 0) first = S.pages.length - 1;
+  });
+  save(true);
+  return c.id;
+}
+function shareDlg(courseId) {
+  const cid = courseId || curCourse(), c = courseById(cid), mineIdx = S.pages.map((p, i) => i).filter(i => S.pages[i].course === cid);
+  const isStudent = c && c.shared && c.shared.from === 'prof';
+  let ro = false;
+  openDlg(`<h2>${isStudent ? T('sendBack') : T('share')}</h2>
+    <p class="lbl-s" style="margin:0">${isStudent ? T('sendBackHint') : T('shareHint')}</p>
+    ${isStudent ? `<label class="field"><span>${T('shareGroup')}</span><input class="inp" id="shGroup" value="${esc(c.shared.group || '')}" placeholder="${T('shareGroupPh')}"></label>`
+      : `<label class="field"><span>${T('shareTitle')}</span><input class="inp" id="shTitle" value="${esc(c ? courseName(c) : '')}"></label>
+      <div class="field"><span>${T('sharePages')}</span><div class="sh-pages">${mineIdx.map(i => `<label class="chk"><input type="checkbox" data-pg="${i}" ${i === S.current || mineIdx.length <= 6 ? 'checked' : ''}> ${esc(pageName(S.pages[i], i))}</label>`).join('')}</div></div>
+      <div class="field"><span>${T('shareMode')}</span><div class="seg-s" role="group"><button data-ro="0" aria-pressed="true">${T('shareEdit')}</button><button data-ro="1" aria-pressed="false">${T('shareRO')}</button></div></div>
+      <label class="chk"><input type="checkbox" id="shCorr" checked> ${T('shareCorr')}</label><p class="lbl-s" style="margin:-4px 0 0">${T('shareCorrHint')}</p>`}
+    <div class="sh-out" id="shOut"></div>
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('close')}</button><button class="btn" id="shGo">${T('shareCreate')}</button></div>`, body => {
+    body.querySelectorAll('[data-ro]').forEach(bt => bt.onclick = () => { ro = bt.dataset.ro === '1'; body.querySelectorAll('[data-ro]').forEach(x => x.setAttribute('aria-pressed', x === bt)); });
+    $('#shGo', body).onclick = async () => {
+      let pkg, fname;
+      if (isStudent) {
+        const g = $('#shGroup', body).value.trim(); if (!g) { $('#shGroup', body).focus(); return; }
+        c.shared.group = g; save();
+        pkg = buildShare(mineIdx, { from: 'eleve', title: c.shared.title, group: g, ro: false }); fname = `${c.shared.title} - ${g}`;
+      } else {
+        const idx = [...body.querySelectorAll('[data-pg]:checked')].map(x => +x.dataset.pg); if (!idx.length) return;
+        const title = $('#shTitle', body).value.trim() || courseName(c);
+        pkg = buildShare(idx, { from: 'prof', title, ro, noCorr: !$('#shCorr', body).checked }); fname = title;
+      }
+      const code = await packShare(pkg), link = location.href.replace(/#.*$/, '') + '#share=' + code, long = link.length > SHARE_LINK_MAX;
+      const safe = fname.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'activite';
+      $('#shOut', body).innerHTML = `<label class="field"><span>${T('shareLink')} (${Math.ceil(link.length / 1000)} k)</span><textarea class="inp sh-link" readonly rows="3">${esc(link)}</textarea></label>
+        ${long ? `<p class="lbl-s sh-warn">${T('shareTooLong')}</p>` : ''}
+        <div class="row"><button class="btn ${long ? 'btn--ghost' : ''}" data-sh="copy">${T('shareCopy')}</button><button class="btn ${long ? '' : 'btn--ghost'}" data-sh="file">${T('shareFile')}</button></div>
+        <p class="lbl-s" style="margin:0">${isStudent ? T('sendBackHow') : T('shareHow')}</p>`;
+      $('[data-sh=copy]', body).onclick = async e => { try { await navigator.clipboard.writeText(link); e.target.textContent = '✓ ' + T('shareCopied'); } catch (err) { const ta = $('.sh-link', body); ta.focus(); ta.select(); } };
+      $('[data-sh=file]', body).onclick = () => download(`${safe}.tableau`, JSON.stringify(pkg), 'application/json');
+    };
+  }, true);
+}
+function receiveDlg(pkg) {
+  const fromStudent = pkg.from === 'eleve';
+  openDlg(`<h2>${fromStudent ? T('recvBackTitle') : T('recvTitle')}</h2>
+    <p><b>${esc(String(pkg.title || ''))}</b>${fromStudent && pkg.group ? ` · ${esc(String(pkg.group))}` : ''} · ${T('nPages').replace('{n}', (pkg.pages || []).length)}${pkg.ro && !fromStudent ? ` · ${T('shareRO')}` : ''}</p>
+    ${fromStudent ? '' : `<label class="field"><span>${T('shareGroup')}</span><input class="inp" id="rvGroup" placeholder="${T('shareGroupPh')}"></label>`}
+    <p class="lbl-s" style="margin:0">${fromStudent ? T('recvBackHint') : T('recvHint')}</p>
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn" id="rvOk">${T('recvOpen')}</button></div>`, body => {
+    const g = $('#rvGroup', body); if (g) g.focus();
+    $('#rvOk', body).onclick = () => {
+      try { const id = acceptShare(pkg, g ? g.value.trim() : ''); closeDlg(); openCourse(id); toast(T('recvDone')); }
+      catch (e) { closeDlg(); alertBox(T('importErr')); }
+    };
+  });
+}
+async function checkShareHash() {
+  const m = location.hash.match(/^#share=([zj][A-Za-z0-9_-]+)$/); if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  try { receiveDlg(await unpackShare(m[1])); } catch (e) { alertBox(T('shareBroken')); }
+}
+function openShareFile(file) {
+  readTextFile(file).then(t => { try { const pkg = JSON.parse(t); if (pkg.app !== 'didac-share') throw 0; receiveDlg(pkg); } catch (e) { alertBox(T('importErr')); } });
+}
+const isRO = () => { const c = courseById((S.pages[S.current] || {}).course); return !!(c && c.shared && c.shared.ro); };
+function applyRO() { document.body.classList.toggle('ro', !HOME && isRO()); }
+
+/* ---------- API partagée avec prof.js ---------- */
+window.DidacApp = {
+  T, esc, cleanHTML, uid, h, $, LS, ICON, pad, todayISO, locale, download, exportPDF, openDlg, closeDlg, confirmBox, openClasses,
+  get state() { return S; }, classById, save, addWidget, iconPicker, exportBoard,
+  addPage(name) { const p = newPage(name); p.pinned = true; save(); renderTabs(); return p.id; },
+  goPage(id) { const i = S.pages.findIndex(p => p.id === id); if (i < 0) return; S.current = i; HOME = false; applyHome(); save(); renderTabs(); renderBoard(); },
+  pageLabel(p, j) { return (S.courses.length > 1 ? courseName(courseById(p.course)) + ' · ' : '') + pageName(p, j); }
+};
+
+S.sideHidden = true; // volet fermé à l'ouverture
+applyStatic(); renderTabs(); renderBoard(); applyDock();
+checkShareHash(); window.addEventListener('hashchange', checkShareHash);
+setTimeout(checkBackup, 4000);
+$('#emptyTpl').addEventListener('click', openTemplates);
+})();

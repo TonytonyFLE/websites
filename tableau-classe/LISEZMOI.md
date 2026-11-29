@@ -202,3 +202,7 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - Outil « Liste de classe » (roster) : toute la classe en colonnes ; mode Présences (même absences que le tirage) ou Cases à cocher avec intitulé (ex. Hausaufgabe abgegeben).
 - Démo : + Mathe (Prozent/Proportionalität), Lerntechniken, VKB Steuern, Gesundheit und Glück (Anti-Stress), Goethe B1, Klasse · Aktivität vorbereiten, Klasse · Admin.
   Une « Demo-Klasse » fictive (16 prénoms, class.demo) est créée une seule fois pour les pages classe.
+
+## v1.21.0 (29.11.2026)
+- Exercices : case « Correction visible » (éditeur) et « Les élèves peuvent voir la correction » (partage). Décochée : ni « Vérifier » ni solution, le quiz enregistre les réponses sans les noter. Au retour chez le prof, la correction redevient disponible.
+- Version neutre sans branding générée par /mnt/project-files/tableau-classe-neutre/_build.py, publiée dans websites/tableau-de-classe/.

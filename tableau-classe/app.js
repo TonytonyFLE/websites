@@ -1279,6 +1279,7 @@ const WIDGETS = {
           ${st.raw || (listable && listById(st.listId)) ? `<textarea class="inp rn-list ex-ta" data-role="text" placeholder="${T('exoPh_' + st.kind)}" aria-label="${T('exo_' + st.kind)}" ${listable && listById(st.listId) ? 'readonly' : ''}>${esc(srcText())}</textarea>` : `<div class="ve">${visual()}</div>`}
           <div class="ctl"><span class="lbl-s ex-help">${st.raw || (listable && listById(st.listId)) ? T('exoHelp_' + st.kind) : T('veHelp_' + veStepKey())}</span><span style="flex:1"></span>
             ${st.kind === 'gap' || st.kind === 'table' ? `<label class="chk"><input type="checkbox" data-role="bank" ${st.bank ? 'checked' : ''}> ${T('exoBank')}</label>` : ''}
+            ${CHECKK.includes(st.kind) || st.kind === 'quiz' ? `<label class="chk" title="${T('exoCorrHint')}"><input type="checkbox" data-role="corr" ${st.noCorr ? '' : 'checked'}> ${T('exoCorr')}</label>` : ''}
             <button class="btn" data-act="start">${T('exoStart')} (${model().n})</button></div>`;
         $('[data-act=start]', b).disabled = model().n < minN();
       }
@@ -1526,7 +1527,7 @@ const WIDGETS = {
       b.addEventListener('input', e => { if (e.target.closest('.ve') && !e.target.dataset.role) veRead(); });
       b.addEventListener('change', e => { if (e.target.dataset.qok) { veRead(); e.target.closest('.ve-opt').classList.toggle('is-ok', e.target.checked); } });
       function play() {
-        const M = model(), P = st.play, ck = P.checked, sc = ck ? score() : null;
+        const M = model(), P = st.play, ck = P.checked, nc = !!st.noCorr, sc = ck && !(nc && st.kind === 'quiz') ? score() : null;
         let body = '';
         if (st.kind === 'gap') {
           let g = 0;
@@ -1572,8 +1573,10 @@ const WIDGETS = {
             const p = M.pairs[P.ord[P.i]], r = P.res[P.i];
             body = `<div class="ex-qz"><div class="lbl-s">${P.i + 1} / ${M.n}</div><div class="ex-qz-card">${esc(p.f)}</div>
               ${r === undefined ? `<div class="ex-qz-in"><input class="inp" data-qz value="${esc(P.vals[P.i] || '')}" autocomplete="off" spellcheck="false" aria-label="${T('veAnswer')}" placeholder="${T('veAnswer')}…"><button class="btn" data-act="qzOk">${T('qzValidate')}</button></div>`
+                : nc ? `<div class="ex-qz-res">${T('qzSaved')}</div><button class="btn" data-act="qzNext">${P.i + 1 < M.n ? T('qzNext') : T('qzEnd')} →</button>`
                 : `<div class="ex-qz-res ${r ? 'is-ok' : 'is-ko'}">${r ? '✓ ' + T('qzRight') : `✗ ${st.locked ? T('qzWrong') : `${T('qzAnswerWas')} <b>${esc(p.b.split('/')[0].trim())}</b>`}`}</div><button class="btn" data-act="qzNext">${P.i + 1 < M.n ? T('qzNext') : T('qzEnd')} →</button>`}</div>`;
-          } else body = `<div class="ex-qz-sum">${P.ord.map((o, i) => `<div class="ex-row ${P.res[i] ? 'is-ok' : 'is-ko'}"><span class="ex-pos">${P.res[i] ? '✓' : '✗'}</span><span class="ex-qz-l"><b>${esc(M.pairs[o].f)}</b> · ${esc(P.vals[i] || '–')}${!P.res[i] && !st.locked ? ` <span class="lbl-s">→ ${esc(M.pairs[o].b.split('/')[0].trim())}</span>` : ''}</span></div>`).join('')}</div>`;
+          } else if (nc) body = `<div class="ex-qz-sum"><p class="lbl-s">${T('qzSavedAll')}</p>${P.ord.map((o, i) => `<div class="ex-row"><span class="ex-pos">${i + 1}</span><span class="ex-qz-l"><b>${esc(M.pairs[o].f)}</b> · ${esc(P.vals[i] || '–')}</span></div>`).join('')}</div>`;
+          else body = `<div class="ex-qz-sum">${P.ord.map((o, i) => `<div class="ex-row ${P.res[i] ? 'is-ok' : 'is-ko'}"><span class="ex-pos">${P.res[i] ? '✓' : '✗'}</span><span class="ex-qz-l"><b>${esc(M.pairs[o].f)}</b> · ${esc(P.vals[i] || '–')}${!P.res[i] && !st.locked ? ` <span class="lbl-s">→ ${esc(M.pairs[o].b.split('/')[0].trim())}</span>` : ''}</span></div>`).join('')}</div>`;
         }
         if (st.kind === 'hangman') {
           if (P.i < M.n) {
@@ -1603,8 +1606,8 @@ const WIDGETS = {
           <div class="ctl ex-foot">${sc ? `<span class="ex-score ${sc.ok === sc.n ? 'is-full' : ''}">${sc.ok} / ${sc.n}${sc.ok === sc.n ? ' ★' : ''}</span><span class="lbl-s">${fmtDur(P.dt)}</span>` : `<span class="lbl-s">${T('exoHint_' + st.kind)}</span>`}
             <span style="flex:1"></span>
             ${st.kind === 'memory' ? `<span class="lbl-s">${T('memTries')} : ${P.tries}</span>` : ''}
-            ${CHECKK.includes(st.kind) ? `<button class="btn" data-act="check">${T('exoCheck')}</button>` : ''}
-            ${SOLK.includes(st.kind) && !st.locked ? `<button class="btn btn--ghost btn--s" data-act="sol">${P.sol ? T('exoHideSol') : T('exoSol')}</button>` : ''}
+            ${CHECKK.includes(st.kind) && !nc ? `<button class="btn" data-act="check">${T('exoCheck')}</button>` : ''}
+            ${SOLK.includes(st.kind) && !st.locked && !nc ? `<button class="btn btn--ghost btn--s" data-act="sol">${P.sol ? T('exoHideSol') : T('exoSol')}</button>` : ''}
             <button class="btn btn--ghost btn--s" data-act="again">${T('restart')}</button>
             ${st.locked ? '' : `<button class="btn btn--ghost btn--s full-only" data-act="edit">${T('edit')}</button>`}</div>`;
       }
@@ -1619,6 +1622,7 @@ const WIDGETS = {
       b.addEventListener('change', e => {
         const r = e.target.dataset.role;
         if (r === 'bank') { st.bank = e.target.checked; save(); }
+        if (r === 'corr') { st.noCorr = !e.target.checked; save(); }
         if (r === 'listId') { st.listId = e.target.value; save(); edit(); }
         if (r === 'csv' && e.target.files[0]) readTextFile(e.target.files[0]).then(text => {
           if (PAIRK.includes(st.kind)) st.text = flashFromCSV(text).join('\n');
@@ -1677,8 +1681,8 @@ const WIDGETS = {
         if (act === 'start' && $('.ve', b)) { const ta = $('[data-role=vetext]', b); if (ta && ta.value.trim()) st.text = st.kind === 'order' ? ta.value.replace(/\s+/g, ' ').trim() : ta.value; else veRead(); }
         if (act === 'start' || act === 'again') { if (!model().n) { save(); edit(); return; } newPlay(); st.view = 'play'; }
         if (act === 'edit' && !st.locked) st.view = 'edit';
-        if (act === 'check' && P) { P.checked = true; P.sol = false; P.dt = Date.now() - P.t0; }
-        if (act === 'sol' && P) { P.sol = !P.sol; P.checked = false; }
+        if (act === 'check' && P && !st.noCorr) { P.checked = true; P.sol = false; P.dt = Date.now() - P.t0; }
+        if (act === 'sol' && P && !st.noCorr) { P.sol = !P.sol; P.checked = false; }
         save(); render();
         if (act === 'start' || act === 'again') { const f = b.querySelector('.ex-hm, [data-qz]'); if (f) f.focus(); }
       });
@@ -3021,7 +3025,7 @@ function buildShare(pageIdx, meta) {
     widgets: p.widgets.filter(w => WIDGETS[w.type] && w.type !== 'rec').map(w => {
       const st = JSON.parse(JSON.stringify(w.state || {}));
       if (st.listId) listIds.add(st.listId); if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) listIds.add(t.listId); });
-      if (meta.from === 'prof') { Object.assign(st, reset[w.type] || {}); if (w.type === 'exo') st.locked = true; if (w.type === 'seats') return null; }
+      if (meta.from === 'prof') { Object.assign(st, reset[w.type] || {}); if (w.type === 'exo') { st.locked = true; if (meta.noCorr) st.noCorr = true; } if (w.type === 'seats') return null; }
       return { type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, z: w.z, color: w.color, state: st };
     }).filter(Boolean)
   }));
@@ -3043,7 +3047,7 @@ function acceptShare(pkg, group) {
     p.bg = SHARE_BGS.includes(pg.bg) ? pg.bg : 'blanc'; if (p.bg === 'image') { if (DATA_IMG.test(pg.bgImg || '')) p.bgImg = pg.bgImg; else p.bg = 'blanc'; }
     p.widgets = (Array.isArray(pg.widgets) ? pg.widgets : []).slice(0, 60).filter(w => w && WIDGETS[w.type]).map(w => {
       const st = cleanState(w.type, w.state); if (st.listId) st.listId = listMap[st.listId] || ''; if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) t.listId = listMap[t.listId] || ''; });
-      if (fromStudent && w.type === 'exo') st.locked = false;
+      if (fromStudent && w.type === 'exo') { st.locked = false; st.noCorr = false; }
       const n = v => Number.isFinite(+v) ? Math.round(+v) : 0;
       return Object.assign({ id: uid(), type: w.type, x: n(w.x), y: n(w.y), w: Math.max(180, n(w.w)), h: Math.max(120, n(w.h)), z: ++S.z, state: st }, WCOLS.includes(w.color) && w.color !== 'blanc' ? { color: w.color } : {});
     });
@@ -3061,7 +3065,8 @@ function shareDlg(courseId) {
     ${isStudent ? `<label class="field"><span>${T('shareGroup')}</span><input class="inp" id="shGroup" value="${esc(c.shared.group || '')}" placeholder="${T('shareGroupPh')}"></label>`
       : `<label class="field"><span>${T('shareTitle')}</span><input class="inp" id="shTitle" value="${esc(c ? courseName(c) : '')}"></label>
       <div class="field"><span>${T('sharePages')}</span><div class="sh-pages">${mineIdx.map(i => `<label class="chk"><input type="checkbox" data-pg="${i}" ${i === S.current || mineIdx.length <= 6 ? 'checked' : ''}> ${esc(pageName(S.pages[i], i))}</label>`).join('')}</div></div>
-      <div class="field"><span>${T('shareMode')}</span><div class="seg-s" role="group"><button data-ro="0" aria-pressed="true">${T('shareEdit')}</button><button data-ro="1" aria-pressed="false">${T('shareRO')}</button></div></div>`}
+      <div class="field"><span>${T('shareMode')}</span><div class="seg-s" role="group"><button data-ro="0" aria-pressed="true">${T('shareEdit')}</button><button data-ro="1" aria-pressed="false">${T('shareRO')}</button></div></div>
+      <label class="chk"><input type="checkbox" id="shCorr" checked> ${T('shareCorr')}</label><p class="lbl-s" style="margin:-4px 0 0">${T('shareCorrHint')}</p>`}
     <div class="sh-out" id="shOut"></div>
     <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('close')}</button><button class="btn" id="shGo">${T('shareCreate')}</button></div>`, body => {
     body.querySelectorAll('[data-ro]').forEach(bt => bt.onclick = () => { ro = bt.dataset.ro === '1'; body.querySelectorAll('[data-ro]').forEach(x => x.setAttribute('aria-pressed', x === bt)); });
@@ -3074,7 +3079,7 @@ function shareDlg(courseId) {
       } else {
         const idx = [...body.querySelectorAll('[data-pg]:checked')].map(x => +x.dataset.pg); if (!idx.length) return;
         const title = $('#shTitle', body).value.trim() || courseName(c);
-        pkg = buildShare(idx, { from: 'prof', title, ro }); fname = title;
+        pkg = buildShare(idx, { from: 'prof', title, ro, noCorr: !$('#shCorr', body).checked }); fname = title;
       }
       const code = await packShare(pkg), link = location.href.replace(/#.*$/, '') + '#share=' + code, long = link.length > SHARE_LINK_MAX;
       const safe = fname.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'activite';
