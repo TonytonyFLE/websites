@@ -1924,13 +1924,40 @@ function removeWidget(id) {
 
 /* ---------- Dock ---------- */
 const BGS = [['blanc', '#FFFFFF'], ['gris1', '#DADADA'], ['rot', '#88004A'], ['gelb', '#F5C300'], ['orange', '#F07D00'], ['blau', '#29B8D8'], ['gruen', '#8CC63F'], ['pink', '#E8507A']];
+/* Outils rangés en familles ; la barre du bas montre seulement les favoris + « Tous les outils » */
+const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'countdown', 'schedule']], ['class', ['random', 'groups', 'seats', 'work', 'light', 'poll', 'plan', 'homework']],
+  ['act', ['flash', 'exo', 'goose', 'dice']], ['content', ['text', 'image', 'embed', 'sticker', 'draw', 'rec', 'calc']]];
+const DEFAULT_FAV = ['clock', 'timer', 'random', 'groups', 'flash', 'exo', 'text', 'image'];
+const favs = () => (Array.isArray(S.favTools) ? S.favTools : DEFAULT_FAV).filter(k => WIDGETS[k]);
+const toolVis = k => { const d = WIDGETS[k]; return d.icon ? ICON(d.icon) : `<span class="glyph" aria-hidden="true">${d.glyph}</span>`; };
+const ALL_SVG = '<svg viewBox="0 0 20 20" width="32" height="32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><path d="M14.5 11.5v6M11.5 14.5h6" stroke-linecap="round"/></svg>';
+function openTools() {
+  let q = '';
+  const card = k => `<div class="tl-card"><button class="tl-add" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>
+    <button class="tl-fav" data-fav="${k}" aria-pressed="${favs().includes(k)}" title="${favs().includes(k) ? T('favRemove') : T('favAdd')}" aria-label="${(favs().includes(k) ? T('favRemove') : T('favAdd'))} : ${T('w_' + k)}">${favs().includes(k) ? '★' : '☆'}</button></div>`;
+  const body = () => { const w = fold(q).split(/\s+/).filter(Boolean), hit = k => !w.length || w.every(x => fold(T('w_' + k) + ' ' + k).includes(x));
+    const html = FAMILIES.map(([f, L]) => { const M = L.filter(k => WIDGETS[k] && hit(k)); return M.length ? `<h3 class="tpl-h">${T('fam_' + f)}</h3><div class="tl-grid">${M.map(card).join('')}</div>` : ''; }).join('');
+    return html || `<p class="lbl-s">${T('noToolFound')}</p>`; };
+  openDlg(`<h2>${T('allTools')}</h2>
+    <div class="row"><input class="inp" type="search" id="tlQ" placeholder="${T('toolSearch')}" aria-label="${T('toolSearch')}" style="flex:1;min-width:180px"><button class="btn btn--ghost btn--s" data-act="favReset">${T('resetFav')}</button></div>
+    <p class="lbl-s" style="margin:0">${T('favHint')}</p>
+    <div id="tlBody">${body()}</div>
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('close')}</button></div>`, root => {
+    const inp = $('#tlQ', root); inp.focus();
+    inp.oninput = () => { q = inp.value; $('#tlBody', root).innerHTML = body(); };
+    inp.onkeydown = e => { if (e.key === 'Enter') { const f = $('[data-add]', root); if (f) f.click(); } };
+    root.onclick = e => {
+      const a = e.target.closest('[data-add]'); if (a) { closeDlg(); addWidget(a.dataset.add); return; }
+      const fv = e.target.closest('[data-fav]');
+      if (fv) { const k = fv.dataset.fav, F = favs(); S.favTools = F.includes(k) ? F.filter(x => x !== k) : [...F, k]; save(); renderDock(); $('#tlBody', root).innerHTML = body(); return; }
+      if (e.target.closest('[data-act=favReset]')) { S.favTools = [...DEFAULT_FAV]; save(); renderDock(); $('#tlBody', root).innerHTML = body(); }
+    };
+  }, true);
+}
 function renderDock() {
   const p = page();
-  $('#dock').innerHTML = `<button class="tool tool--hide" data-act="hideDock" title="${T('hideDock')}">${DOCK_SVG(false)}<span>${T('hideDockShort')}</span></button><span class="dock-sep"></span>` + ORDER.map(k => {
-    const d = WIDGETS[k];
-    const vis = d.icon ? ICON(d.icon) : `<span class="glyph" aria-hidden="true">${d.glyph}</span>`;
-    return `<button class="tool" data-add="${k}">${vis}<span>${T('w_' + k)}</span></button>`;
-  }).join('') + `<span class="sp"></span><span class="dock-sep"></span>
+  $('#dock').innerHTML = `<button class="tool tool--hide" data-act="hideDock" title="${T('hideDock')}">${DOCK_SVG(false)}<span>${T('hideDockShort')}</span></button><span class="dock-sep"></span>` + favs().map(k => `<button class="tool" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>`).join('')
+    + `<button class="tool tool--all" data-act="allTools" title="${T('allToolsHint')}">${ALL_SVG}<span>${T('allTools')}</span></button>` + `<span class="sp"></span><span class="dock-sep"></span>
     <div class="bgpick" role="group" aria-label="${T('background')}"><span class="lbl-s">${T('background')}</span>${BGS.map(([k, c]) => `<button class="sw" style="background:${c}" data-bg="${k}" aria-pressed="${p.bg === k}" aria-label="${T('bg_' + k)}" title="${T('bg_' + k)}"></button>`).join('')}
     <label class="btn btn--s btn--ghost" title="${T('bgImageHint')}" ${p.bg === 'image' ? 'style="background:var(--d-gris1)"' : ''}>${T('bg_image')}<input type="file" accept="image/*" hidden data-role="bgimg"></label></div>`;
 }
@@ -1945,6 +1972,7 @@ function applyDock() {
 $('#dock').addEventListener('click', e => {
   const a = e.target.closest('[data-add]'); if (a) { addWidget(a.dataset.add); return; }
   if (e.target.closest('[data-act=hideDock]')) { S.dockHidden = true; save(); applyDock(); return; }
+  if (e.target.closest('[data-act=allTools]')) { openTools(); return; }
   const bg = e.target.closest('[data-bg]'); if (bg) { const p = page(); p.bg = bg.dataset.bg; delete p.bgImg; board.dataset.bg = p.bg; board.style.backgroundImage = ''; save(); renderDock(); }
 });
 $('#dock').addEventListener('change', async e => {

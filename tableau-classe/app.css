@@ -816,3 +816,16 @@ body.ro .w-head { pointer-events: none; }
 .ex-opt.is-ok { background: var(--d-gruen); border-color: var(--d-noir); }
 .ex-opt.is-ko { background: var(--d-orange); border-color: var(--d-noir); }
 .ex-opt.is-miss { border: 2px dashed var(--d-noir); box-shadow: inset 6px 0 0 var(--d-gruen); }
+
+/* v1.15 — favoris + panneau « Tous les outils » ; survol sans fond gris (icônes jamais sur gris) */
+.tool:hover { background: var(--d-blanc); box-shadow: inset 0 0 0 2px var(--d-rot); }
+.tool--all { color: var(--d-rot); font-weight: 700; }
+.tool--all svg { color: var(--d-rot); }
+.tl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.tl-card { position: relative; }
+.tl-add { appearance: none; width: 100%; border: 2px solid var(--d-gris1); background: var(--d-blanc); border-radius: var(--d-radius-s); padding: 10px 8px 8px; display: grid; justify-items: center; gap: 6px; cursor: pointer; font: inherit; font-size: 14px; color: var(--d-noir); text-align: center; }
+.tl-add:hover { border-color: var(--d-rot); }
+.tl-add svg, .tl-add .glyph { width: 36px; height: 36px; }
+.tl-fav { position: absolute; top: 4px; right: 4px; appearance: none; border: 0; background: transparent; color: var(--d-rot); font-size: 18px; width: 30px; height: 30px; cursor: pointer; border-radius: 50%; }
+.tl-fav[aria-pressed="false"] { opacity: .5; }
+.tl-fav:hover { opacity: 1; box-shadow: 0 0 0 2px var(--d-rot); }

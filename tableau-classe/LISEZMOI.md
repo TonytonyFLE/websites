@@ -155,3 +155,8 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - Sécurité : tout contenu reçu est nettoyé (cleanState : nombres forcés, chaînes libres seulement pour les champs affichés échappés ;
   cleanRich pour le texte ; images data:image seulement ; embed recalculé ; plan de classe et dictaphone jamais partagés).
 - Exercice : type QCM (blocs séparés par une ligne vide, *bonne réponse, plusieurs * = plusieurs réponses ; CSV question;juste;fausses…).
+
+## v1.15.0 (29.11.2026) : favoris + « Tous les outils »
+- Barre du bas = favoris (S.favTools, défaut : horloge, minuteur, tirage, groupes, flashcards, exercice, texte, image) + « Tous les outils ».
+- Panneau par familles (Temps, Gestion de classe, Activités, Contenus), recherche (Entrée = ajoute le 1er), ★ pour les favoris, « Favoris par défaut ».
+- Survol des outils : contour Rot au lieu du fond gris.
