@@ -1053,3 +1053,14 @@ body.ro .w-col, body.ro .w-cols { display: none !important; }
 
 /* v1.23 : la page s'adapte à l'écran (télé, projecteur) d'un seul bloc */
 .board > .w { zoom: var(--z, 1); }
+
+/* v1.26 réordonner */
+.grip { cursor: grab; touch-action: none; user-select: none; color: var(--d-rot); opacity: .35; font-size: 15px; width: 16px; flex: none; text-align: center; line-height: 32px; }
+.side-row:hover .grip, .crs:hover .grip { opacity: .9; }
+.crs-grip { position: absolute; right: 44px; top: 20px; z-index: 1; font-size: 18px; }
+body.sorting, body.sorting * { user-select: none; cursor: grabbing !important; }
+.is-drag { opacity: .45; }
+.side-row.drop-b { box-shadow: 0 -3px 0 var(--d-rot); }
+.side-row.drop-a { box-shadow: 0 3px 0 var(--d-rot); }
+.crs.drop-b { box-shadow: -4px 0 0 var(--d-rot); border-radius: var(--d-radius-m, 12px); }
+.crs.drop-a { box-shadow: 4px 0 0 var(--d-rot); border-radius: var(--d-radius-m, 12px); }

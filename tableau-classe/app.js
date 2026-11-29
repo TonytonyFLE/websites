@@ -2275,7 +2275,7 @@ function renderTabs() {
   const all = mine.filter(({ p, i }) => match(p, i));
   const elsewhere = words.length ? S.pages.map((p, i) => ({ p, i })).filter(({ p, i }) => p.course !== cc && match(p, i)) : [];
   const pin = all.filter(({ p }) => isPinned(p)), other = all.filter(({ p }) => !isPinned(p)).sort((a, b) => (b.p.opened || 0) - (a.p.opened || 0));
-  const row = ({ p, i }) => `<div class="side-row"><button class="tab ${isPinned(p) ? '' : 'tab--tmp'}" aria-current="${i === S.current ? 'page' : 'false'}" data-i="${i}" title="${T('tabHint')}">${esc(pageName(p, i))}${p.course !== cc ? `<small class="side-crs">${esc(courseName(courseById(p.course)))}</small>` : ''}</button>`
+  const row = ({ p, i }) => `<div class="side-row" ${p.course === cc && !words.length ? `data-pid="${p.id}" ${isPinned(p) ? 'data-tgt="1"' : ''}` : ''}>${p.course === cc && !words.length ? `<span class="grip" title="${T('reorderHint')}" aria-hidden="true">⠿</span>` : ''}<button class="tab ${isPinned(p) ? '' : 'tab--tmp'}" aria-current="${i === S.current ? 'page' : 'false'}" data-i="${i}" title="${T('tabHint')}">${esc(pageName(p, i))}${p.course !== cc ? `<small class="side-crs">${esc(courseName(courseById(p.course)))}</small>` : ''}</button>`
     + `<button class="side-pin" data-pin="${i}" aria-pressed="${isPinned(p)}" title="${isPinned(p) ? T('unpinTab') : T('pinTab')}" aria-label="${isPinned(p) ? T('unpinTab') : T('pinTab')} : ${esc(pageName(p, i))}">${isPinned(p) ? '★' : '☆'}</button></div>`;
   tabs.innerHTML = (pin.length ? `<h3 class="side-h">${T('pinnedPages')}</h3>${pin.map(row).join('')}` : '')
     + (other.length ? `<h3 class="side-h">${T('otherPages')}</h3>${other.map(row).join('')}` : '')
@@ -2302,6 +2302,64 @@ $('#btnSide').onclick = () => setSide(!S.sideHidden);
 $('#sideHide').onclick = () => setSide(true);
 $('#sideQ').addEventListener('input', () => renderTabs());
 $('#sideCourse').addEventListener('change', e => { const v = e.target.value; if (v === '__new') { renderTabs(); editCourse(null); } else { $('#sideQ').value = ''; openCourse(v); } });
+
+/* ---------- Réordonner (cours sur l'accueil, pages épinglées du volet) ----------
+   Souris : on glisse l'élément entier. Tactile : on glisse la poignée ⠿. Clavier : Alt + flèches.
+   Seul l'ordre des listes change, jamais le contenu des pages. */
+function makeSortable(box, sel, onDrop) {
+  box.addEventListener('pointerdown', e => {
+    const it = e.target.closest(sel); if (!it || !box.contains(it) || e.button) return;
+    const grip = e.target.closest('.grip');
+    if (!grip && (e.pointerType !== 'mouse' || e.target.closest('input, select, textarea, .side-pin, .crs-edit'))) return;
+    if (grip) e.preventDefault();
+    const x0 = e.clientX, y0 = e.clientY; let on = false, tgt = null, after = false;
+    const clear = () => box.querySelectorAll('.drop-b, .drop-a').forEach(x => x.classList.remove('drop-b', 'drop-a'));
+    const mv = ev => {
+      if (!on) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return; on = true; it.classList.add('is-drag'); document.body.classList.add('sorting'); }
+      ev.preventDefault(); clear(); tgt = null;
+      for (const x of box.querySelectorAll(sel + '[data-tgt]')) {
+        if (x === it) continue; const r = x.getBoundingClientRect();
+        if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) continue;
+        const grid = r.width < box.clientWidth * .8; after = grid ? ev.clientX > r.left + r.width / 2 : ev.clientY > r.top + r.height / 2;
+        tgt = x; x.classList.add(after ? 'drop-a' : 'drop-b'); break;
+      }
+    };
+    const up = () => {
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      clear(); it.classList.remove('is-drag'); document.body.classList.remove('sorting');
+      if (!on) return;
+      const stop = ev => { ev.stopPropagation(); ev.preventDefault(); };
+      addEventListener('click', stop, true); setTimeout(() => removeEventListener('click', stop, true), 60);
+      if (tgt) onDrop(it, tgt, after);
+    };
+    addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+}
+const moveIn = (arr, from, to, after) => { const [x] = arr.splice(from, 1); let j = arr.indexOf(to); arr.splice(after ? j + 1 : j, 0, x); };
+function movePage(src, dst, after) {
+  const a = S.pages.find(p => p.id === src), b = S.pages.find(p => p.id === dst); if (!a || !b || a === b) return;
+  const curId = (S.pages[S.current] || {}).id; a.pinned = true;
+  S.pages.forEach((p, i) => { if (p.course === a.course && !p.name) p.name = pageName(p, i); }); // « Page 2 » garde son nom
+  moveIn(S.pages, S.pages.indexOf(a), b, after);
+  S.current = Math.max(0, S.pages.findIndex(p => p.id === curId)); save(); renderTabs();
+}
+function moveCourse(src, dst, after) {
+  const a = courseById(src), b = courseById(dst); if (!a || !b || a === b) return;
+  moveIn(S.courses, S.courses.indexOf(a), b, after); save(); renderHome();
+}
+makeSortable($('#tabs'), '.side-row[data-pid]', (it, t, after) => movePage(it.dataset.pid, t.dataset.pid, after));
+makeSortable($('#home'), '.crs[data-cid]', (it, t, after) => moveCourse(it.dataset.cid, t.dataset.cid, after));
+// clavier : Alt + flèche sur un onglet épinglé ou une carte de cours
+document.addEventListener('keydown', e => {
+  if (!e.altKey || !/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return;
+  const back = e.key === 'ArrowUp' || e.key === 'ArrowLeft';
+  const r = e.target.closest && e.target.closest('.side-row[data-tgt]');
+  if (r) { const L = [...$('#tabs').querySelectorAll('.side-row[data-tgt]')], k = L.indexOf(r), o = L[back ? k - 1 : k + 1]; if (!o) return;
+    e.preventDefault(); const id = r.dataset.pid; movePage(id, o.dataset.pid, !back); const b = $(`#tabs [data-pid="${id}"] .tab`); if (b) b.focus(); return; }
+  const c = e.target.closest && e.target.closest('.crs[data-cid]');
+  if (c) { const L = [...$('#home').querySelectorAll('.crs[data-cid]')], k = L.indexOf(c), o = L[back ? k - 1 : k + 1]; if (!o) return;
+    e.preventDefault(); const id = c.dataset.cid; moveCourse(id, o.dataset.cid, !back); const b = $(`#home [data-cid="${id}"] .crs-open`); if (b) b.focus(); }
+});
 
 /* ---------- Accueil + cours ---------- */
 const HOME_SVG = '<svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9.5 10 3l7 6.5"/><path d="M5 8v9h10V8"/></svg>';
@@ -2505,10 +2563,10 @@ function renderHome() {
   const now = new Date(), fmtD = ts => ts ? new Date(ts).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) : '';
   const cards = S.courses.map(c => {
     const P = S.pages.filter(p => p.course === c.id), last = Math.max(0, ...P.map(p => p.opened || 0)), cls = classById(c.classId);
-    return `<div class="crs" style="--c:var(--d-${COURSE_COLORS.includes(c.color) ? c.color : 'rot'})"><button class="crs-open" data-open="${c.id}"><span class="crs-band"></span>
+    return `<div class="crs" data-cid="${c.id}" data-tgt="1" style="--c:var(--d-${COURSE_COLORS.includes(c.color) ? c.color : 'rot'})"><button class="crs-open" data-open="${c.id}"><span class="crs-band"></span>
       <b class="crs-n">${esc(courseName(c))}</b>${c.shared ? `<span class="crs-tag">${c.shared.from === 'eleve' ? T('tagReturn') : c.shared.ro ? T('tagSharedRO') : T('tagShared')}</span>` : ''}<span class="lbl-s">${cls ? esc(cls.name) + ' · ' : ''}${T('nPages').replace('{n}', P.length)}</span>
       <span class="lbl-s">${last ? T('lastUsed') + ' ' + fmtD(last) : '&nbsp;'}</span></button>
-      <button class="crs-edit" data-edit="${c.id}" title="${T('editCourse')}" aria-label="${T('editCourse')} : ${esc(courseName(c))}">✎</button></div>`;
+      <span class="grip crs-grip" title="${T('reorderHint')}" aria-hidden="true">⠿</span><button class="crs-edit" data-edit="${c.id}" title="${T('editCourse')}" aria-label="${T('editCourse')} : ${esc(courseName(c))}">✎</button></div>`;
   }).join('');
   $('#home').innerHTML = `<div class="home-in">
     <div class="home-hero"><div><h1>${T(now.getHours() >= 18 ? 'homeEvening' : 'homeHello')}</h1>

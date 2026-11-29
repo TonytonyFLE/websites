@@ -88,6 +88,7 @@ window.DIDAC_I18N.en = {
   scaleTitle: 'Size on screen', scaleFit: 'Enlarge or shrink the page to fit the screen (TV, projector)', scaleFitHint: 'The page keeps the same layout on every screen: everything is simply bigger or smaller.', scaleHere: 'Normal size on this screen',
   mmCore: 'New core', mmCoreHint: 'Another central topic, with its own branches',
   basePages: 'Basic pages', basePagesHint: 'Creates the same pages in several courses in one click, with each course’s class.', bp_courses: 'In these courses', bp_pages: 'Pages to create', bp_create: 'Create pages', bp_done: '{n} page(s) created.', bp_none: 'Create your courses first (Home › New course).', bp_note: 'A page that already exists in a course (same name) is not created again.', bp_admin: 'Admin', bp_act: 'Prepare an activity', bp_hwLabel: 'Homework handed in', bp_check: 'Checklist', bp_c1: 'Check absences', bp_c2: 'Collect homework', bp_c3: 'Pass on information', bp_c4: 'Prepare material for next time',
+  reorderHint: 'Drag to reorder (or Alt + arrow keys)',
   pagesTitle: 'Pages', pinnedPages: '★ Pinned', otherPages: 'Other pages', filterPages: 'Filter pages…', toggleSide: 'Show / hide the pages panel', hideSide: 'Hide the pages panel',
   allPages: 'All pages', pinTab: 'Pin to the top of the panel', unpinTab: 'Unpin', nTools: '{n} tool(s)', openedOn: 'opened on', noPageFound: 'No page found.',
   pageSearchPh: 'Search for a page (name, date, content)…', sortBy: 'Sort', sort_recent: 'Recently opened', sort_name: 'Name A → Z', sort_nameDesc: 'Name Z → A', sort_order: 'Tab order',

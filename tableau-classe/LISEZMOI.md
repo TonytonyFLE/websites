@@ -222,3 +222,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.25.0 (29.11.2026)
 - Accueil : bouton « Pages de base » (Admin, Préparer une activité, Début de cours, Input + macro-tâche, Test en option) créées dans les cours choisis, avec la classe du cours ; pas de doublon si la page existe déjà.
+
+## v1.26.0 (29.11.2026)
+- Réordonner : glisser les cartes de cours sur l’accueil et les pages épinglées dans le volet (souris : tout l’élément ; tactile : poignée ⠿ ; clavier : Alt + flèches). Une page non épinglée déposée parmi les épinglées est épinglée.
