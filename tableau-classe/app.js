@@ -948,7 +948,7 @@ const WIDGETS = {
       const SYM = { card: '?', fwd: '+', back: '−', again: '↻', skip: '⏸' };
       const symOf = t => t.effect === 'fwd' ? '+' + (t.n || 2) : t.effect === 'back' ? '−' + (t.n || 3) : SYM[t.effect] || '';
       function cellMap() {
-        const n = st.cells, TT = st.types.filter(t => EFF.includes(t.effect) && t.count > 0), left = TT.map(t => Math.min(+t.count || 0, 60)), seq = [];
+        const n = st.cells, TT = st.types.filter(t => EFF.includes(t.effect) && t.count > 0 && (t.effect === 'card' || st.bonus !== false)), left = TT.map(t => Math.min(+t.count || 0, 60)), seq = [];
         while (left.some(x => x > 0)) TT.forEach((t, i) => { if (left[i] > 0) { seq.push(t); left[i]--; } });
         const slots = n - 2, m = Math.min(seq.length, slots), map = {};
         for (let i = 0; i < m; i++) map[1 + Math.floor((i + .5) * slots / m)] = seq[i];
@@ -959,6 +959,15 @@ const WIDGETS = {
       const txtOn = c => c === 'rot' ? '#fff' : '#000';
       let busy = false;
       const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return 1 + a[0] % n; };
+      function typeRow(t, i) {
+        const lists = S.lists || [];
+        return `<div class="gs-type"><div class="gs-tcol" role="group" aria-label="${T('wColor')}">${TCOLS.map(c => `<button class="sw" data-tc="${i}:${c}" style="background:var(--d-${c})" aria-pressed="${t.color === c}" aria-label="${T('bg_' + c)}"></button>`).join('')}</div>
+              <input class="inp gs-tl" data-tl="${i}" value="${esc(t.label)}" placeholder="${T('gooseLabel')}" aria-label="${T('gooseLabel')}" maxlength="40">
+              ${t.effect === 'card' ? `<select class="inp" data-tli="${i}" aria-label="${T('gooseCards')}"><option value="">${T('gooseNoCards')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === t.listId ? 'selected' : ''}>${esc(l.name)} (${listCards(l.text).length})</option>`).join('')}</select><span></span>`
+                : `<select class="inp" data-te="${i}" aria-label="${T('gooseEffect')}">${EFF.filter(e => e !== 'card').map(e => `<option value="${e}" ${t.effect === e ? 'selected' : ''}>${T('gooseEff_' + e)}</option>`).join('')}</select>${t.effect === 'fwd' || t.effect === 'back' ? `<input class="inp gs-n" type="number" min="1" max="12" data-tn="${i}" value="${t.n || 2}" aria-label="${T('gooseSteps')}">` : '<span></span>'}`}
+              <label class="gs-cnt"><input class="inp gs-n" type="number" min="0" max="60" data-tk="${i}" value="${t.count}" aria-label="${T('gooseCount')}"> ${T('gooseCount')}</label>
+              <button class="w-x" data-tdel="${i}" aria-label="${T('delete')}">×</button></div>`;
+      }
       function setup() {
         const lists = S.lists || [];
         b.innerHTML = `<div class="gs-setup">
@@ -967,15 +976,12 @@ const WIDGETS = {
             <label class="field"><span>${T('gooseTeams')}</span><input class="inp gs-n" type="number" min="1" max="8" data-role="nTeams" value="${st.nTeams}"></label></div>
           <div class="gs-names">${Array.from({ length: st.nTeams }, (_, i) => `<label class="gs-name"><span class="gs-pawn" style="background:var(--d-${COLS[i]});color:${DARK.includes(COLS[i]) ? '#fff' : '#000'}">${i + 1}</span><input class="inp" data-name="${i}" value="${esc(st.names[i] || '')}" placeholder="${T('gooseTeam')} ${i + 1}"></label>`).join('')}</div>
           <div class="gs-row"><label class="field"><span>${T('gooseNormal')}</span><select class="inp" data-role="listId"><option value="">${T('gooseNoCards')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)} (${listCards(l.text).length})</option>`).join('')}</select></label></div>
-          <div class="gs-types"><b>${T('gooseTypes')}</b>
-            ${st.types.map((t, i) => `<div class="gs-type"><div class="gs-tcol" role="group" aria-label="${T('wColor')}">${TCOLS.map(c => `<button class="sw" data-tc="${i}:${c}" style="background:var(--d-${c})" aria-pressed="${t.color === c}" aria-label="${T('bg_' + c)}"></button>`).join('')}</div>
-              <input class="inp gs-tl" data-tl="${i}" value="${esc(t.label)}" placeholder="${T('gooseLabel')}" aria-label="${T('gooseLabel')}" maxlength="40">
-              <select class="inp" data-te="${i}" aria-label="${T('gooseEffect')}">${EFF.map(e => `<option value="${e}" ${t.effect === e ? 'selected' : ''}>${T('gooseEff_' + e)}</option>`).join('')}</select>
-              ${t.effect === 'card' ? `<select class="inp" data-tli="${i}" aria-label="${T('gooseCards')}"><option value="">${T('gooseNoCards')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === t.listId ? 'selected' : ''}>${esc(l.name)} (${listCards(l.text).length})</option>`).join('')}</select>`
-                : t.effect === 'fwd' || t.effect === 'back' ? `<input class="inp gs-n" type="number" min="1" max="12" data-tn="${i}" value="${t.n || 2}" aria-label="${T('gooseSteps')}">` : '<span></span>'}
-              <label class="gs-cnt"><input class="inp gs-n" type="number" min="0" max="60" data-tk="${i}" value="${t.count}" aria-label="${T('gooseCount')}"> ${T('gooseCount')}</label>
-              <button class="w-x" data-tdel="${i}" aria-label="${T('delete')}">×</button></div>`).join('')}
-            <div class="ctl" style="padding:0"><button class="btn btn--ghost btn--s" data-act="addType">+ ${T('gooseTypeAdd')}</button><span class="lbl-s">${T('gooseTypesHint')}</span></div></div>
+          <div class="gs-types"><b>${T('gooseQTypes')}</b><span class="lbl-s">${T('gooseQTypesHint')}</span>
+            ${st.types.map((t, i) => t.effect === 'card' ? typeRow(t, i) : '').join('')}
+            <div class="ctl" style="padding:0"><button class="btn btn--ghost btn--s" data-act="addType" data-kind="card">+ ${T('gooseQTypeAdd')}</button></div></div>
+          <div class="gs-types"><label class="chk"><input type="checkbox" data-role="bonus" ${st.bonus !== false ? 'checked' : ''}> <b>${T('gooseBonus')}</b></label>
+            ${st.bonus !== false ? `${st.types.map((t, i) => t.effect !== 'card' ? typeRow(t, i) : '').join('')}
+            <div class="ctl" style="padding:0"><button class="btn btn--ghost btn--s" data-act="addType" data-kind="fwd">+ ${T('gooseBonusAdd')}</button><span class="lbl-s">${T('gooseTypesHint')}</span></div>` : ''}</div>
           <p class="lbl-s" style="margin:0">${lists.length ? T('gooseCardsHint') : T('gooseNoListHint')}</p>
           <div class="ctl" style="padding:0">${st.teams.length && !st.winner ? `<button class="btn btn--ghost" data-act="resume">${T('gooseResume')}</button>` : ''}<span style="flex:1"></span><button class="btn" data-act="new">${T('gooseStart')}</button></div></div>`;
       }
@@ -1055,7 +1061,7 @@ const WIDGETS = {
         const dc = e.target.closest('[data-dice]'); if (dc) { st.dice = +dc.dataset.dice; save(); setup(); return; }
         const tc = e.target.closest('[data-tc]'); if (tc) { readNames(); const [i, c] = tc.dataset.tc.split(':'); st.types[+i].color = c; save(); setup(); return; }
         const td = e.target.closest('[data-tdel]'); if (td) { readNames(); st.types.splice(+td.dataset.tdel, 1); save(); setup(); return; }
-        const ad = e.target.closest('[data-act=addType]'); if (ad) { readNames(); const used = st.types.map(t => t.color); st.types.push({ id: 't' + Date.now().toString(36), label: T('gooseTypeNew'), color: TCOLS.find(c => !used.includes(c)) || 'blau', effect: 'card', n: 2, count: 4, listId: '' }); save(); setup(); const f = b.querySelector(`[data-tl="${st.types.length - 1}"]`); if (f) { f.focus(); f.select(); } return; }
+        const ad = e.target.closest('[data-act=addType]'); if (ad) { readNames(); const used = st.types.map(t => t.color); const ef = ad.dataset.kind === 'fwd' ? 'fwd' : 'card'; st.types.push({ id: 't' + Date.now().toString(36), label: ef === 'fwd' ? '+2' : T('gooseTypeNew'), color: TCOLS.find(c => !used.includes(c)) || 'blau', effect: ef, n: 2, count: ef === 'fwd' ? 2 : 6, listId: '' }); save(); setup(); const f = b.querySelector(`[data-tl="${st.types.length - 1}"]`); if (f) { f.focus(); f.select(); } return; }
         const a = e.target.closest('[data-act]'); if (!a) return;
         const k = a.dataset.act;
         if (k === 'new') { readNames(); st.teams = Array.from({ length: st.nTeams }, (_, i) => ({ n: st.names[i] || `${T('gooseTeam')} ${i + 1}`, pos: 0, pts: 0 })); st.turn = 0; st.card = null; st.winner = null; st.last = []; st.msg = ''; st.deck = []; st.view = 'play'; }
@@ -1074,6 +1080,7 @@ const WIDGETS = {
         if (r === 'nTeams') st.nTeams = Math.max(1, Math.min(8, +e.target.value || 2));
         if (r === 'listId') { st.listId = e.target.value; st.deck = []; }
         if (r === 'specials') st.specials = e.target.checked;
+        if (r === 'bonus') st.bonus = e.target.checked;
         const d = e.target.dataset;
         if (d.te !== undefined) st.types[+d.te].effect = EFF.includes(e.target.value) ? e.target.value : 'card';
         if (d.tli !== undefined) st.types[+d.tli].listId = e.target.value;

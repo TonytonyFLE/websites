@@ -189,3 +189,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
   DE Gänsespiel Präteritum/Perfekt (2 listes de 24 verbes), FR adjectifs avant/après le nom (regroupement, QCM, pendu),
   DE Satzbau Verb Position 2 (ordre en blocs, grille Dativ/Akkusativ, associations), EN irregular verbs (memory, quiz, lacunaire),
   N&T mitose (ordre des étapes, mots croisés, tableau).
+
+## v1.19.1 (29.11.2026) : jeu de l'oie, catégories de questions / cases bonus séparées
+- Réglages en deux blocs : « Catégories de questions » (couleur + liste de flashcards chacune) et « Cases bonus » avec case à cocher (st.bonus) pour les activer ou non.
