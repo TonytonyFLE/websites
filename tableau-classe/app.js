@@ -1686,6 +1686,123 @@ const WIDGETS = {
     }
   },
 
+  /* ----- Mind map : sujet au centre, branches colorées, nœuds déplaçables ----- */
+  mind: {
+    glyph: '◎', w: 760, h: 500, init: () => ({ nodes: [{ id: 'r', t: '', x: .5, y: .5, p: null, c: 'rot' }], sel: 'r' }),
+    mount(b, wd) {
+      const st = wd.state; if (!Array.isArray(st.nodes) || !st.nodes.length) st.nodes = [{ id: 'r', t: '', x: .5, y: .5, p: null, c: 'rot' }];
+      const MCOLS = ['blau', 'gruen', 'gelb', 'orange', 'pink', 'rot'];
+      const byId = id => st.nodes.find(n => n.id === id), root = () => st.nodes.find(n => !n.p) || st.nodes[0];
+      const depth = n => { let d = 0, x = n; while (x && x.p && d < 20) { x = byId(x.p); d++; } return d; };
+      const branchCol = n => { let x = n; while (x && x.p && byId(x.p) && byId(x.p).p) x = byId(x.p); return x && x.p ? x.c || 'blau' : 'rot'; };
+      b.innerHTML = `<div class="ctl mm-bar"><button class="btn btn--s" data-act="add" title="Tab">+ ${T('mmBranch')}</button><button class="btn btn--ghost btn--s" data-act="sib" title="Enter">+ ${T('mmSibling')}</button>
+          <span class="mm-cols" role="group" aria-label="${T('wColor')}">${MCOLS.map(c => `<button class="sw" data-mc="${c}" style="background:var(--d-${c})" aria-label="${T('bg_' + c)}"></button>`).join('')}</span>
+          <button class="btn btn--ghost btn--s" data-act="del">${T('delete')}</button><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-act="png">PNG</button></div>
+        <div class="mm" title="${T('mmHint')}"><span class="mm-hint lbl-s">${T('mmHint')}</span><svg class="mm-svg" aria-hidden="true"></svg><div class="mm-nodes"></div></div>`;
+      const area = $('.mm', b), svg = $('.mm-svg', b), box = $('.mm-nodes', b);
+      let editing = null;
+      function draw() {
+        const r = area.getBoundingClientRect(), W = r.width || 1, H = r.height || 1;
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+        svg.innerHTML = st.nodes.filter(n => n.p && byId(n.p)).map(n => { const p = byId(n.p), x1 = p.x * W, y1 = p.y * H, x2 = n.x * W, y2 = n.y * H, mx = (x1 + x2) / 2;
+          return `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" stroke="var(--d-${branchCol(n)})" stroke-width="${depth(n) === 1 ? 6 : 3}" fill="none" stroke-linecap="round"/>`; }).join('');
+      }
+      function render() {
+        box.innerHTML = st.nodes.map(n => { const d = depth(n), c = branchCol(n);
+          return `<div class="mm-n mm-d${Math.min(d, 2)} ${st.sel === n.id ? 'is-sel' : ''}" data-n="${n.id}" style="left:${n.x * 100}%;top:${n.y * 100}%;--c:var(--d-${c});--tc:${d === 1 && c === 'rot' || d === 0 ? '#fff' : '#000'}" tabindex="0">${esc(n.t) || `<span class="mm-ph">${d ? T('mmIdea') : T('mmTopic')}</span>`}</div>`; }).join('');
+        draw();
+      }
+      const ro = new ResizeObserver(draw); ro.observe(area);
+      const clamp = v => Math.min(.94, Math.max(.06, v));
+      function addChild(pid) {
+        const p = byId(pid) || root(), R = root(), kids = st.nodes.filter(n => n.p === p.id).length; let x, y;
+        if (!p.p) { const A = [0, 180, 300, 120, 240, 60, 330, 150, 210, 30][kids % 10] * Math.PI / 180; x = p.x + Math.cos(A) * .3; y = p.y + Math.sin(A) * .32; }
+        else { const dx = p.x - R.x || .01, dy = p.y - R.y, L = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx) + ((kids % 2 ? 1 : -1) * Math.ceil(kids / 2) * .45); x = p.x + Math.cos(a) * .17; y = p.y + Math.sin(a) * .2; }
+        const used = st.nodes.filter(n => depth(n) === 1).map(n => n.c);
+        const n = { id: uid(), t: '', x: clamp(x), y: clamp(y), p: p.id, c: !p.p ? (MCOLS.find(c => !used.includes(c)) || MCOLS[kids % MCOLS.length]) : p.c };
+        st.nodes.push(n); st.sel = n.id; save(); render(); edit(n.id);
+      }
+      function edit(id) {
+        const el = box.querySelector(`[data-n="${id}"]`), n = byId(id); if (!el || !n) return;
+        editing = id; el.textContent = n.t; el.contentEditable = 'true'; el.classList.add('is-edit'); el.focus();
+        const rg = document.createRange(); rg.selectNodeContents(el); const s2 = getSelection(); s2.removeAllRanges(); s2.addRange(rg);
+      }
+      function stopEdit() { if (!editing) return; const el = box.querySelector(`[data-n="${editing}"]`), n = byId(editing); if (el && n) n.t = el.textContent.replace(/\s+/g, ' ').trim().slice(0, 120); editing = null; save(); render(); }
+      function del(id) { const n = byId(id); if (!n || !n.p) return; const kill = new Set([id]); let more = true; while (more) { more = false; st.nodes.forEach(x => { if (x.p && kill.has(x.p) && !kill.has(x.id)) { kill.add(x.id); more = true; } }); } st.nodes = st.nodes.filter(x => !kill.has(x.id)); st.sel = n.p; save(); render(); }
+      b.addEventListener('click', e => {
+        const a = e.target.closest('[data-act]'), mc = e.target.closest('[data-mc]');
+        if (mc) { let n = byId(st.sel); while (n && n.p && byId(n.p) && byId(n.p).p) n = byId(n.p); if (n && n.p) { n.c = mc.dataset.mc; save(); render(); } return; }
+        if (!a) return; stopEdit();
+        if (a.dataset.act === 'add') addChild(st.sel);
+        if (a.dataset.act === 'sib') { const n = byId(st.sel); addChild(n && n.p ? n.p : root().id); }
+        if (a.dataset.act === 'del') del(st.sel);
+        if (a.dataset.act === 'png') png();
+      });
+      box.addEventListener('dblclick', e => { const el = e.target.closest('[data-n]'); if (el) edit(el.dataset.n); });
+      area.addEventListener('dblclick', e => { if (!e.target.closest('[data-n]')) { const r = area.getBoundingClientRect(); stopEdit(); const p = byId(st.sel) || root(); addChild(p.id); const n = st.nodes[st.nodes.length - 1]; n.x = clamp((e.clientX - r.left) / r.width); n.y = clamp((e.clientY - r.top) / r.height); save(); render(); edit(n.id); } });
+      box.addEventListener('keydown', e => {
+        const el = e.target.closest('[data-n]'); if (!el) return;
+        if (editing) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); stopEdit(); const f = box.querySelector(`[data-n="${st.sel}"]`); if (f) f.focus(); } else if (e.key === 'Tab') { e.preventDefault(); stopEdit(); addChild(st.sel); } return; }
+        if (e.key === 'Tab') { e.preventDefault(); addChild(el.dataset.n); }
+        else if (e.key === 'Enter') { e.preventDefault(); const n = byId(el.dataset.n); addChild(n && n.p ? n.p : root().id); }
+        else if (e.key === 'F2' || e.key === ' ') { e.preventDefault(); edit(el.dataset.n); }
+        else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); del(el.dataset.n); }
+      });
+      box.addEventListener('focusout', e => { if (editing && e.target.closest && e.target.closest('[data-n]') && e.target.dataset.n === editing) setTimeout(stopEdit, 0); });
+      // glisser un nœud
+      box.addEventListener('pointerdown', e => {
+        const el = e.target.closest('[data-n]'); if (!el || editing === el.dataset.n || e.button !== 0) return;
+        const n = byId(el.dataset.n); if (st.sel !== n.id) { st.sel = n.id; box.querySelectorAll('.mm-n').forEach(x => x.classList.toggle('is-sel', x === el)); }
+        const r = area.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, x0 = n.x, y0 = n.y; let moved = false;
+        el.setPointerCapture(e.pointerId);
+        const mv = ev => { const dx = ev.clientX - sx, dy = ev.clientY - sy; if (!moved && Math.hypot(dx, dy) < 4) return; moved = true; n.x = clamp(x0 + dx / r.width); n.y = clamp(y0 + dy / r.height); el.style.left = n.x * 100 + '%'; el.style.top = n.y * 100 + '%'; draw(); };
+        const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); save(); };
+        el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+      });
+      function png() {
+        const r = area.getBoundingClientRect(), k = 2, cv = document.createElement('canvas'); cv.width = r.width * k; cv.height = r.height * k;
+        const g = cv.getContext('2d'), css = getComputedStyle(document.documentElement), col = c => css.getPropertyValue('--d-' + c).trim() || '#000';
+        g.scale(k, k); g.fillStyle = '#fff'; g.fillRect(0, 0, r.width, r.height); g.lineCap = 'round';
+        st.nodes.filter(n => n.p && byId(n.p)).forEach(n => { const p = byId(n.p), x1 = p.x * r.width, y1 = p.y * r.height, x2 = n.x * r.width, y2 = n.y * r.height, mx = (x1 + x2) / 2; g.strokeStyle = col(branchCol(n)); g.lineWidth = depth(n) === 1 ? 6 : 3; g.beginPath(); g.moveTo(x1, y1); g.bezierCurveTo(mx, y1, mx, y2, x2, y2); g.stroke(); });
+        box.querySelectorAll('[data-n]').forEach(el => { const n = byId(el.dataset.n), q = el.getBoundingClientRect(), x = q.left - r.left, y = q.top - r.top, d = depth(n), c = col(branchCol(n)), cs = getComputedStyle(el);
+          g.fillStyle = d === 0 ? col('rot') : d === 1 ? c : '#fff'; g.strokeStyle = d === 0 ? col('rot') : c; g.lineWidth = 2; g.beginPath(); g.roundRect(x, y, q.width, q.height, 10); g.fill(); g.stroke();
+          g.fillStyle = cs.color; g.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n.t || '', x + q.width / 2, y + q.height / 2, q.width - 8); });
+        const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = (root().t || 'mindmap').replace(/[^\w-]+/g, '_') + '.png'; a.click();
+      }
+      render();
+      return () => ro.disconnect();
+    }
+  },
+
+  /* ----- Liste de classe : toute la classe sur la page (absents, cases à cocher) ----- */
+  roster: {
+    glyph: '☰', w: 560, h: 420, init: () => ({ classId: null, mode: 'abs', label: '', checked: {} }),
+    mount(b, wd) {
+      const st = wd.state; if (!st.checked || typeof st.checked !== 'object') st.checked = {};
+      function render() {
+        if (!classById(st.classId)) st.classId = S.classes[0] ? S.classes[0].id : null;
+        const cls = classById(st.classId);
+        if (!cls) { b.innerHTML = `<div class="ctl">${classSelect(null)}</div>`; return; }
+        const L = [...cls.students].sort((a, c) => a.name.localeCompare(c.name, locale())), ck = st.checked[cls.id] || [];
+        const nAbs = L.filter(s => isAbsent(cls.id, s.id)).length, nCk = L.filter(s => ck.includes(s.id)).length;
+        b.innerHTML = `<div class="ctl rs-bar">${classSelect(cls.id)}<div class="seg-s" role="group">${['abs', 'check'].map(m => `<button data-mode="${m}" aria-pressed="${st.mode === m}">${T('rs_' + m)}</button>`).join('')}</div>
+            ${st.mode === 'check' ? `<input class="inp rs-lab" data-role="label" value="${esc(st.label)}" placeholder="${T('rsLabelPh')}" aria-label="${T('rsLabelPh')}"><button class="btn btn--ghost btn--s" data-act="clear">${T('rsClear')}</button>` : ''}</div>
+          <div class="rs-sum">${st.mode === 'check' ? `${st.label ? `<b>${esc(st.label)}</b> · ` : ''}${nCk} / ${L.length} ✓` : `${T('presentCount').replace('{n}', L.length - nAbs)} · ${nAbs} ${T('rsAbsent')}`}</div>
+          <div class="rs-grid" style="--n:${L.length}">${L.map(s => { const abs = isAbsent(cls.id, s.id), on = ck.includes(s.id);
+            return `<button class="rs-n ${abs ? 'is-abs' : ''} ${st.mode === 'check' && on ? 'is-on' : ''}" data-s="${s.id}" aria-pressed="${st.mode === 'check' ? on : abs}">${st.mode === 'check' ? `<span class="rs-box">${on ? '✓' : ''}</span>` : ''}${esc(s.name)}</button>`; }).join('')}</div>`;
+      }
+      b.addEventListener('click', e => {
+        const m = e.target.closest('[data-mode]'); if (m) { st.mode = m.dataset.mode; save(); render(); return; }
+        const s = e.target.closest('[data-s]');
+        if (s) { const id = s.dataset.s; if (st.mode === 'check') { const L = st.checked[st.classId] = st.checked[st.classId] || []; const i = L.indexOf(id); if (i >= 0) L.splice(i, 1); else L.push(id); save(); } else toggleAbsent(st.classId, id); render(); return; }
+        const a = e.target.closest('[data-act=clear]'); if (a) { st.checked[st.classId] = []; save(); render(); }
+      });
+      b.addEventListener('change', e => { if (e.target.dataset.role === 'cls') { st.classId = e.target.value; save(); render(); } });
+      b.addEventListener('input', e => { if (e.target.dataset.role === 'label') { st.label = e.target.value.slice(0, 60); save(); const sm = $('.rs-sum b', b); if (sm) sm.textContent = st.label; } });
+      render();
+    }
+  },
+
   /* ----- Calculatrice ----- */
   calc: {
     glyph: '+−×÷', w: 340, h: 440, init: () => ({ expr: '', res: '' }),
@@ -2204,7 +2321,7 @@ function addDemoCourse() {
   const head = () => [Object.assign({ type: 'clock', state: { sec: false, mode: 'digital' } }, box(0, 0, .17, .27)), Object.assign({ type: 'timer', state: Object.assign(WIDGETS.timer.init(), { compact: true }) }, box(0, .27, .17, .22))];
   const page = (name, bg, widgets) => {
     const p = newPage(name, c.id); p.bg = bg; p.pinned = true;
-    p.widgets = [...head(), ...widgets].map(w => Object.assign({ id: uid(), z: ++S.z }, w, { state: Object.assign(WIDGETS[w.type].init(), w.state) }));
+    p.widgets = [...head().filter(h => !(h.type === 'timer' && widgets.some(w => w.type === 'timer'))), ...widgets].map(w => Object.assign({ id: uid(), z: ++S.z }, w, { state: Object.assign(WIDGETS[w.type].init(), w.state) }));
   };
   // 1. Allemand : jeu de l'oie Präteritum / Perfekt
   const V = [['gehen', 'ging', 'ist gegangen'], ['kommen', 'kam', 'ist gekommen'], ['sehen', 'sah', 'hat gesehen'], ['essen', 'aß', 'hat gegessen'], ['trinken', 'trank', 'hat getrunken'], ['schreiben', 'schrieb', 'hat geschrieben'],
@@ -2248,6 +2365,66 @@ function addDemoCourse() {
     Object.assign(exo('cross', 'Chromosom ; Träger der Erbinformation\nZellkern ; Enthält die DNA\nZelle ; Kleinste Einheit des Lebens\nSpindel ; Fasern, die die Chromatiden ziehen\nMitose ; Teilung einer Zelle in zwei gleiche Zellen\nProphase ; Erste Phase der Mitose\nPol ; Ende der Zelle, zu dem die Chromatiden wandern'), box(.62, 0, .38, 1)),
     Object.assign(exo('table', 'Phase ; Was sieht man?\nProphase ; *Chromosomen verdichten sich*\nMetaphase ; *Chromosomen in der Mitte*\nAnaphase ; *Chromatiden trennen sich*', { bank: true }), box(.17, .62, .45, .38)),
     Object.assign(txt('<b>Auftrag</b><br>Bringe die Phasen der Mitose in die richtige Reihenfolge. Löse dann das Kreuzworträtsel.'), box(0, .49, .17, .51))]);
+  // classe fictive pour les pages « classe » (créée une seule fois)
+  let dc = S.classes.find(k => k.demo);
+  if (!dc) { dc = { id: uid(), name: 'Demo-Klasse', demo: true, students: ['Alessia', 'Ben', 'Chiara', 'David', 'Elif', 'Fabio', 'Giulia', 'Hannes', 'Ines', 'Jonas', 'Lara', 'Luca', 'Mia', 'Noah', 'Sara', 'Tim'].map(name => ({ id: uid(), name })) }; S.classes.push(dc); }
+  const mm = (topic, branches) => { const N = [{ id: 'r', t: topic, x: .5, y: .5, p: null, c: 'rot' }], MC = ['blau', 'gruen', 'gelb', 'orange', 'pink', 'rot'];
+    branches.forEach(([t, kids], i) => { const a = (i / branches.length) * 2 * Math.PI - Math.PI / 2, bx = .5 + Math.cos(a) * .27, by = .5 + Math.sin(a) * .3, id = 'b' + i;
+      N.push({ id, t, x: bx, y: by, p: 'r', c: MC[i % MC.length] });
+      (kids || []).forEach((k, j) => { const a2 = a + (j - (kids.length - 1) / 2) * .8; N.push({ id: id + 'k' + j, t: k, x: Math.min(.9, Math.max(.1, bx + Math.cos(a2) * .2)), y: Math.min(.92, Math.max(.08, by + Math.sin(a2) * .24)), p: id, c: MC[i % MC.length] }); }); });
+    return { type: 'mind', state: { nodes: N, sel: 'r' } }; };
+  const timer = min => ({ type: 'timer', state: Object.assign(WIDGETS.timer.init(), { dur: min * 60, remaining: min * 60 }) });
+  // 6. Maths
+  page('Mathe · Prozent und Proportionalität', 'blanc', [
+    Object.assign(exo('memory', '1/2 ; 50 %\n1/4 ; 25 %\n3/4 ; 75 %\n1/5 ; 20 %\n1/10 ; 10 %\n2/5 ; 40 %\n1/8 ; 12,5 %\n3/10 ; 30 %'), box(.17, 0, .43, .6)),
+    Object.assign(exo('quiz', '20 % von 80 ; 16\n15 % von 200 ; 30\nEin Pullover kostet 50 CHF, −10 %. Neuer Preis? ; 45/45 CHF/CHF 45\n3 Hefte kosten 6 CHF. Wie viel kosten 5 Hefte? ; 10/10 CHF/CHF 10\n25 % von 48 ; 12\nWie viel Prozent sind 9 von 36? ; 25/25 %/25%'), box(.6, 0, .4, .5)),
+    Object.assign(exo('matrix', ' ; proportional ; nicht proportional\nAnzahl Brötchen → Preis ; x ; \nAlter → Körpergrösse ;  ; x\nLiter Benzin → Preis ; x ; \nAnzahl Personen → Arbeitszeit für eine Aufgabe ;  ; x\nZeit bei gleicher Geschwindigkeit → Strecke ; x ; '), box(.17, .6, .43, .4)),
+    Object.assign({ type: 'calc', state: {} }, box(.6, .5, .2, .5)),
+    Object.assign(txt('<b>Auftrag</b><br>1. Memory: Bruch ↔ Prozent.<br>2. Quiz: rechnen und die Antwort eintippen.<br>3. Proportional oder nicht?'), box(0, .49, .17, .51))]);
+  // 7. Techniques d'apprentissage
+  page('Lerntechniken · Wie lerne ich gut?', 'blanc', [
+    Object.assign(mm('Gut lernen', [['Planen', ['Lernplan', 'Ziele setzen']], ['Wiederholen', ['Karteikarten', 'Verteilt lernen']], ['Aktiv lernen', ['Sich testen', 'Erklären']], ['Pausen', ['Pomodoro', 'Bewegung']], ['Umgebung', ['Handy weg', 'Ordnung']]]), box(.17, 0, .5, .56)),
+    Object.assign(exo('group', 'Vor dem Lernen\nZiele setzen\nLernplan erstellen\nArbeitsplatz aufräumen\n\nWährend des Lernens\nSich selbst abfragen\nPausen machen\nZusammenfassen\n\nNach dem Lernen\nNach einem Tag wiederholen\nFehler analysieren\nSich belohnen'), box(.17, .56, .5, .44)),
+    Object.assign({ type: 'plan', state: { title: 'Pomodoro', mode: 'check', items: [{ t: '25 Min. lernen', d: false, icon: '' }, { t: '5 Min. Pause', d: false, icon: '' }, { t: '25 Min. lernen', d: false, icon: '' }, { t: '5 Min. Pause', d: false, icon: '' }, { t: '25 Min. lernen', d: false, icon: '' }, { t: '15 Min. lange Pause', d: false, icon: '' }] } }, box(.67, 0, .33, .6)),
+    Object.assign(timer(25), box(.67, .6, .33, .4)),
+    Object.assign(txt('<b>Auftrag</b><br>Ergänzt die Mindmap zu zweit (Doppelklick = neue Idee).<br>Ordnet dann die Lerntechniken.'), box(0, .49, .17, .51))]);
+  // 8. Culture générale : les impôts
+  page('ABU · Steuern', 'blanc', [
+    Object.assign(exo('group', 'Direkte Steuern\nEinkommenssteuer\nVermögenssteuer\nGewinnsteuer\nKapitalsteuer\n\nIndirekte Steuern\nMehrwertsteuer (MWST)\nTabaksteuer\nMineralölsteuer\nAlkoholsteuer'), box(.17, 0, .43, .5)),
+    Object.assign(exo('matrix', ' ; Bund ; Kanton ; Gemeinde\nMehrwertsteuer ; x ;  ; \nEinkommenssteuer ; x ; x ; x\nVermögenssteuer ;  ; x ; x\nMotorfahrzeugsteuer ;  ; x ; \nVerrechnungssteuer ; x ;  ; '), box(.17, .5, .43, .5)),
+    Object.assign(exo('cross', 'Einkommen ; Lohn, auf den man Steuern zahlt\nAbzug ; Betrag, der das steuerbare Einkommen senkt\nGemeinde ; Kleinste politische Einheit\nKanton ; Bestimmt seinen eigenen Steuerfuss\nBund ; Erhebt die direkte Bundessteuer\nSteuererklärung ; Formular, das man jedes Jahr ausfüllt\nMehrwertsteuer ; Steuer auf fast alle Waren und Dienstleistungen'), box(.6, 0, .4, 1)),
+    Object.assign(txt('<b>Auftrag</b><br>Direkte oder indirekte Steuer?<br>Wer erhebt welche Steuer?<br>Zum Schluss: Kreuzworträtsel.'), box(0, .49, .17, .51))]);
+  // 9. Gesundheit und Glück : anti-stress
+  page('Gesundheit und Glück · Anti-Stress', 'blanc', [
+    Object.assign({ type: 'poll', state: { kind: 'thumbs', q: 'Wie geht es dir heute?' } }, box(.17, 0, .3, .45)),
+    Object.assign({ type: 'random', state: { classId: '__list', noRepeat: true, list: '4-7-8-Atmung\nBox Breathing (4-4-4-4)\nProgressive Muskelentspannung\n5-4-3-2-1: alle Sinne\nKurzer Spaziergang\n3 gute Dinge von heute\nSchultern lockern\nLieblingsmusik hören' } }, box(.47, 0, .25, .45)),
+    Object.assign(timer(4), box(.72, 0, .28, .45)),
+    Object.assign(mm('Was hilft mir gegen Stress?', [['Körper', ['Sport', 'Schlaf']], ['Kopf', ['Atmen', 'Planen']], ['Menschen', ['Freunde', 'Familie']], ['Natur', ['Spaziergang']]]), box(.17, .45, .5, .55)),
+    Object.assign(txt('<b>Box Breathing</b><br>4 Sek. einatmen<br>4 Sek. halten<br>4 Sek. ausatmen<br>4 Sek. halten<br>→ 4 Minuten wiederholen.'), box(.67, .45, .33, .55)),
+    Object.assign(txt('<b>Ablauf</b><br>1. Stimmung abfragen.<br>2. Eine Technik auslosen und zusammen ausprobieren.<br>3. Mindmap ergänzen.'), box(0, .49, .17, .51))]);
+  // 10. Préparation Goethe
+  const lG = list('Demo · Goethe B1 Wortschatz', ['die Bewerbung ; la candidature', 'der Lebenslauf ; le CV', 'die Erfahrung ; l’expérience', 'sich bewerben um ; postuler à', 'die Wohnung kündigen ; résilier l’appartement', 'der Termin ; le rendez-vous', 'sich beschweren über ; se plaindre de', 'die Ermässigung ; la réduction']);
+  page('DE · Goethe-Zertifikat B1 vorbereiten', 'blanc', [
+    Object.assign(exo('match', 'Ich bin der Meinung, dass … ; Meinung äussern\nEinerseits …, andererseits … ; abwägen\nKönnten Sie das bitte wiederholen? ; nachfragen\nWas hältst du davon, wenn …? ; vorschlagen\nDa stimme ich dir zu. ; zustimmen\nDa bin ich anderer Meinung. ; widersprechen'), box(.17, 0, .43, .55)),
+    Object.assign(exo('gap', 'Ich lerne Deutsch, *weil* ich in der Schweiz arbeite. *Obwohl* es manchmal schwierig ist, macht es mir Spass. *Nachdem* ich die Prüfung bestanden habe, suche ich eine neue Stelle. Ich freue mich schon *auf* die Ferien und warte jeden Tag *auf* den Bus.'), box(.17, .55, .43, .45)),
+    Object.assign({ type: 'flash', state: { listId: lG, view: 'play' } }, box(.6, 0, .4, .5)),
+    Object.assign({ type: 'plan', state: { title: 'Prüfungsteile B1', mode: 'list', items: [{ t: 'Lesen · 65 Min.', d: false, icon: '' }, { t: 'Hören · 40 Min.', d: false, icon: '' }, { t: 'Schreiben · 60 Min.', d: false, icon: '' }, { t: 'Sprechen · 15 Min.', d: false, icon: '' }] } }, box(.6, .5, .4, .5)),
+    Object.assign(txt('<b>Training</b><br>Redemittel zuordnen, Konnektoren ergänzen, Wortschatz mit den Karten wiederholen.'), box(0, .49, .17, .51))]);
+  // 11. Préparer une activité
+  page('Klasse · Aktivität vorbereiten', 'blanc', [
+    Object.assign({ type: 'groups', state: { classId: dc.id, mode: 'count', n: 4 } }, box(.17, 0, .42, .55)),
+    Object.assign({ type: 'seats', state: { classId: dc.id } }, box(.59, 0, .41, .55)),
+    Object.assign({ type: 'random', state: { classId: dc.id, noRepeat: true } }, box(.17, .55, .28, .45)),
+    Object.assign({ type: 'work', state: { vol: 1, soc: 2, act: null } }, box(.45, .55, .32, .45)),
+    Object.assign(timer(15), box(.77, .55, .23, .45)),
+    Object.assign(txt('<b>Gruppenarbeit</b><br>1. Gruppen bilden.<br>2. Plätze im Plan prüfen.<br>3. Wer präsentiert? → Zufall.'), box(0, .49, .17, .51))]);
+  // 12. Administration de la classe
+  page('Klasse · Admin', 'blanc', [
+    Object.assign({ type: 'roster', state: { classId: dc.id, mode: 'check', label: 'Hausaufgabe abgegeben' } }, box(.17, 0, .45, .6)),
+    Object.assign({ type: 'plan', state: { title: 'Checkliste', mode: 'check', items: [{ t: 'Absenzen kontrollieren', d: false, icon: '' }, { t: 'Hausaufgaben einsammeln', d: false, icon: '' }, { t: 'Info Elternabend verteilen', d: false, icon: '' }, { t: 'Material für morgen bereitstellen', d: false, icon: '' }] } }, box(.62, 0, .38, .6)),
+    Object.assign({ type: 'homework', state: {} }, box(.17, .6, .45, .4)),
+    Object.assign({ type: 'schedule', state: {} }, box(.62, .6, .38, .4)),
+    Object.assign(txt('<b>Admin</b><br>Klassenliste: abhaken, wer die Hausaufgabe abgegeben hat. Modus «Anwesenheit» = Absenzen.'), box(0, .49, .17, .51))]);
   const first = S.pages.findIndex(p => p.course === c.id);
   save(); return { course: c, first };
 }
@@ -2467,8 +2644,8 @@ function removeWidget(id) {
 /* ---------- Dock ---------- */
 const BGS = [['blanc', '#FFFFFF'], ['gris1', '#DADADA'], ['rot', '#88004A'], ['gelb', '#F5C300'], ['orange', '#F07D00'], ['blau', '#29B8D8'], ['gruen', '#8CC63F'], ['pink', '#E8507A']];
 /* Outils rangés en familles ; la barre du bas montre seulement les favoris + « Tous les outils » */
-const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'countdown', 'schedule']], ['class', ['random', 'groups', 'seats', 'work', 'light', 'poll', 'plan', 'homework']],
-  ['act', ['flash', 'exo', 'goose', 'dice']], ['content', ['text', 'image', 'embed', 'sticker', 'draw', 'rec', 'calc']]];
+const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'poll', 'plan', 'homework']],
+  ['act', ['flash', 'exo', 'goose', 'dice']], ['content', ['text', 'mind', 'image', 'embed', 'sticker', 'draw', 'rec', 'calc']]];
 const DEFAULT_FAV = ['clock', 'timer', 'random', 'groups', 'flash', 'exo', 'text', 'image'];
 const favs = () => (Array.isArray(S.favTools) ? S.favTools : DEFAULT_FAV).filter(k => WIDGETS[k]);
 const toolVis = k => { const d = WIDGETS[k]; return d.icon ? ICON(d.icon) : `<span class="glyph" aria-hidden="true">${d.glyph}</span>`; };

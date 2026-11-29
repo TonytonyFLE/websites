@@ -82,6 +82,7 @@ window.DIDAC_I18N.it = {
   demoCourse: 'Demo · Scoprire la lavagna', demoAdd: 'Corso dimostrativo', demoAddHint: 'Aggiunge un corso con pagine modello (tedesco, francese, inglese, scienze) per scoprire gli strumenti. Puoi eliminarlo in seguito.',
   gooseQTypes: 'Categorie di domande', gooseQTypesHint: 'Un colore e una lista di flashcard per categoria (es. Präteritum, Perfekt).', gooseQTypeAdd: 'Categoria di domande', gooseBonus: 'Caselle bonus', gooseBonusAdd: 'Casella bonus',
   gooseFill: 'Nessuna casella vuota: tutte le altre caselle sono domande (categorie alternate)', gooseAuto: 'auto',
+  w_mind: 'Mappa mentale', w_roster: 'Lista della classe', mmBranch: 'Ramo', mmSibling: 'Idea vicina', mmHint: 'Doppio clic = scrivere o aggiungere · trascinare = spostare · Tab = ramo', mmIdea: 'Idea', mmTopic: 'Tema', rs_abs: 'Presenze', rs_check: 'Caselle da spuntare', rsLabelPh: 'Es. Compito consegnato', rsClear: 'Togli tutte le spunte', rsAbsent: 'assente/i',
   pagesTitle: 'Pagine', pinnedPages: '★ Fissate', otherPages: 'Altre pagine', filterPages: 'Filtra le pagine…', toggleSide: 'Mostra / nascondi il pannello delle pagine', hideSide: 'Nascondi il pannello delle pagine',
   allPages: 'Tutte le pagine', pinTab: 'Fissa in cima al pannello', unpinTab: 'Non fissare più', nTools: '{n} strumento/i', openedOn: 'aperta il', noPageFound: 'Nessuna pagina trovata.',
   pageSearchPh: 'Cerca una pagina (nome, data, contenuto)…', sortBy: 'Ordina', sort_recent: 'Aperte di recente', sort_name: 'Nome A → Z', sort_nameDesc: 'Nome Z → A', sort_order: 'Ordine delle schede',
