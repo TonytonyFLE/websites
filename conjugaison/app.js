@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var C = window.Conj;
-  var VERSION = '1.2';
+  var VERSION = '1.3';
   var KEY = 'didac-conjugaison-v1';
 
   /* ---------- Listes Didac proposées au départ ---------- */
@@ -37,7 +37,7 @@
       ownVerbs: 'Verbes', addVerb: 'Ajouter un verbe', addPh: 'Commence à écrire : man… , etre…', addHelp: 'Écris le début du verbe, puis choisis dans la liste (flèches + Entrée, ou clic). Les accents ne sont pas obligatoires.', remove: 'Retirer', noMatch: 'Aucun verbe connu ne commence ainsi.', pasteMany: 'Coller plusieurs verbes d’un coup', tenses: 'Temps', mode: 'Mode', start: 'C’est parti !',
       nq: 'Nombre de questions (mode « au hasard »)', accents: 'Accents', accStrict: 'Comptés', accTol: 'Tolérés',
       accHelp: '« Tolérés » : une faute d’accent compte comme juste, avec un rappel.',
-      voice: 'Voix', voiceAuto: 'Lecture auto', voiceManual: 'Sur demande', voiceHelp: '« Lecture auto » : la bonne réponse est lue après chaque vérification. Sinon, clique sur 🔊.', listen: 'Écouter', listenAll: 'Écouter le tableau', noVoice: 'Ce navigateur n’a pas de voix française.',
+      voice: 'Voix', voiceAuto: 'Lecture auto', voiceManual: 'Sur demande', voiceHelp: '« Lecture auto » : la bonne réponse est lue après chaque vérification. Sinon, clique sur 🔊.', listen: 'Écouter', listenAll: 'Écouter le tableau', voiceWhich: 'Voix utilisée (★ = la meilleure trouvée)', voiceTest: 'Tester', voiceTip: 'Astuce : les plus belles voix sont dans Microsoft Edge (voix « Natural ») et dans Chrome (« Google français »). Sur Mac/iPad, on peut télécharger des voix « améliorées » dans les réglages.', noVoice: 'Ce navigateur n’a pas de voix française.',
       chooseTense: 'Choisis au moins un temps.', chooseVerb: 'Ajoute au moins un verbe connu.',
       quit: 'Quitter', check: 'Vérifier', next: 'Suivant', finish: 'Voir le résultat',
       enterHint: 'Touche Entrée pour vérifier, puis pour continuer.', tableHint: 'Entrée : ligne suivante. Sur la dernière ligne, Entrée vérifie.',
@@ -81,7 +81,7 @@
       ownVerbs: 'Verben', addVerb: 'Verb hinzufügen', addPh: 'Anfang tippen: man… , etre…', addHelp: 'Tippe den Anfang des Verbs und wähle aus der Liste (Pfeiltasten + Enter oder Klick). Akzente sind nicht nötig.', remove: 'Entfernen', noMatch: 'Kein bekanntes Verb beginnt so.', pasteMany: 'Mehrere Verben auf einmal einfügen', tenses: 'Zeiten', mode: 'Modus', start: 'Los geht’s!',
       nq: 'Anzahl Fragen (Modus «Zufällig»)', accents: 'Akzente', accStrict: 'Zählen', accTol: 'Toleriert',
       accHelp: '«Toleriert»: Ein Akzentfehler zählt als richtig, mit Hinweis.',
-      voice: 'Stimme', voiceAuto: 'Automatisch', voiceManual: 'Auf Klick', voiceHelp: '«Automatisch»: Die richtige Antwort wird nach jeder Prüfung vorgelesen. Sonst auf 🔊 klicken.', listen: 'Anhören', listenAll: 'Tabelle anhören', noVoice: 'Dieser Browser hat keine französische Stimme.',
+      voice: 'Stimme', voiceAuto: 'Automatisch', voiceManual: 'Auf Klick', voiceHelp: '«Automatisch»: Die richtige Antwort wird nach jeder Prüfung vorgelesen. Sonst auf 🔊 klicken.', listen: 'Anhören', listenAll: 'Tabelle anhören', voiceWhich: 'Verwendete Stimme (★ = die beste gefundene)', voiceTest: 'Testen', voiceTip: 'Tipp: Die schönsten Stimmen gibt es in Microsoft Edge («Natural»-Stimmen) und in Chrome («Google français»). Auf Mac/iPad kann man «verbesserte» Stimmen in den Einstellungen laden.', noVoice: 'Dieser Browser hat keine französische Stimme.',
       chooseTense: 'Wähle mindestens eine Zeit.', chooseVerb: 'Gib mindestens ein bekanntes Verb ein.',
       quit: 'Beenden', check: 'Prüfen', next: 'Weiter', finish: 'Zum Resultat',
       enterHint: 'Enter zum Prüfen, dann Enter zum Weitermachen.', tableHint: 'Enter: nächste Zeile. In der letzten Zeile prüft Enter.',
@@ -257,14 +257,38 @@
   /* ---------- Voix (synthèse vocale du navigateur, aucune donnée envoyée par la page) ---------- */
   var CAN_SPEAK = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
   var frVoice = null;
-  function pickVoice() {
-    if (!CAN_SPEAK) return null;
-    var vs = speechSynthesis.getVoices().filter(function (v) { return /^fr/i.test(v.lang); });
-    var pref = ['fr-FR', 'fr-CH', 'fr-BE', 'fr-CA'];
-    vs.sort(function (a, b) { var ia = pref.indexOf(a.lang.replace('_', '-')), ib = pref.indexOf(b.lang.replace('_', '-')); ia = ia < 0 ? 9 : ia; ib = ib < 0 ? 9 : ib; return ia - ib || (b.localService - a.localService); });
-    frVoice = vs[0] || null; return frVoice;
+  function voiceScore(v) {
+    var n = v.name || '', s = 0, l = (v.lang || '').replace('_', '-');
+    if (/natural|neural/i.test(n)) s += 10;          // Edge : voix neuronales (Denise, Henri, Vivienne…)
+    if (/online/i.test(n)) s += 4;
+    if (/google/i.test(n)) s += 6;                   // Chrome : « Google français »
+    if (/premium|enhanced|amélioré|siri/i.test(n)) s += 7; // macOS / iOS : voix améliorées
+    if (/am[ée]lie|audrey|aur[ée]lie|thomas|marie|daniel|denise|henri|vivienne|remy|eloise|ariane|fabrice/i.test(n)) s += 2;
+    if (/compact|espeak|e-speak/i.test(n)) s -= 8;
+    if (l === 'fr-FR') s += 2; else if (l === 'fr-CH') s += 1.5; else if (l === 'fr-BE') s += 1;
+    return s;
   }
-  if (CAN_SPEAK) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) { } }
+  function frVoices() {
+    if (!CAN_SPEAK) return [];
+    return speechSynthesis.getVoices().filter(function (v) { return /^fr/i.test(v.lang); })
+      .sort(function (a, b) { return voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name); });
+  }
+  function pickVoice() {
+    var vs = frVoices(), chosen = null;
+    if (S.voiceName) vs.forEach(function (v) { if (v.name === S.voiceName) chosen = v; });
+    frVoice = chosen || vs[0] || null;
+    fillVoiceSelects();
+    return frVoice;
+  }
+  function fillVoiceSelects() {
+    var vs = frVoices();
+    document.querySelectorAll('select.voice-pick').forEach(function (sel) {
+      sel.innerHTML = vs.length ? vs.map(function (v, i) {
+        return '<option value="' + esc(v.name) + '"' + (frVoice && v.name === frVoice.name ? ' selected' : '') + '>' + esc(v.name + ' (' + v.lang + ')' + (i === 0 ? ' ★' : '')) + '</option>';
+      }).join('') : '<option value="">' + esc(t('noVoice')) + '</option>';
+    });
+  }
+  if (CAN_SPEAK) { try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) { } setTimeout(pickVoice, 0); }
   function speak(text, queue) {
     if (!CAN_SPEAK || !text) return;
     try {
@@ -298,12 +322,19 @@
       [10, 20, 30, 50].map(function (n) { return '<option' + (S.nq === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div>' +
       (CAN_SPEAK ? '<div class="field" style="margin:0"><span class="lbl">🔊 ' + esc(t('voice')) + '</span><div class="seg">' +
       '<label><input type="radio" name="voice" value="manual"' + (S.voice !== 'auto' ? ' checked' : '') + '><span>' + esc(t('voiceManual')) + '</span></label>' +
-      '<label><input type="radio" name="voice" value="auto"' + (S.voice === 'auto' ? ' checked' : '') + '><span>' + esc(t('voiceAuto')) + '</span></label></div></div>' : '') + '</div>' +
-      '<p class="muted small">' + esc(t('accHelp')) + (CAN_SPEAK ? ' ' + esc(t('voiceHelp')) : '') + '</p>';
+      '<label><input type="radio" name="voice" value="auto"' + (S.voice === 'auto' ? ' checked' : '') + '><span>' + esc(t('voiceAuto')) + '</span></label></div></div>' +
+      '<div class="field" style="margin:0"><label for="voice-pick">' + esc(t('voiceWhich')) + '</label><div class="row" style="gap:6px;flex-wrap:nowrap"><select class="voice-pick" id="voice-pick" style="width:auto;max-width:300px"></select><button type="button" class="btn ghost small" id="voice-test">🔊 ' + esc(t('voiceTest')) + '</button></div></div>' : '') + '</div>' +
+      '<p class="muted small">' + esc(t('accHelp')) + (CAN_SPEAK ? ' ' + esc(t('voiceHelp')) + ' ' + esc(t('voiceTip')) : '') + '</p>';
   }
   function bindSettings(root) {
     root.querySelectorAll('input[name="acc"]').forEach(function (r) { r.onchange = function () { S.accents = r.value; save(); }; });
     root.querySelectorAll('input[name="voice"]').forEach(function (r) { r.onchange = function () { S.voice = r.value; save(); }; });
+    var vp = root.querySelector('#voice-pick');
+    if (vp) {
+      fillVoiceSelects();
+      vp.onchange = function () { S.voiceName = vp.value; save(); pickVoice(); speak('Je parle français. Nous conjuguons les verbes.'); };
+      root.querySelector('#voice-test').onclick = function () { speak('Je parle français. Nous conjuguons les verbes.'); };
+    }
     var nq = root.querySelector('#nq'); if (nq) nq.onchange = function () { S.nq = +nq.value; save(); };
   }
   function adaptModal(i) {
@@ -356,6 +387,8 @@
       });
       a.sort(function (x, y) { return x.length - y.length || x.localeCompare(y, 'fr'); });
       items = a.concat(b).slice(0, 8);
+      var raw = C.norm(inp.value);
+      if (raw.length >= 4 && C.parse(raw).ok && !idx.some(function (x) { return x.f === idx.fold(raw); })) items.push(raw);
       cur = items.length ? 0 : -1;
       if (!items.length && q.length < 3) { close(); return; }
       list.innerHTML = items.length ? items.map(function (v, i) { return '<li role="option" id="' + inp.id + '-o' + i + '" data-i="' + i + '"' + (i === cur ? ' aria-selected="true"' : '') + '>' + esc(v) + '</li>'; }).join('')

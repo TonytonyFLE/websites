@@ -15,3 +15,8 @@ Listes Didac de départ : tableau DEFAULTS au début de app.js.
 - Import PDF : pdf.js chargé à la demande depuis cdnjs (connexion Internet nécessaire), repérage des infinitifs, le prof coche. Les PDF scannés (images) ne sont pas lisibles.
 - Voix : synthèse vocale du navigateur (voix française), boutons 🔊 + option « Lecture auto ».
 - Écriture prédictive des verbes (Ma sélection + éditeur prof), sans accents obligatoires.
+
+## v1.3 (29.11.2026)
+- `verbes.js` : ~1400 verbes pour l'écriture prédictive (et l'import PDF) ; nouveaux irréguliers (traire/soustraire, résoudre, coudre, moudre, émouvoir, suffire, nuire, bouillir, vêtir, assaillir, maudire, accroître, pourvoir, inclure, haïr…).
+- Un verbe tapé en entier qui suit les règles (-er) est proposé même s'il n'est pas dans la liste.
+- Voix : choix automatique de la meilleure voix française (Edge « Natural », Chrome « Google français », voix améliorées Mac) + menu de choix et bouton Tester.

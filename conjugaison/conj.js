@@ -83,6 +83,22 @@
     'valoir':  { root: 'valoir', p: 'vaux vaux vaut valons valez valent', f: 'vaudr', s1: 'vaill', ps: ['val', 'u'], pp: 'valu' },
     'quérir':  { root: 'quérir', p: 'quiers quiers quiert quérons quérez quièrent', f: 'querr', ps: ['qu', 'i'], pp: 'quis' },
     'clure':   { root: 'clure', p: 'clus clus clut cluons cluez cluent', f: 'clur', ps: ['cl', 'u'], pp: 'clu' },
+    'traire':  { root: 'traire', p: 'trais trais trait trayons trayez traient', f: 'trair', ps: null, pp: 'trait' },
+    'soudre':  { root: 'soudre', p: 'sous sous sout solvons solvez solvent', f: 'soudr', ps: ['sol', 'u'], pp: 'solu' },
+    'soudre2': { root: 'soudre', p: 'sous sous sout solvons solvez solvent', f: 'soudr', ps: null, pp: 'sous' },
+    'coudre':  { root: 'coudre', p: 'couds couds coud cousons cousez cousent', f: 'coudr', ps: ['cous', 'i'], pp: 'cousu' },
+    'moudre':  { root: 'moudre', p: 'mouds mouds moud moulons moulez moulent', f: 'moudr', ps: ['moul', 'u'], pp: 'moulu' },
+    'mouvoir': { root: 'mouvoir', p: 'meus meus meut mouvons mouvez meuvent', f: 'mouvr', ps: ['m', 'u'], pp: 'mu' },
+    'suffire': { root: 'suffire', p: 'suffis suffis suffit suffisons suffisez suffisent', f: 'suffir', ps: ['suff', 'i'], pp: 'suffi' },
+    'uire2':   { root: 'uire', p: 'uis uis uit uisons uisez uisent', f: 'uir', ps: ['uis', 'i'], pp: 'ui' },
+    'bouillir':{ root: 'bouillir', p: 'bous bous bout bouillons bouillez bouillent', f: 'bouillir', ps: ['bouill', 'i'], pp: 'bouilli' },
+    'vêtir':   { root: 'vêtir', p: 'vêts vêts vêt vêtons vêtez vêtent', f: 'vêtir', ps: ['vêt', 'i'], pp: 'vêtu' },
+    'aillir':  { root: 'aillir', p: 'aille ailles aille aillons aillez aillent', f: 'aillir', ps: ['aill', 'i'], pp: 'ailli' },
+    'maudire': { root: 'maudire', p: 'maudis maudis maudit maudissons maudissez maudissent', f: 'maudir', ps: ['maud', 'i'], pp: 'maudit' },
+    'croître': { root: 'croître', p: 'crois crois croît croissons croissez croissent', f: 'croîtr', ps: ['cr', 'u'], pp: 'cru' },
+    'pourvoir':{ root: 'pourvoir', p: 'pourvois pourvois pourvoit pourvoyons pourvoyez pourvoient', f: 'pourvoir', ps: ['pourv', 'u'], pp: 'pourvu' },
+    'clure2':  { root: 'clure', p: 'clus clus clut cluons cluez cluent', f: 'clur', ps: ['cl', 'u'], pp: 'clus' },
+    'haïr':    { root: 'haïr', p: 'hais hais hait haïssons haïssez haïssent', f: 'haïr', ps: ['ha', 'ï'], pp: 'haï' },
     'vaincre': { root: 'vaincre', p: 'vaincs vaincs vainc vainquons vainquez vainquent', f: 'vaincr', ps: ['vainqu', 'i'], pp: 'vaincu' }
   };
 
@@ -114,10 +130,24 @@
   add('dre', 'attendre rendre vendre entendre répondre descendre redescendre perdre défendre mordre tondre fondre pendre dépendre correspondre confondre détendre étendre prétendre tendre suspendre revendre');
   add('battre', 'battre combattre débattre abattre'); add('rompre', 'rompre interrompre corrompre');
   add('cueillir', 'cueillir accueillir recueillir'); add('fuir', 'fuir enfuir');
-  add('valoir', 'valoir'); add('quérir', 'acquérir conquérir'); add('clure', 'conclure exclure'); add('vaincre', 'vaincre convaincre');
+  add('traire', 'traire soustraire extraire distraire abstraire'); add('soudre', 'résoudre'); add('soudre2', 'dissoudre absoudre');
+  add('coudre', 'coudre recoudre découdre'); add('moudre', 'moudre'); add('mouvoir', 'émouvoir promouvoir');
+  add('suffire', 'suffire'); add('uire2', 'nuire luire reluire'); add('bouillir', 'bouillir'); add('vêtir', 'vêtir revêtir dévêtir');
+  add('aillir', 'assaillir tressaillir défaillir'); add('maudire', 'maudire'); add('croître', 'accroître décroître'); add('pourvoir', 'pourvoir');
+  add('clure2', 'inclure occlure'); add('haïr', 'haïr');
+  add('prendre', 'désapprendre méprendre éprendre'); add('mettre', 'démettre omettre compromettre');
+  add('enir', 'provenir subvenir contrevenir circonvenir abstenir'); add('faire', 'contrefaire'); add('dire2', 'dédire');
+  add('crire', 'transcrire souscrire proscrire circonscrire');
+  add('uire', 'déduire enduire induire instruire éconduire reconduire recuire');
+  add('ndre', 'astreindre contraindre enfreindre feindre geindre restreindre dépeindre repeindre déteindre adjoindre disjoindre enjoindre');
+  add('dre', 'répandre épandre fendre condescendre sous-entendre distendre appendre morfondre refondre pondre reperdre démordre tordre détordre retordre');
+  add('aître', 'méconnaître comparaître transparaître reparaître'); add('tir', 'démentir pressentir'); add('vir', 'resservir');
+  add('rir', 'entrouvrir'); add('courir', 'concourir discourir encourir'); add('battre', 'rabattre ébattre');
+  add('plaire', 'complaire'); add('quérir', 'requérir enquérir'); add('fuir', 'enfuir'); add('asseoir', 'rasseoir');
+  add('valoir', 'valoir équivaloir revaloir'); add('quérir', 'acquérir conquérir'); add('clure', 'conclure exclure'); add('vaincre', 'vaincre convaincre');
 
   var AUX_ETRE = {};
-  sp('aller venir devenir revenir parvenir intervenir survenir arriver partir repartir sortir ressortir entrer rentrer monter remonter descendre redescendre naître renaître mourir rester tomber retomber retourner décéder passer repasser').forEach(function (v) { AUX_ETRE[v] = 1; });
+  sp('aller venir devenir revenir parvenir intervenir survenir provenir arriver partir repartir sortir ressortir entrer rentrer monter remonter descendre redescendre naître renaître mourir rester tomber retomber retourner décéder passer repasser').forEach(function (v) { AUX_ETRE[v] = 1; });
   var AUX_BOTH = { 'passer': 1, 'repasser': 1 };
 
   var GROUP2 = {};
@@ -130,6 +160,9 @@
   /* Quelques verbes en -er courants pour la liste de suggestions */
   var COMMON_ER = sp('parler aimer adorer détester habiter travailler regarder écouter jouer chercher trouver donner arriver entrer rentrer rester tomber monter retourner passer penser demander montrer porter laisser apporter oublier étudier chanter danser marcher nager cuisiner préparer commander fermer allumer visiter téléphoner continuer commencer manger voyager nager changer ranger partager bouger corriger acheter appeler jeter lever amener emmener mener promener enlever préférer espérer répéter compléter célébrer payer essayer envoyer nettoyer employer ennuyer essuyer tutoyer vouvoyer laver habiller coucher réveiller dépêcher reposer amuser intéresser inquiéter brosser maquiller doucher raser excuser souvenir_ rencontrer raconter expliquer présenter quitter tourner traverser garder gagner dessiner fumer neiger pleurer rêver sembler tenter utiliser décider accepter refuser aider inviter remercier crier compter coûter durer garer louer réserver');
   COMMON_ER = COMMON_ER.filter(function (v) { return v.slice(-1) !== '_'; });
+  var LEX = G.CONJ_LEXIQUE || {};
+  if (LEX.er) sp(LEX.er).forEach(function (v) { if (/er$/.test(v) && !V3[v] && COMMON_ER.indexOf(v) < 0) COMMON_ER.push(v); });
+  if (LEX.ir) sp(LEX.ir).forEach(function (v) { if (/ir$/.test(v) && !V3[v]) GROUP2[v] = 1; });
 
   /* ---------- Analyse de l'infinitif ---------- */
   function clean(s) {
@@ -159,7 +192,7 @@
 
   /* ---------- Formes simples ---------- */
   var END_FUT = sp('ai as a ons ez ont'), END_IMPF = sp('ais ais ait ions iez aient');
-  var PS_END = { a: sp('ai as a âmes âtes èrent'), i: sp('is is it îmes îtes irent'), u: sp('us us ut ûmes ûtes urent'), 'in': sp('ins ins int înmes întes inrent') };
+  var PS_END = { a: sp('ai as a âmes âtes èrent'), i: sp('is is it îmes îtes irent'), u: sp('us us ut ûmes ûtes urent'), 'in': sp('ins ins int înmes întes inrent'), 'ï': sp('ïs ïs ït ïmes ïtes ïrent') };
   function uniq(a) { var o = [], h = {}; a.forEach(function (x) { if (x != null && !h[x]) { h[x] = 1; o.push(x); } }); return o; }
   function cross(stems, end) { return uniq(stems.map(function (s) { return s + end; })); }
 
@@ -231,8 +264,8 @@
       var s2 = M.s2 != null ? pre + M.s2 : istem;
       R.subj = [[s1 + 'e'], [s1 + 'es'], [s1 + 'e'], [s2 + 'ions'], [s2 + 'iez'], [s1 + 'ent']];
     }
-    var pst = pre + M.ps[0];
-    PS_END[M.ps[1]].forEach(function (e) { R.ps.push([pst + e]); });
+    if (M.ps) { var pst = pre + M.ps[0]; PS_END[M.ps[1]].forEach(function (e) { R.ps.push([pst + e]); }); }
+    else R.ps = [null, null, null, null, null, null];
     if (M.impers) ['impf', 'fut', 'cond', 'subj', 'ps'].forEach(function (t) { R[t] = R[t].map(function (x, k) { return k === 2 ? x : null; }); });
     if (M.noImp) R.imp = [null, null, null];
     else if (M.imp) R.imp = sp(M.imp).map(function (x) { return [pre + x]; });
