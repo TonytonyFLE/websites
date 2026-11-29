@@ -2323,6 +2323,65 @@ function applyHome() {
   applyRO();
 }
 /* ---------- Cours de démonstration : pages modèles pour présenter l'outil aux collègues ---------- */
+/* ---------- Pages de base : crée en un clic les mêmes pages dans plusieurs cours (classe du cours reprise) ---------- */
+const BASE_PAGES = [
+  { id: 'admin', name: 'bp_admin', on: true, widgets: [
+    ['clock', .01, .02, .18, .30, () => ({ mode: 'digital', sec: false })],
+    ['timer', .01, .33, .18, .65, () => ({})],
+    ['roster', .19, .02, .43, .58, () => ({ mode: 'check', label: T('bp_hwLabel') })],
+    ['plan', .63, .02, .36, .58, () => ({ title: T('bp_check'), mode: 'check', items: [1, 2, 3, 4].map(i => ({ t: T('bp_c' + i), d: false, icon: '' })) })],
+    ['homework', .19, .62, .43, .36, () => ({})],
+    ['schedule', .63, .62, .36, .36, () => ({})]] },
+  { id: 'act', name: 'bp_act', on: true, widgets: [
+    ['groups', .01, .02, .42, .55, () => ({ mode: 'count', n: 4 })],
+    ['seats', .44, .02, .55, .55, () => ({})],
+    ['random', .01, .59, .28, .39, () => ({ noRepeat: true })],
+    ['work', .30, .59, .36, .39, () => ({ vol: 1, soc: 2, act: null })],
+    ['timer', .67, .59, .32, .39, () => ({ dur: 900, remaining: 900 })]] },
+  Object.assign({ on: true }, BUILTIN_TPL_REF('b-start')),
+  Object.assign({ on: true }, BUILTIN_TPL_REF('b-input')),
+  Object.assign({ on: false }, BUILTIN_TPL_REF('b-test'))];
+function BUILTIN_TPL_REF(id) { return { id, lazy: true }; }
+const CLASS_W = ['random', 'groups', 'seats', 'roster'];
+function basePageDef(d) { if (!d.lazy) return d; const t = BUILTIN_TPL.find(x => x.id === d.id); return { id: d.id, name: t.name, widgets: t.widgets, on: d.on }; }
+function addBasePages(courseIds, pageIds) {
+  const r = board.getBoundingClientRect();
+  const W = r.width > 300 ? r.width : Math.max(900, innerWidth), H = r.height > 200 ? r.height : Math.max(520, innerHeight - 160);
+  let n = 0;
+  courseIds.forEach(cid => {
+    const c = courseById(cid); if (!c) return;
+    BASE_PAGES.map(basePageDef).filter(d => pageIds.includes(d.id)).forEach(d => {
+      const name = T(d.name);
+      if (S.pages.some(p => p.course === cid && p.name === name)) return; // déjà là : ne pas dupliquer
+      const p = newPage(name, cid); p.ref = { w: Math.round(W), h: Math.round(H) };
+      p.widgets = d.widgets.filter(w => WIDGETS[w[0]]).map(([type, x, y, w, h, st]) => {
+        const state = Object.assign(WIDGETS[type].init(), typeof st === 'function' ? st() : JSON.parse(JSON.stringify(st || {})));
+        if (CLASS_W.includes(type) && c.classId && classById(c.classId)) state.classId = c.classId;
+        const wd = { id: uid(), type, x: Math.round(x * W) + 6, y: Math.round(y * H) + 6, w: Math.round(w * W) - 12, h: Math.round(h * H) - 12, z: ++S.z, state };
+        clampBox(wd, { W, H }); return wd;
+      });
+      n++;
+    });
+  });
+  save(); return n;
+}
+function basePagesDlg() {
+  const mine = S.courses.filter(c => !c.shared && !c.demo);
+  if (!mine.length) { alertBox(T('bp_none')); return; }
+  const defs = BASE_PAGES.map(basePageDef);
+  openDlg(`<h2>${T('basePages')}</h2>
+    <p class="lbl-s" style="margin:0">${T('basePagesHint')}</p>
+    <div class="field"><span>${T('bp_courses')}</span><div class="sh-pages">${mine.map(c => `<label class="chk"><input type="checkbox" data-bc="${c.id}" checked> ${esc(courseName(c))}${classById(c.classId) ? ` <span class="lbl-s">· ${esc(classById(c.classId).name)}</span>` : ''}</label>`).join('')}</div></div>
+    <div class="field"><span>${T('bp_pages')}</span><div class="sh-pages">${defs.map(d => `<label class="chk"><input type="checkbox" data-bp="${d.id}" ${d.on ? 'checked' : ''}> ${esc(T(d.name))}</label>`).join('')}</div></div>
+    <p class="lbl-s" style="margin:0">${T('bp_note')}</p>
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn" id="bpGo">${T('bp_create')}</button></div>`, body => {
+    $('#bpGo', body).onclick = () => {
+      const cs = [...body.querySelectorAll('[data-bc]:checked')].map(x => x.dataset.bc), ps = [...body.querySelectorAll('[data-bp]:checked')].map(x => x.dataset.bp);
+      if (!cs.length || !ps.length) return;
+      const n = addBasePages(cs, ps); closeDlg(); renderTabs(); if (HOME) renderHome(); toast(T('bp_done').replace('{n}', n));
+    };
+  });
+}
 function addDemoCourse() {
   const r = board.getBoundingClientRect();
   const W = r.width > 300 ? r.width : Math.max(900, innerWidth), H = r.height > 200 ? r.height : Math.max(520, innerHeight - 160);
@@ -2459,7 +2518,7 @@ function renderHome() {
         <button class="home-q" data-h="classes"><span class="home-ic">${ICON('class-lesson')}</span><span><b>${T('classes')}</b><span class="lbl-s">${T('homeClassesD')}</span></span></button>
       </div></div>
     ${guideHTML()}
-    <div class="home-h"><h2>${T('myCourses')}</h2><span class="home-acts"><label class="btn btn--ghost" title="${T('openSharedHint')}">${T('openShared')}<input type="file" accept=".tableau,.didac,.json,application/json" hidden data-h-file="1"></label><button class="btn btn--ghost" data-h="demo" title="${T('demoAddHint')}">${T('demoAdd')}</button><button class="btn" data-h="newCourse">+ ${T('newCourse')}</button></span></div>
+    <div class="home-h"><h2>${T('myCourses')}</h2><span class="home-acts"><label class="btn btn--ghost" title="${T('openSharedHint')}">${T('openShared')}<input type="file" accept=".tableau,.didac,.json,application/json" hidden data-h-file="1"></label><button class="btn btn--ghost" data-h="base" title="${T('basePagesHint')}">${T('basePages')}</button><button class="btn btn--ghost" data-h="demo" title="${T('demoAddHint')}">${T('demoAdd')}</button><button class="btn" data-h="newCourse">+ ${T('newCourse')}</button></span></div>
     <div class="home-grid">${cards}</div>
     <p class="lbl-s home-hint">${T('homeHint')}</p>
     <div class="home-foot"><div class="seg-top seg-side" role="group" aria-label="Langue / Sprache / Language / Lingua">${['fr', 'de', 'en', 'it'].map(l => `<button type="button" data-hlang="${l}" aria-pressed="${l === S.lang}">${l.toUpperCase()}</button>`).join('')}</div></div></div>`;
@@ -2476,6 +2535,7 @@ $('#home').addEventListener('click', e => {
   if (a.dataset.h === 'prof') { HOME = false; applyHome(); renderBoard(); renderTabs(); $('#btnProf').click(); }
   if (a.dataset.h === 'classes') openClasses();
   if (a.dataset.h === 'newCourse') editCourse(null);
+  if (a.dataset.h === 'base') { basePagesDlg(); return; }
   if (a.dataset.h === 'demo') { const d = addDemoCourse(); openCourse(d.course.id); }
 });
 $('#btnHome').onclick = () => { if (HOME) { HOME = false; applyHome(); renderBoard(); renderTabs(); } else goHome(); };

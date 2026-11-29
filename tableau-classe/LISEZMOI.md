@@ -219,3 +219,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.24.0 (29.11.2026)
 - Mind map : bouton « Nouveau noyau » (plusieurs sujets centraux, placés là où il y a le plus de place) ; un noyau peut être supprimé s’il en reste un autre.
+
+## v1.25.0 (29.11.2026)
+- Accueil : bouton « Pages de base » (Admin, Préparer une activité, Début de cours, Input + macro-tâche, Test en option) créées dans les cours choisis, avec la classe du cours ; pas de doublon si la page existe déjà.
