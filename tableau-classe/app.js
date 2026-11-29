@@ -1083,6 +1083,7 @@ const WIDGETS = {
     icon: 'task-list', w: 720, h: 480, init: () => ({ kind: 'gap', text: '', listId: '', view: 'edit', bank: true, play: null }),
     mount(b, wd) {
       const st = wd.state;
+      if (!st.texts) st.texts = { [st.kind]: st.text || '' };
       const KINDS = ['gap', 'match', 'order', 'qcm'];
       const PAIR = ['blau', 'gelb', 'gruen', 'orange', 'pink', 'gris1'];
       const shuf = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -1104,7 +1105,7 @@ const WIDGETS = {
           return { qs, n: qs.length };
         }
         const L = t.split('\n').map(x => x.trim()).filter(Boolean);
-        const items = L.length === 1 ? L[0].split(/\s+/) : L;
+        const items = L.length === 1 ? (L[0].includes('|') ? L[0].split('|').map(x => x.trim()).filter(Boolean) : L[0].split(/\s+/)) : L;
         return { items, words: L.length === 1, n: items.length };
       }
       function newPlay() {
@@ -1126,13 +1127,132 @@ const WIDGETS = {
         const lists = S.lists || [];
         b.innerHTML = `<div class="ctl ex-head"><div class="seg-s" role="group" aria-label="${T('exoKind')}">${KINDS.map(k => `<button data-kind="${k}" aria-pressed="${st.kind === k}">${T('exo_' + k)}</button>`).join('')}</div>
             ${st.kind === 'match' ? `<select class="inp" data-role="listId" aria-label="${T('myLists')}"><option value="">${T('listHere')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>` : ''}
-            <label class="btn btn--ghost btn--s" title="${T('exoCsvHint')}">${T('flashCsvBtn')}<input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden data-role="csv"></label></div>
-          <textarea class="inp rn-list ex-ta" data-role="text" placeholder="${T('exoPh_' + st.kind)}" aria-label="${T('exo_' + st.kind)}" ${st.kind === 'match' && listById(st.listId) ? 'readonly' : ''}>${esc(srcText())}</textarea>
-          <div class="ctl"><span class="lbl-s ex-help">${T('exoHelp_' + st.kind)}</span><span style="flex:1"></span>
+            <span style="flex:1"></span>
+            <div class="seg-s full-only" role="group" aria-label="${T('exoEditor')}"><button data-raw="0" aria-pressed="${!st.raw}">${T('exoVisual')}</button><button data-raw="1" aria-pressed="${!!st.raw}">${T('exoRaw')}</button></div>
+            <label class="btn btn--ghost btn--s full-only" title="${T('exoCsvHint')}">CSV<input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden data-role="csv"></label></div>
+          ${st.raw || (st.kind === 'match' && listById(st.listId)) ? `<textarea class="inp rn-list ex-ta" data-role="text" placeholder="${T('exoPh_' + st.kind)}" aria-label="${T('exo_' + st.kind)}" ${st.kind === 'match' && listById(st.listId) ? 'readonly' : ''}>${esc(srcText())}</textarea>` : `<div class="ve">${visual()}</div>`}
+          <div class="ctl"><span class="lbl-s ex-help">${st.raw ? T('exoHelp_' + st.kind) : T('veHelp_' + veStepKey())}</span><span style="flex:1"></span>
             ${st.kind === 'gap' ? `<label class="chk"><input type="checkbox" data-role="bank" ${st.bank ? 'checked' : ''}> ${T('exoBank')}</label>` : ''}
             <button class="btn" data-act="start">${T('exoStart')} (${model().n})</button></div>`;
         $('[data-act=start]', b).disabled = model().n < (st.kind === 'gap' || st.kind === 'qcm' ? 1 : 2);
       }
+      /* ---------- éditeur visuel ---------- */
+      const WRE = /([\p{L}\p{N}][\p{L}\p{N}'’\-]*)/u;
+      function gapTokens(text) {
+        const out = []; const parts = String(text || '').split(/\*([^*\n]+)\*/);
+        parts.forEach((p, i) => { if (i % 2) { out.push({ k: 'g', t: p }); return; } p.split(WRE).forEach((x, j) => { if (x) out.push({ k: j % 2 ? 'w' : 's', t: x }); }); });
+        return out;
+      }
+      const gapText = T0 => T0.map(t => t.k === 'g' ? `*${t.t}*` : t.t).join('');
+      const veStepKey = () => st.kind === 'gap' ? (st.gapStep === 'text' || !st.text.trim() ? 'gapText' : 'gapPick') : st.kind === 'order' ? (orderIsSentence() ? (st.gapStep === 'text' || !st.text.trim() ? 'ordText' : 'ordCut') : 'ordSteps') : st.kind;
+      const orderIsSentence = () => (st.orderMode || 'sentence') === 'sentence';
+      function visual() {
+        const k = veStepKey();
+        if (k === 'gapText' || k === 'ordText') return `<textarea class="inp rn-list ex-ta" data-role="vetext" placeholder="${T(k === 'gapText' ? 'vePasteText' : 'vePasteSentence')}">${esc(k === 'gapText' ? st.text : st.text.replace(/\s*\|\s*/g, ' '))}</textarea>
+          <div class="ctl ve-next">${st.kind === 'order' ? orderModeSeg() : ''}<span style="flex:1"></span><button class="btn" data-ve="next">${T(k === 'gapText' ? 'veChooseGaps' : 'veCutBlocks')} →</button></div>`;
+        if (k === 'gapPick') {
+          const tk = gapTokens(st.text);
+          return `<div class="ve-gap" data-vegap="1">${tk.map((t, i) => t.k === 's' ? esc(t.t).replace(/\n/g, '<br>') : `<span class="ve-${t.k}" data-t="${i}">${esc(t.t)}</span>`).join('')}</div>
+            <div class="ctl ve-next"><button class="btn btn--ghost btn--s" data-ve="back">← ${T('veEditText')}</button><span class="lbl-s">${T('nGaps').replace('{n}', tk.filter(t => t.k === 'g').length)}</span><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="clearGaps">${T('veClearGaps')}</button></div>`;
+        }
+        if (k === 'ordCut') {
+          const words = st.text.replace(/\s*\|\s*/g, ' | ').split(/\s+/).filter(Boolean), W = [], cut = [];
+          words.forEach(w => { if (w === '|') { if (W.length) cut[W.length - 1] = true; } else W.push(w); });
+          const all = !st.text.includes('|');
+          return `<div class="ve-ord">${W.map((w, i) => `<span class="ve-blk ${i === 0 || all || cut[i - 1] ? 'is-start' : ''} ${i === W.length - 1 || all || cut[i] ? 'is-end' : ''}">${esc(w)}</span>${i < W.length - 1 ? `<button class="ve-cut ${all || cut[i] ? 'is-cut' : ''}" data-cut="${i}" title="${T('veCutHint')}" aria-label="${T('veCutHint')}">${all || cut[i] ? '✂' : '+'}</button>` : ''}`).join('')}</div>
+            <div class="ctl ve-next"><button class="btn btn--ghost btn--s" data-ve="back">← ${T('veEditText')}</button>${orderModeSeg()}<span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="cutAll">${T('veEachWord')}</button></div>`;
+        }
+        if (k === 'ordSteps') {
+          const L = st.text.split('\n').map(x => x.trim()).filter(Boolean); while (L.length < 2) L.push('');
+          return `<div class="ve-rows">${L.map((x, i) => `<div class="ve-row"><span class="ex-pos">${i + 1}</span><input class="inp" data-vr="${i}" value="${esc(x)}" placeholder="${T('veStep')} ${i + 1}"><button class="w-x" data-vdel="${i}" aria-label="${T('delete')}">×</button></div>`).join('')}</div>
+            <div class="ctl ve-next">${orderModeSeg()}<span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addRow">+ ${T('veStep')}</button></div>`;
+        }
+        if (k === 'match') {
+          const P = listCards(st.text); if (!P.length) P.push({ f: '', b: '' }, { f: '', b: '' });
+          return `<div class="ve-rows"><div class="ve-row ve-hd"><span></span><b>${T('veLeft')}</b><b>${T('veRight')}</b><span></span></div>${P.map((p, i) => `<div class="ve-row ve-2"><span class="ex-pos">${i + 1}</span><input class="inp" data-mf="${i}" value="${esc(p.f)}"><input class="inp" data-mb="${i}" value="${esc(p.b)}"><button class="w-x" data-vdel="${i}" aria-label="${T('delete')}">×</button></div>`).join('')}</div>
+            <div class="ctl ve-next"><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addRow">+ ${T('vePair')}</button></div>`;
+        }
+        if (k === 'qcm') {
+          const Q = qcmModel();
+          return `<div class="ve-qcm">${Q.map((q, i) => `<div class="ve-q" data-q="${i}"><div class="ve-row ve-qh"><span class="ex-pos">${i + 1}</span><input class="inp ve-qt" data-qq="${i}" value="${esc(q.q)}" placeholder="${T('veQuestion')} ${i + 1}"><button class="w-x" data-qdel="${i}" aria-label="${T('delete')}">×</button></div>
+            <div class="ctl ve-qn"><span class="lbl-s">${T('veNbAnswers')}</span><div class="seg-s" role="group" aria-label="${T('veNbAnswers')}">${[2, 3, 4, 5, 6].map(n => `<button data-qn="${i}:${n}" aria-pressed="${q.opts.length === n}">${n}</button>`).join('')}</div></div>
+            <div class="ve-opts">${q.opts.map((o, j) => `<label class="ve-opt c${j % 6} ${o.ok ? 'is-ok' : ''}"><input type="checkbox" data-qok="${i}:${j}" ${o.ok ? 'checked' : ''} title="${T('veRight1')}" aria-label="${T('veRight1')}"><input class="inp" data-qo="${i}:${j}" value="${esc(o.t)}" placeholder="${T('veAnswer')} ${j + 1}"></label>`).join('')}</div></div>`).join('')}</div>
+            <div class="ctl ve-next"><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addQ">+ ${T('veQuestion')}</button></div>`;
+        }
+        return '';
+      }
+      const orderModeSeg = () => `<div class="seg-s" role="group"><button data-omode="sentence" aria-pressed="${orderIsSentence()}">${T('veSentence')}</button><button data-omode="steps" aria-pressed="${!orderIsSentence()}">${T('veSteps')}</button></div>`;
+      function qcmParse(t) { return String(t || '').replace(/\r/g, '').split(/\n\s*\n/).map(bl => bl.split('\n').map(x => x.trim()).filter(Boolean)).filter(L => L.length).map(L => ({ q: L[0], opts: L.slice(1).map(x => ({ t: x.replace(/^[*+]\s*/, ''), ok: /^[*+]/.test(x) })) })); }
+      const qcmText = Q => Q.map(q => [q.q, ...q.opts.map(o => (o.ok ? '*' : '') + o.t)].join('\n')).join('\n\n');
+      // structure visuelle du QCM (garde les cases vides) ; st.text reste la source pour le jeu
+      const qcmClean = Q => Q.map(q => ({ q: q.q.trim(), opts: q.opts.map(o => ({ t: o.t.trim(), ok: o.ok })).filter(o => o.t) })).filter(q => q.q || q.opts.length);
+      const blankQ = () => ({ q: '', opts: [{ t: '', ok: true }, { t: '', ok: false }, { t: '', ok: false }, { t: '', ok: false }] });
+      function qcmModel() {
+        let Q = Array.isArray(st.qcm) && qcmText(qcmClean(st.qcm)) === qcmText(qcmClean(qcmParse(st.text))) ? st.qcm : qcmParse(st.text);
+        Q = Q.map(q => ({ q: q.q, opts: q.opts.slice(0, 6).map(o => ({ t: o.t, ok: !!o.ok })) }));
+        Q.forEach(q => { while (q.opts.length < 2) q.opts.push({ t: '', ok: false }); });
+        if (!Q.length) Q.push(blankQ());
+        return (st.qcm = Q);
+      }
+      const qcmSet = Q => { st.qcm = Q; st.text = qcmText(qcmClean(Q)); };
+      // lit l'éditeur (sans redessiner, pour garder le curseur)
+      function veRead() {
+        const k = veStepKey(), ve = $('.ve', b); if (!ve) return;
+        if (k === 'ordSteps') st.text = [...ve.querySelectorAll('[data-vr]')].map(i => i.value.trim()).join('\n');
+        if (k === 'match') st.text = [...ve.querySelectorAll('[data-mf]')].map(i => { const r = ve.querySelector(`[data-mb="${i.dataset.mf}"]`).value.trim(), l = i.value.trim().replace(/;/g, ','); return l || r ? `${l} ; ${r}` : ''; }).filter(Boolean).join('\n');
+        if (k === 'qcm') qcmSet([...ve.querySelectorAll('[data-q]')].map(qd => ({ q: qd.querySelector('[data-qq]').value, opts: [...qd.querySelectorAll('[data-qo]')].map(o => ({ t: o.value, ok: qd.querySelector(`[data-qok="${o.dataset.qo}"]`).checked })) })));
+        save(); refreshStart();
+      }
+      function refreshStart() { const s2 = $('[data-act=start]', b); if (s2) { const n = model().n; s2.textContent = `${T('exoStart')} (${n})`; s2.disabled = n < (st.kind === 'gap' || st.kind === 'qcm' ? 1 : 2); } }
+      function veClick(e) {
+        const t = e.target;
+        const raw = t.closest('[data-raw]'); if (raw) { if (!st.raw && $('.ve', b)) veRead(); st.raw = raw.dataset.raw === '1'; save(); edit(); return true; }
+        const om = t.closest('[data-omode]'); if (om) { st.orderMode = om.dataset.omode; st.gapStep = null; const L = st.text.split(om.dataset.omode === 'sentence' ? '\n' : (st.text.includes('|') ? '|' : '\n')).map(x => x.trim()).filter(Boolean); st.text = L.join(om.dataset.omode === 'sentence' ? (L.length > 1 ? ' | ' : ' ') : '\n'); save(); edit(); return true; }
+        const v = t.closest('[data-ve]');
+        if (v) {
+          const a = v.dataset.ve, ta = $('[data-role=vetext]', b);
+          if (a === 'next') { if (ta) st.text = st.kind === 'order' ? ta.value.replace(/\s+/g, ' ').trim() : ta.value; if (!st.text.trim()) { ta && ta.focus(); return true; } st.gapStep = 'pick'; }
+          if (a === 'back') st.gapStep = 'text';
+          if (a === 'clearGaps') st.text = st.text.replace(/\*([^*\n]+)\*/g, (m, x) => x.split('/')[0]);
+          if (a === 'cutAll') st.text = st.text.replace(/\s*\|\s*/g, ' ');
+          if (a === 'addRow') { veRead(); st.text += (st.text ? '\n' : '') + (st.kind === 'match' ? ' ; ' : ' '); }
+          if (a === 'addQ') { veRead(); const Q = qcmModel(); Q.push(blankQ()); qcmSet(Q); save(); edit(); const f = b.querySelector(`[data-qq="${Q.length - 1}"]`); if (f) f.focus(); return true; }
+          save(); edit(); return true;
+        }
+        const cut = t.closest('[data-cut]');
+        if (cut) {
+          const i = +cut.dataset.cut, words = st.text.replace(/\s*\|\s*/g, ' | ').split(/\s+/).filter(Boolean), W = [], cuts = new Set();
+          words.forEach(w => { if (w === '|') { if (W.length) cuts.add(W.length - 1); } else W.push(w); });
+          if (!st.text.includes('|')) W.forEach((_, j) => { if (j < W.length - 1) cuts.add(j); });
+          if (cuts.has(i)) cuts.delete(i); else cuts.add(i);
+          st.text = W.map((w, j) => w + (j < W.length - 1 ? (cuts.has(j) ? ' | ' : ' ') : '')).join('');
+          save(); edit(); return true;
+        }
+        const del = t.closest('[data-vdel]'); if (del) { veRead(); const L = st.text.split('\n'); L.splice(+del.dataset.vdel, 1); st.text = L.join('\n'); save(); edit(); return true; }
+        const qd = t.closest('[data-qdel]'); if (qd) { veRead(); const Q = qcmModel(); Q.splice(+qd.dataset.qdel, 1); qcmSet(Q); save(); edit(); return true; }
+        const qn = t.closest('[data-qn]'); if (qn) { veRead(); const [i, n] = qn.dataset.qn.split(':').map(Number), Q = qcmModel(), q = Q[i]; if (q) { while (q.opts.length < n) q.opts.push({ t: '', ok: false }); q.opts.length = n; } qcmSet(Q); save(); edit(); return true; }
+        const tk = t.closest('.ve-gap [data-t]');
+        if (tk && !skipClick) { const T0 = gapTokens(st.text), i = +tk.dataset.t, x = T0[i];
+          if (x.k === 'w') x.k = 'g'; else if (x.k === 'g') T0.splice(i, 1, ...gapTokens(x.t.split('/')[0]));
+          st.text = gapText(T0); save(); edit(); return true; }
+        return false;
+      }
+      // surligner plusieurs mots → un seul trou
+      let skipClick = false;
+      b.addEventListener('mouseup', () => {
+        const sel = window.getSelection(); skipClick = false;
+        if (!sel.rangeCount || sel.isCollapsed) return;
+        const box = $('.ve-gap', b); if (!box || !box.contains(sel.anchorNode) || !box.contains(sel.focusNode)) return;
+        const tokOf = n => { const el = n.nodeType === 1 ? n : n.parentElement; const s2 = el.closest('[data-t]'); if (s2) return +s2.dataset.t; return null; };
+        const r = sel.getRangeAt(0), all = [...box.querySelectorAll('[data-t]')].filter(el => r.intersectsNode(el)).map(el => +el.dataset.t);
+        if (all.length < 2) return;
+        const i0 = Math.min(...all), i1 = Math.max(...all), T0 = gapTokens(st.text);
+        const txt = T0.slice(i0, i1 + 1).map(x => x.k === 'g' ? x.t.split('/')[0] : x.t).join('').replace(/\s+/g, ' ').trim();
+        T0.splice(i0, i1 - i0 + 1, { k: 'g', t: txt }); st.text = gapText(T0); sel.removeAllRanges(); skipClick = true; save(); edit();
+        setTimeout(() => { skipClick = false; }, 0);
+      });
+      b.addEventListener('input', e => { if (e.target.closest('.ve') && !e.target.dataset.role) veRead(); });
+      b.addEventListener('change', e => { if (e.target.dataset.qok) { veRead(); e.target.closest('.ve-opt').classList.toggle('is-ok', e.target.checked); } });
       function play() {
         const M = model(), P = st.play, ck = P.checked, sc = ck ? score() : null;
         let body = '';
@@ -1187,7 +1307,8 @@ const WIDGETS = {
         });
       });
       b.addEventListener('click', e => {
-        const k = e.target.closest('[data-kind]'); if (k) { st.kind = k.dataset.kind; st.play = null; save(); edit(); return; }
+        const k = e.target.closest('[data-kind]'); if (k) { st.texts[st.kind] = st.text; st.kind = k.dataset.kind; st.text = st.texts[st.kind] || ''; st.play = null; st.gapStep = null; save(); edit(); return; }
+        if (veClick(e)) return;
         const P = st.play;
         const bw = e.target.closest('[data-bw]');
         if (bw && P) { const w = P.bank[+bw.dataset.bw]; let i = P.vals[focusGap] ? P.vals.findIndex(v => !v) : focusGap; if (i < 0) i = focusGap; P.vals[i] = w; P.checked = false; const nx = P.vals.findIndex(v => !v); focusGap = nx < 0 ? i : nx; save(); play(); const f = b.querySelector(`[data-gap="${focusGap}"]`); if (f) f.focus(); return; }
@@ -1203,7 +1324,8 @@ const WIDGETS = {
         if ((up || dn) && P) { const i = +(up || dn).dataset[up ? 'up' : 'dn'], j = up ? i - 1 : i + 1; [P.ord[i], P.ord[j]] = [P.ord[j], P.ord[i]]; P.sel = null; P.checked = false; save(); play(); return; }
         const a = e.target.closest('[data-act]'); if (!a) return;
         const act = a.dataset.act;
-        if (act === 'start' || act === 'again') { newPlay(); st.view = 'play'; }
+        if (act === 'start' && $('.ve', b)) { const ta = $('[data-role=vetext]', b); if (ta && ta.value.trim()) st.text = st.kind === 'order' ? ta.value.replace(/\s+/g, ' ').trim() : ta.value; else veRead(); }
+        if (act === 'start' || act === 'again') { if (!model().n) { save(); edit(); return; } newPlay(); st.view = 'play'; }
         if (act === 'edit' && !st.locked) st.view = 'edit';
         if (act === 'check' && P) { P.checked = true; P.sol = false; P.dt = Date.now() - P.t0; }
         if (act === 'sol' && P) { P.sol = !P.sol; P.checked = false; }

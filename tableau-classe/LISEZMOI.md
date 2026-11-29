@@ -160,3 +160,11 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - Barre du bas = favoris (S.favTools, défaut : horloge, minuteur, tirage, groupes, flashcards, exercice, texte, image) + « Tous les outils ».
 - Panneau par familles (Temps, Gestion de classe, Activités, Contenus), recherche (Entrée = ajoute le 1er), ★ pour les favoris, « Favoris par défaut ».
 - Survol des outils : contour Rot au lieu du fond gris.
+
+## v1.16.0 (29.11.2026) : création visuelle des exercices
+- Exercice : bascule « Visuel / Texte brut » (st.raw). Le texte brut et le CSV restent disponibles.
+- Un texte par type (st.texts[kind]) : changer de type ne perd plus le contenu.
+- Lacunaire : 1. coller le texte, 2. cliquer les mots (= trou, re-clic = annuler), surligner plusieurs mots = un seul trou.
+- Ordre : « Une phrase » (coller la phrase, puis ✂ / + entre les mots pour couper / coller les blocs, stockés avec « | ») ou « Des étapes » (une case par étape).
+- Associations : tableau Gauche / Droite. QCM façon Kahoot : question, nombre de réponses (2 à 6), cases colorées, case à cocher = réponse juste
+  (st.qcm garde les cases vides ; st.text = texte * reste la source du jeu).

@@ -829,3 +829,36 @@ body.ro .w-head { pointer-events: none; }
 .tl-fav { position: absolute; top: 4px; right: 4px; appearance: none; border: 0; background: transparent; color: var(--d-rot); font-size: 18px; width: 30px; height: 30px; cursor: pointer; border-radius: 50%; }
 .tl-fav[aria-pressed="false"] { opacity: .5; }
 .tl-fav:hover { opacity: 1; box-shadow: 0 0 0 2px var(--d-rot); }
+
+/* ---------- v1.16 éditeur visuel des exercices ---------- */
+.ve { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.ve .ex-ta { flex: 1; min-height: 90px; }
+.ve-next { flex-wrap: wrap; }
+.ve-gap { flex: 1; overflow: auto; padding: 10px 12px; border: 2px dashed var(--d-gris2); border-radius: var(--d-radius-s); line-height: 2.1; font-size: 1.05em; background: var(--d-blanc); }
+.ve-w { cursor: pointer; border-radius: 4px; padding: 1px 2px; }
+.ve-w:hover { outline: 2px solid var(--d-rot); }
+.ve-g { cursor: pointer; background: var(--d-gelb); color: var(--d-noir); font-weight: 700; border-radius: 4px; padding: 2px 8px; border-bottom: 3px solid var(--d-noir); }
+.ve-g:hover { outline: 2px solid var(--d-rot); }
+.ve-ord { display: flex; flex-wrap: wrap; align-items: center; row-gap: 10px; padding: 10px 6px; }
+.ve-blk { background: var(--d-blanc); border: 2px solid var(--d-rot); border-left-width: 0; border-right-width: 0; padding: 4px 6px; color: var(--d-noir); }
+.ve-blk.is-start { border-left-width: 2px; border-radius: 10px 0 0 10px; padding-left: 10px; }
+.ve-blk.is-end { border-right-width: 2px; border-radius: 0 10px 10px 0; padding-right: 10px; }
+.ve-blk.is-start.is-end { border-radius: 10px; }
+.ve-cut { appearance: none; border: 0; background: transparent; color: var(--d-rot); font-size: 13px; width: 22px; height: 30px; cursor: pointer; padding: 0; border-top: 2px solid var(--d-rot); border-bottom: 2px solid var(--d-rot); }
+.ve-cut.is-cut { border: 0; width: 26px; }
+.ve-cut:hover { color: var(--d-blanc); background: var(--d-rot); border-radius: 6px; }
+.ve-rows, .ve-qcm { display: flex; flex-direction: column; gap: 6px; }
+.ve-row { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; }
+.ve-row.ve-2, .ve-row.ve-hd { grid-template-columns: auto 1fr 1fr auto; }
+.ve-hd b { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--d-rot); }
+.ve-hd span:last-child { width: 28px; }
+.ve-q { border: 2px solid var(--d-rot); border-radius: var(--d-radius-s); padding: 8px; display: flex; flex-direction: column; gap: 8px; background: var(--d-blanc); }
+.ve-qt { font-weight: 700; font-size: 1.05em; }
+.ve-qn { gap: 8px; }
+.ve-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; }
+.ve-opt { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--d-radius-s); border-left: 10px solid var(--c); background: var(--d-blanc); outline: 1px solid var(--c); cursor: pointer; }
+.ve-opt.c0 { --c: var(--d-rot); } .ve-opt.c1 { --c: var(--d-blau); } .ve-opt.c2 { --c: var(--d-gelb); }
+.ve-opt.c3 { --c: var(--d-gruen); } .ve-opt.c4 { --c: var(--d-orange); } .ve-opt.c5 { --c: var(--d-pink); }
+.ve-opt input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--d-gruen); flex: none; cursor: pointer; }
+.ve-opt .inp { flex: 1; min-width: 0; }
+.ve-opt.is-ok { outline-width: 3px; }
