@@ -235,3 +235,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.28.1 (30.11.2026)
 - Plusieurs onglets : chaque onglet reprend ce que l’autre enregistre (événement storage), au lieu de réécrire ses anciennes données à la fermeture. Mise à jour différée si on écrit dans un champ ou si une boîte de dialogue est ouverte. Espace prof : le coffre déverrouillé est relu dans l’autre onglet (reverrouillage si le mot de passe a changé).
+
+## v1.29.0 (30.11.2026)
+- Verre v2 : beaucoup plus transparent, reflet en diagonale, bord lumineux. Réglage adaptatif par outil (glassTune) : on mesure le fond sous chaque outil (clarté + détails, canvas réduit, image en cover) et on règle --ga (opacité 0.08–0.52), --gb (flou 3–15 px), --gl (éclaircissement). Halo clair derrière les textes posés sur le verre.

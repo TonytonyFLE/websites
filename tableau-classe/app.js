@@ -2759,6 +2759,45 @@ function applyScale() {
   board.style.setProperty('--z', ZS);
   return ZS;
 }
+
+/* ---------- Verre adaptatif : sous chaque outil, on mesure le fond (clarté + détails) ----------
+   Fond clair et calme → verre presque invisible ; fond sombre ou chargé → verre un peu plus dépoli
+   et éclairci, pour que le texte reste lisible. */
+const GLASS_BASE = { blanc: '#FFFFFF', gris1: '#DADADA', rot: '#88004A', gelb: '#F5C300', orange: '#F07D00', blau: '#29B8D8', gruen: '#8CC63F', pink: '#E8507A', aurore: '#B0306A', lagune: '#3A8FB0' };
+let glassImg = { src: '', img: null }, glassT = null;
+function glassTune() { clearTimeout(glassT); glassT = setTimeout(glassTuneNow, 60); }
+function glassTuneNow() {
+  const p = page(); if (!p || !p.glass || HOME) return;
+  const r = board.getBoundingClientRect(); if (r.width < 50 || r.height < 50) return;
+  const K = 6, cw = Math.max(8, Math.round(r.width / K)), ch = Math.max(8, Math.round(r.height / K));
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const g = cv.getContext('2d', { willReadFrequently: true });
+  g.fillStyle = GLASS_BASE[p.bg] || '#FFFFFF'; g.fillRect(0, 0, cw, ch);
+  if (p.bg === 'image' && p.bgImg) {
+    if (glassImg.src !== p.bgImg) { glassImg = { src: p.bgImg, img: new Image() }; glassImg.img.onload = glassTune; glassImg.img.src = p.bgImg; return; }
+    const im = glassImg.img; if (!im.complete || !im.naturalWidth) return;
+    const k = Math.max(cw / im.naturalWidth, ch / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; // background-size: cover, centré
+    g.drawImage(im, (cw - w) / 2, (ch - h) / 2, w, h);
+  }
+  let px; try { px = g.getImageData(0, 0, cw, ch).data; } catch (e) { return; }
+  const lum = i => (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
+  mounted.forEach(m => {
+    const e = m.el.getBoundingClientRect();
+    const x0 = Math.max(0, Math.floor((e.left - r.left) / K)), x1 = Math.min(cw, Math.ceil((e.right - r.left) / K));
+    const y0 = Math.max(0, Math.floor((e.top - r.top) / K)), y1 = Math.min(ch, Math.ceil((e.bottom - r.top) / K));
+    let n = 0, sum = 0, sq = 0, edge = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = (y * cw + x) * 4, L = lum(i); n++; sum += L; sq += L * L;
+      if (x + 1 < x1) edge += Math.abs(L - lum(i + 4));
+    }
+    if (!n) return;
+    const L = sum / n, sd = Math.sqrt(Math.max(0, sq / n - L * L)), busy = Math.min(1, sd * 3 + edge / n * 6);
+    const dark = Math.min(1, Math.max(0, (0.62 - L) / 0.5));
+    m.el.style.setProperty('--ga', (0.08 + dark * 0.30 + busy * 0.14).toFixed(3));
+    m.el.style.setProperty('--gb', Math.round(3 + busy * 9 + dark * 3) + 'px');
+    m.el.style.setProperty('--gl', (1 + dark * 0.35).toFixed(3));
+  });
+}
+document.addEventListener('pointerup', () => { if (page() && page().glass) glassTune(); });
 // zone visible du tableau, en unités de la page (avant zoom)
 function viewBox() { const r = board.getBoundingClientRect(); return { W: r.width / ZS, H: r.height / ZS, ok: r.width >= 50 && r.height >= 50 }; }
 function renderBoard() {
@@ -2770,6 +2809,7 @@ function renderBoard() {
   board.dataset.bg = p.bg || 'blanc'; board.classList.toggle('glass', !!p.glass);
   board.style.backgroundImage = p.bg === 'image' && p.bgImg ? `url("${p.bgImg}")` : '';
   p.widgets.forEach(wd => mountWidget(wd));
+  glassTune();
   $('#empty').hidden = p.widgets.length > 0;
   renderDock(); applyRO();
 }
@@ -2907,8 +2947,8 @@ $('#dock').addEventListener('click', e => {
   const a = e.target.closest('[data-add]'); if (a) { addWidget(a.dataset.add); return; }
   if (e.target.closest('[data-act=hideDock]')) { S.dockHidden = true; save(); applyDock(); return; }
   if (e.target.closest('[data-act=allTools]')) { openTools(); return; }
-  if (e.target.closest('[data-act=glass]')) { const p = page(); p.glass = !p.glass; if (!p.glass) delete p.glass; board.classList.toggle('glass', !!p.glass); save(); renderDock(); return; }
-  const bg = e.target.closest('[data-bg]'); if (bg) { const p = page(); p.bg = bg.dataset.bg; delete p.bgImg; board.dataset.bg = p.bg; board.style.backgroundImage = ''; save(); renderDock(); }
+  if (e.target.closest('[data-act=glass]')) { const p = page(); p.glass = !p.glass; if (!p.glass) delete p.glass; board.classList.toggle('glass', !!p.glass); save(); renderDock(); glassTune(); return; }
+  const bg = e.target.closest('[data-bg]'); if (bg) { const p = page(); p.bg = bg.dataset.bg; delete p.bgImg; board.dataset.bg = p.bg; board.style.backgroundImage = ''; save(); renderDock(); glassTune(); }
 });
 $('#dock').addEventListener('change', async e => {
   if (e.target.dataset.role !== 'bgimg' || !e.target.files[0]) return;
@@ -3166,7 +3206,7 @@ if (!window.DIDAC_I18N[S.lang]) setLang(S.lang);
 $('#btnClasses').onclick = () => openClasses();
 $('#btnFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); };
 document.addEventListener('fullscreenchange', applyStatic);
-let rzT; new ResizeObserver(() => { clearTimeout(rzT); rzT = setTimeout(() => { applyScale(); page().widgets.forEach(wd => { const m = mounted.get(wd.id); if (m) placeEl(m.el, fit(wd)); }); }, 150); }).observe(board);
+let rzT; new ResizeObserver(() => { clearTimeout(rzT); rzT = setTimeout(() => { applyScale(); page().widgets.forEach(wd => { const m = mounted.get(wd.id); if (m) placeEl(m.el, fit(wd)); }); glassTune(); }, 150); }).observe(board);
 
 
 /* =====================================================================

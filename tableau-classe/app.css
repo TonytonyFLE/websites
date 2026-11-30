@@ -1073,16 +1073,27 @@ body.sorting, body.sorting * { user-select: none; cursor: grabbing !important; }
 .board[data-bg="aurore"] { background: radial-gradient(ellipse at 12% 18%, #E8507A 0, transparent 48%), radial-gradient(ellipse at 88% 12%, #F5C300 0, transparent 42%), radial-gradient(ellipse at 78% 88%, #F07D00 0, transparent 46%), radial-gradient(ellipse at 22% 92%, #88004A 0, transparent 55%), #B0306A; }
 .board[data-bg="lagune"] { background: radial-gradient(ellipse at 15% 15%, #8CC63F 0, transparent 45%), radial-gradient(ellipse at 85% 20%, #29B8D8 0, transparent 50%), radial-gradient(ellipse at 75% 90%, #88004A 0, transparent 50%), radial-gradient(ellipse at 15% 85%, #29B8D8 0, transparent 45%), #3A8FB0; }
 .board.glass > .w {
-  background: rgba(255, 255, 255, .5);
-  -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
-  box-shadow: 0 10px 36px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .85), inset 0 0 0 1px rgba(255, 255, 255, .5);
+  background: rgba(255, 255, 255, var(--ga, .16));
+  -webkit-backdrop-filter: blur(var(--gb, 6px)) saturate(185%) brightness(var(--gl, 1.06)); backdrop-filter: blur(var(--gb, 6px)) saturate(185%) brightness(var(--gl, 1.06));
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .22), 0 2px 6px rgba(0, 0, 0, .10),
+    inset 0 1.5px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .35),
+    inset 1px 0 0 rgba(255, 255, 255, .45), inset -1px 0 0 rgba(255, 255, 255, .45),
+    inset 0 0 24px rgba(255, 255, 255, .18);
 }
-.board.glass > .w .w-head { background: rgba(255, 255, 255, .38); border-bottom-color: rgba(255, 255, 255, .55); }
-.board.glass > .w .w-title { color: var(--d-noir); font-weight: 700; }
-.board.glass > .w[data-col] { box-shadow: 0 10px 36px rgba(0, 0, 0, .22), inset 0 0 0 4px color-mix(in srgb, var(--wc) 75%, transparent), inset 0 1px 0 rgba(255, 255, 255, .85); }
-.board.glass > .w[data-col] .w-head { background: color-mix(in srgb, var(--wc) 78%, transparent); }
+/* reflet en haut à gauche, comme une plaque de verre */
+.board.glass > .w::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .38) 0%, rgba(255, 255, 255, .08) 28%, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, .10) 100%); }
+.board.glass > .w > :is(.w-head, .w-body) { position: relative; z-index: 1; }
+.board.glass > .w .w-head { background: transparent; border-bottom-color: rgba(255, 255, 255, .45); }
+.board.glass > .w .w-title { color: var(--d-noir); font-weight: 700; text-shadow: 0 0 8px rgba(255, 255, 255, .9); }
+.board.glass > .w[data-col] { box-shadow: 0 12px 40px rgba(0, 0, 0, .22), inset 0 0 0 3px color-mix(in srgb, var(--wc) 70%, transparent), inset 0 1.5px 0 rgba(255, 255, 255, .95); }
+.board.glass > .w[data-col] .w-head { background: color-mix(in srgb, var(--wc) 62%, transparent); }
 .board.glass > .w[data-col] .w-body { background: transparent; }
 .board.glass > .w--sticker { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.board.glass > .w--sticker::before { display: none; }
+/* textes posés directement sur le verre : léger halo clair pour rester lisibles sur une image */
+.board.glass > .w .w-body { text-shadow: 0 0 6px rgba(255, 255, 255, .75); }
+.board.glass > .w .w-body :is(button, input, select, textarea, .btn) { text-shadow: none; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .board.glass > .w { background: rgba(255, 255, 255, .88); } }
 .glass-btn { margin-left: 6px; }
 /* textes gris plus foncés sur le verre (contraste) */
