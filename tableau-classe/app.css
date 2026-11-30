@@ -1098,3 +1098,40 @@ body.sorting, body.sorting * { user-select: none; cursor: grabbing !important; }
 .glass-btn { margin-left: 6px; }
 /* textes gris plus foncés sur le verre (contraste) */
 .board.glass > .w { --d-gris4: #2E2E2E; --d-gris3: #4A4A4A; }
+
+/* v1.29.1 petits outils : les chiffres tiennent dans la largeur (--nch = nombre de caractères) */
+.timer-row { --ringw: min(60cqh, 34cqw); --room: calc(100cqw - var(--ringw) - 2cqw - 30px); }
+.w.is-compact .timer-row { --ringw: min(80cqh, 34cqw); }
+.timer-ring { height: var(--ringw); }
+.timer-row .big, .sch-main { min-width: 0; }
+.timer-row .timer-disp { font-size: clamp(14px, min(26cqh, calc(var(--room) / (var(--nch, 5) * .64))), 220px); }
+.w.is-compact .timer-row .timer-disp { font-size: clamp(14px, min(52cqh, calc(var(--room) / (var(--nch, 5) * .64))), 240px); }
+.sch-left { font-size: clamp(14px, min(20cqh, calc(var(--room) / (var(--nch, 5) * .64))), 180px); }
+.w.is-compact .sch-left { font-size: clamp(14px, min(36cqh, calc(var(--room) / (var(--nch, 5) * .64))), 220px); }
+.sch-title, .sch-next, .sch-kind { overflow-wrap: anywhere; }
+.sch-title { font-size: clamp(14px, min(8cqmin, 7cqw), 48px); }
+.sw-disp { font-size: clamp(14px, min(24cqmin, calc((100cqw - 24px) / (var(--nch, 7) * .64))), 200px); }
+.clock-time { font-size: clamp(14px, min(30cqmin, calc((100cqw - 24px) / (var(--nch, 5) * .64))), 220px); }
+.clock-wrap[data-mode="both"] .clock-time { font-size: clamp(14px, min(13cqh, calc((100cqw - 24px) / (var(--nch, 5) * .64))), 90px); }
+@container (max-width: 340px) {
+  .timer-row { --ringw: 0px; --room: calc(100cqw - 24px); gap: 0; }
+  .timer-ring { display: none; }
+}
+@container (max-height: 170px) { .sch-next, .sch-kind { display: none; } }
+/* pause de l'horaire auto en verre : bleu translucide */
+.board.glass > .w.is-pause .w-body { background: color-mix(in srgb, var(--d-blau) 55%, transparent); }
+/* outil réduit très petit : le contenu défile au lieu d'être coupé (sauf zones à dessin / carte mentale) */
+.w-body { overflow: auto; scrollbar-width: thin; }
+.w[data-type="mind"] .w-body, .w[data-type="draw"] .w-body, .w[data-type="embed"] .w-body, .w[data-type="pdf"] .w-body, .w[data-type="image"] .w-body { overflow: hidden; }
+/* outils bas : on garde l'essentiel (comme le mode allégé), les réglages réapparaissent en agrandissant */
+@container (max-height: 300px) {
+  .w[data-type="schedule"] :is(.sch-list, .hint, .sch-pick) { display: none; }
+  .w[data-type="poll"] .ctl.full-only { display: none; }
+}
+@container (max-height: 240px) {
+  .w[data-type="timer"] .ctl.full-only:not([style]) { display: none; }
+  .w[data-type="schedule"] .ctl { display: none; }
+}
+/* liste de classe basse : les noms gardent une place (on fait défiler l'outil si besoin) */
+.rs-grid { min-height: 96px; }
+@container (max-height: 360px) { .rs-bar { padding: 4px 8px; gap: 4px; } .rs-bar .inp { padding-top: 4px; padding-bottom: 4px; } .rs-sum { padding-top: 2px; padding-bottom: 2px; } }

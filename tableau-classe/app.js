@@ -166,6 +166,8 @@ setInterval(() => tickers.forEach(fn => { try { fn(); } catch (e) { console.erro
    WIDGETS
    Chaque widget : { icon|glyph, w, h, init() → state, mount(body, wd, ctx) → cleanup }
    ===================================================================== */
+// chiffres : on note le nombre de caractères (--nch) pour que la taille du texte tienne dans la largeur de l'outil
+const setDigits = (el, txt) => { txt = String(txt); if (el.textContent !== txt) el.textContent = txt; el.style.setProperty('--nch', txt.length); };
 const fmtHMS = (sec, forceH) => {
   sec = Math.max(0, Math.round(sec));
   const hh = Math.floor(sec / 3600), mm = Math.floor(sec % 3600 / 60), ss = sec % 60;
@@ -203,7 +205,7 @@ const WIDGETS = {
         const s = d.getSeconds(), m = d.getMinutes() + s / 60, hr = (d.getHours() % 12) + m / 60;
         hH.setAttribute('transform', `rotate(${hr * 30} 50 50)`); hM.setAttribute('transform', `rotate(${m * 6} 50 50)`);
         hS.setAttribute('transform', `rotate(${s * 6} 50 50)`); hS.style.display = st.sec ? '' : 'none';
-        tm.textContent = d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: wd.state.sec ? '2-digit' : undefined });
+        setDigits(tm, d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', second: wd.state.sec ? '2-digit' : undefined }));
         const ds = d.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
         dt.textContent = ds.charAt(0).toUpperCase() + ds.slice(1);
       }
@@ -236,14 +238,14 @@ const WIDGETS = {
           main.innerHTML = `<div><div class="digits timer-disp">00:00</div><div class="done-msg">${T('timeUp')}</div></div>`;
           if (st.compact) main.firstElementChild.onclick = () => setDur(st.dur);
         } else {
-          main.innerHTML = `<button class="digits timer-disp" style="border:0;background:transparent" title="${st.compact ? T('clickToStart') : T('clickToEdit')}">${fmtHMS(Math.ceil(l))}</button>`;
+          main.innerHTML = `<button class="digits timer-disp" style="border:0;background:transparent;--nch:${fmtHMS(Math.ceil(l)).length}" title="${st.compact ? T('clickToStart') : T('clickToEdit')}">${fmtHMS(Math.ceil(l))}</button>`;
           $('.timer-disp', main).onclick = st.compact ? toggle : edit;
         }
       }
       function upd() {
         const l = left();
         if (st.endAt && l <= 0) { st.endAt = null; st.remaining = 0; save(); ctx.el.classList.add('is-done'); if (!rang) { rang = true; beep(); } renderMain(); }
-        if (!editing) { const d = $('.timer-disp', main); if (d && st.endAt) d.textContent = fmtHMS(Math.ceil(l)); }
+        if (!editing) { const d = $('.timer-disp', main); if (d && st.endAt) setDigits(d, fmtHMS(Math.ceil(l))); }
         ring.setAttribute('stroke-dasharray', `${st.dur ? Math.min(100, l / st.dur * 100) : 0} 100`);
         go.textContent = st.endAt ? T('pause') : T('start');
       }
@@ -338,7 +340,7 @@ const WIDGETS = {
             ${st.mode === 'mine' && !Object.keys((S.schedule || {}).cells || {}).length ? `<div class="hint full-only">${T('schHint')}</div>` : ''}
             ${st.mode === 'pick' ? `<div class="sch-pick full-only" role="group" aria-label="${T('schPick')}"><span class="lbl-s">${T('schPickHint')}</span>${(S.schedule || { slots: DIDAC_SLOTS }).slots.map((sl, i) => sl.brk ? '' : `<button class="sch-slot" data-slot="${i}" aria-pressed="${(st.picked || []).includes(i)}">${sl.s}–${sl.e}</button>`).join('')}</div>` : ''}`;
         }
-        const lf = $('.sch-left', b); if (lf) lf.textContent = fmtT(left);
+        const lf = $('.sch-left', b); if (lf) setDigits(lf, fmtT(left));
         const ring = $('.ring', b); if (ring) ring.setAttribute('stroke-dasharray', `${pct} 100`);
       }
       b.addEventListener('change', e => {
@@ -369,7 +371,7 @@ const WIDGETS = {
       const el = () => st.acc + (st.start ? Date.now() - st.start : 0);
       const fmt = ms => { const t = Math.floor(ms / 100); const ds = t % 10, s = Math.floor(t / 10); return fmtHMS(s) + '.' + ds; };
       function renderLaps() { laps.innerHTML = st.laps.map((l, i) => `<li><span>${T('lap')} ${i + 1}</span><span>${fmt(l)}</span></li>`).reverse().join(''); }
-      function upd() { disp.textContent = fmt(el()); go.textContent = st.start ? T('pause') : T('start'); }
+      function upd() { setDigits(disp, fmt(el())); go.textContent = st.start ? T('pause') : T('start'); }
       b.addEventListener('click', e => {
         const a = e.target.closest('[data-act]'); if (!a) return;
         if (a.dataset.act === 'go') { if (st.start) { st.acc = el(); st.start = null; } else st.start = Date.now(); }
@@ -2836,7 +2838,7 @@ function placeEl(el, wd) { el.style.left = wd.x + 'px'; el.style.top = wd.y + 'p
 
 function mountWidget(wd) {
   const def = WIDGETS[wd.type]; if (!def) return;
-  const el = h(`<section class="w" data-id="${wd.id}" aria-label="${T('w_' + wd.type)}">
+  const el = h(`<section class="w" data-id="${wd.id}" data-type="${wd.type}" aria-label="${T('w_' + wd.type)}">
     <div class="w-head"><span class="w-title">${T('w_' + wd.type)}</span>${def.big ? `<button class="w-opt w-max" data-act="max" aria-pressed="${!!wd.max}" title="${T('maximize')}">${wd.max ? T('reduce') : T('maximize')}</button>` : ''}${def.compact ? `<button class="w-opt" data-act="compact" aria-pressed="${!!wd.state.compact}">${wd.state.compact ? T('fullView') : T('lightView')}</button>` : ''}<button class="w-col" data-act="wcol" title="${T('wColor')}" aria-label="${T('wColor')}" aria-expanded="false"></button><span class="w-cols" role="group" aria-label="${T('wColor')}">${WCOLS.map(c => `<button class="sw" data-wc="${c}" style="background:var(--d-${c})" aria-label="${T('bg_' + c)}" aria-pressed="${(wd.color || 'blanc') === c}"></button>`).join('')}</span><button class="w-x" title="${T('close')}" aria-label="${T('close')}">×</button></div>
     <div class="w-body"></div><div class="w-resize" title="${T('resize')}"></div></section>`);
   board.appendChild(el); placeEl(el, fit(wd));
@@ -3380,7 +3382,7 @@ function applyRO() { document.body.classList.toggle('ro', !HOME && isRO()); }
 /* ---------- API partagée avec prof.js ---------- */
 window.DidacApp = {
   T, esc, cleanHTML, uid, h, $, LS, ICON, pad, todayISO, locale, download, exportPDF, openDlg, closeDlg, confirmBox, openClasses,
-  get state() { return S; }, classById, save, addWidget, iconPicker, exportBoard,
+  get state() { return S; }, WIDGETS, classById, save, addWidget, iconPicker, exportBoard,
   addPage(name) { const p = newPage(name); p.pinned = true; save(); renderTabs(); return p.id; },
   goPage(id) { const i = S.pages.findIndex(p => p.id === id); if (i < 0) return; S.current = i; HOME = false; applyHome(); save(); renderTabs(); renderBoard(); },
   pageLabel(p, j) { return (S.courses.length > 1 ? courseName(courseById(p.course)) + ' · ' : '') + pageName(p, j); }

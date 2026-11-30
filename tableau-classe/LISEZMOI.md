@@ -238,3 +238,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.29.0 (30.11.2026)
 - Verre v2 : beaucoup plus transparent, reflet en diagonale, bord lumineux. Réglage adaptatif par outil (glassTune) : on mesure le fond sous chaque outil (clarté + détails, canvas réduit, image en cover) et on règle --ga (opacité 0.08–0.52), --gb (flou 3–15 px), --gl (éclaircissement). Halo clair derrière les textes posés sur le verre.
+
+## v1.29.1 (30.11.2026)
+- Petits outils : chiffres (minuteur, horaire auto, chrono, horloge) dimensionnés selon la largeur et le nombre de caractères (--nch, setDigits) ; anneau masqué sous 340 px ; outils bas : réglages secondaires masqués (minuteur, horaire auto, sondage) ; liste de classe : noms toujours visibles (min 96 px) ; corps des outils défilant au lieu de couper (sauf dessin, carte mentale, intégration, PDF, image). Pause de l’horaire auto translucide en mode verre. Test t59 (tous les outils en petit).
