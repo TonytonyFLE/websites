@@ -97,12 +97,14 @@ const AudioDB = (() => {
   return { put: c => tx('readwrite', s => s.put(c)), get: id => tx('readonly', s => s.get(id)), del: id => tx('readwrite', s => s.delete(id)) };
 })();
 let HOME = true; // le site s'ouvre sur l'accueil
-let saveT = null;
+let saveT = null, remoteRaw = null;
+let applying = false; // reprise des données d'un autre onglet : on n'écrit rien pendant le réaffichage
 function save(now) {
+  if (applying) return true;
   clearTimeout(saveT);
   if (now) return LS.set(KEY, S); saveT = setTimeout(() => LS.set(KEY, S), 300); return true;
 }
-window.addEventListener('beforeunload', () => LS.set(KEY, S));
+window.addEventListener('beforeunload', () => { if (remoteRaw === null) LS.set(KEY, S); }); // jamais par-dessus des données plus récentes d'un autre onglet
 
 /* ---------- Langue ---------- */
 const T = k => { const d = window.DIDAC_I18N[S.lang] || {}; return d[k] ?? window.DIDAC_I18N.fr[k] ?? k; };
@@ -3346,6 +3348,30 @@ window.DidacApp = {
 
 S.sideHidden = true; // volet fermé à l'ouverture
 applyStatic(); renderTabs(); renderBoard(); applyDock();
+/* ---------- Plusieurs onglets ouverts : chacun reprend ce que l'autre a enregistré ----------
+   Sans ça, un onglet resté ouvert réécrivait à la fermeture ses anciennes données par-dessus les nouvelles.
+   La page affichée, le volet et la barre restent propres à chaque onglet. Si on est en train d'écrire
+   dans un champ, la mise à jour attend qu'on le quitte. */
+function busyTyping() { if (document.hidden) return false; if (dlg.open) return true; const a = document.activeElement; return !!(a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))); }
+function applyRemote() {
+  if (remoteRaw === null) return;
+  let n; try { n = JSON.parse(remoteRaw); } catch (e) { remoteRaw = null; return; }
+  remoteRaw = null; if (!n || !Array.isArray(n.pages) || !n.pages.length) return;
+  clearTimeout(saveT);
+  const curId = (S.pages[S.current] || {}).id, keep = { sideHidden: S.sideHidden, dockHidden: S.dockHidden };
+  S = n; Object.assign(S, keep); S.classes = S.classes || []; S.presence = S.presence || {}; ensureCourses();
+  const i = S.pages.findIndex(p => p.id === curId); S.current = i >= 0 ? i : Math.min(S.current || 0, S.pages.length - 1);
+  applying = true;
+  try { applyStatic(); renderTabs(); renderDock(); if (!HOME) renderBoard(); window.dispatchEvent(new Event('didac-schedule')); window.dispatchEvent(new Event('didac-homework')); }
+  finally { applying = false; }
+}
+window.addEventListener('storage', e => {
+  if (e.key !== KEY || e.newValue === null) return;
+  remoteRaw = e.newValue; if (!busyTyping()) applyRemote();
+});
+document.addEventListener('focusout', () => { if (remoteRaw !== null) setTimeout(() => { if (!busyTyping()) applyRemote(); }, 0); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && remoteRaw !== null) applyRemote(); });
+dlg.addEventListener('close', () => { if (remoteRaw !== null) setTimeout(() => { if (!busyTyping()) applyRemote(); }, 0); });
 checkShareHash(); window.addEventListener('hashchange', checkShareHash);
 setTimeout(checkBackup, 4000);
 $('#emptyTpl').addEventListener('click', openTemplates);

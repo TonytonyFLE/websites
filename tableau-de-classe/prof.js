@@ -71,6 +71,18 @@ async function changePassword(pw) {
   await reencryptDocs(key, newKey);
   salt = newSalt; key = newKey; await persist();
 }
+/* Autre onglet ouvert et déverrouillé : on reprend son coffre au lieu de l'écraser */
+window.addEventListener('storage', async e => {
+  if (e.key !== VKEY || !e.newValue || !key) return;
+  clearTimeout(saveT);
+  try {
+    const v = JSON.parse(e.newValue); if (v.salt !== b64(salt)) throw new Error('pw');
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, key, unb64(v.ct));
+    D = normalize(JSON.parse(dec.decode(pt)));
+  } catch (err) { key = null; D = null; render(); return; } // mot de passe changé ailleurs : on reverrouille
+  const a = document.activeElement;
+  if (root && !(a && root.contains(a) && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))) render();
+});
 function lock() { clearTimeout(saveT); if (key && D) persist(); key = null; D = null; if (ui.docURL) { URL.revokeObjectURL(ui.docURL); ui.docURL = null; ui.docView = null; } render(); }
 function normalize(d) {
   d.lessons = d.lessons || [];

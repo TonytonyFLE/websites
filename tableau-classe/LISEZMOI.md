@@ -232,3 +232,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.28.0 (30.11.2026)
 - Outils en verre dépoli (bouton « Verre » à côté des fonds, par page ; gardé dans les modèles et les partages). Textes gris assombris sur le verre pour le contraste ; repli opaque si le navigateur ne gère pas backdrop-filter.
 - Deux fonds dégradés : « aurore » (rouge-rose-orange) et « lagune » (bleu-vert).
+
+## v1.28.1 (30.11.2026)
+- Plusieurs onglets : chaque onglet reprend ce que l’autre enregistre (événement storage), au lieu de réécrire ses anciennes données à la fermeture. Mise à jour différée si on écrit dans un champ ou si une boîte de dialogue est ouverte. Espace prof : le coffre déverrouillé est relu dans l’autre onglet (reverrouillage si le mot de passe a changé).
