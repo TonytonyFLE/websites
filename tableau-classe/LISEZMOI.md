@@ -228,3 +228,7 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.27.0 (29.11.2026)
 - Nouvel outil « PDF » (Contenu) : choisir ou glisser un PDF, affiché par la visionneuse du navigateur, bouton « Ouvrir dans un onglet », « Agrandir ». Le fichier reste sur cet ordinateur (IndexedDB, même base que le dictaphone) : pas dans la sauvegarde ni dans les partages (le nom est gardé, le destinataire rechoisit le fichier).
+
+## v1.28.0 (30.11.2026)
+- Outils en verre dépoli (bouton « Verre » à côté des fonds, par page ; gardé dans les modèles et les partages). Textes gris assombris sur le verre pour le contraste ; repli opaque si le navigateur ne gère pas backdrop-filter.
+- Deux fonds dégradés : « aurore » (rouge-rose-orange) et « lagune » (bleu-vert).

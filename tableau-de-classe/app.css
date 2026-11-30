@@ -1063,6 +1063,25 @@ body.sorting, body.sorting * { user-select: none; cursor: grabbing !important; }
 .pdf-drop .btn { margin-top: 10px; }
 .pdf-over { outline: 3px dashed var(--d-rot); outline-offset: -8px; }
 
+/* v1.28 fonds dégradés + outils en verre */
+.board[data-bg="aurore"] { background: radial-gradient(ellipse at 12% 18%, #E8507A 0, transparent 48%), radial-gradient(ellipse at 88% 12%, #F5C300 0, transparent 42%), radial-gradient(ellipse at 78% 88%, #F07D00 0, transparent 46%), radial-gradient(ellipse at 22% 92%, #88004A 0, transparent 55%), #B0306A; }
+.board[data-bg="lagune"] { background: radial-gradient(ellipse at 15% 15%, #8CC63F 0, transparent 45%), radial-gradient(ellipse at 85% 20%, #29B8D8 0, transparent 50%), radial-gradient(ellipse at 75% 90%, #88004A 0, transparent 50%), radial-gradient(ellipse at 15% 85%, #29B8D8 0, transparent 45%), #3A8FB0; }
+.board.glass > .w {
+  background: rgba(255, 255, 255, .5);
+  -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
+  box-shadow: 0 10px 36px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .85), inset 0 0 0 1px rgba(255, 255, 255, .5);
+}
+.board.glass > .w .w-head { background: rgba(255, 255, 255, .38); border-bottom-color: rgba(255, 255, 255, .55); }
+.board.glass > .w .w-title { color: var(--d-noir); font-weight: 700; }
+.board.glass > .w[data-col] { box-shadow: 0 10px 36px rgba(0, 0, 0, .22), inset 0 0 0 4px color-mix(in srgb, var(--wc) 75%, transparent), inset 0 1px 0 rgba(255, 255, 255, .85); }
+.board.glass > .w[data-col] .w-head { background: color-mix(in srgb, var(--wc) 78%, transparent); }
+.board.glass > .w[data-col] .w-body { background: transparent; }
+.board.glass > .w--sticker { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .board.glass > .w { background: rgba(255, 255, 255, .88); } }
+.glass-btn { margin-left: 6px; }
+/* textes gris plus foncés sur le verre (contraste) */
+.board.glass > .w { --d-gris4: #2E2E2E; --d-gris3: #4A4A4A; }
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */
