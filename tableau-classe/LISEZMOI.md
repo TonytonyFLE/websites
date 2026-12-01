@@ -244,3 +244,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.30.0 (01.12.2026)
 - Code couleur des outils (validé par Tony) : temps rose (horloge, minuteur, chrono, countdown, horaire auto), admin vert (liste, tirage, groupes, plan de classe, devoirs, planning), exercices jaune (exercice, flashcards, jeu de l’oie, dés, sondage), théorie bleu (texte, mind map, image, PDF, intégrer), consignes orange (consignes, feu, dictaphone, calculatrice, dessin). CAT_COLOR / withCatColor : appliqué aux nouveaux outils, modèles, pages de base et cours de démo. Réglages de la page › « Appliquer le code couleur » (couleurs seulement).
+
+## v1.31.0 (01.12.2026)
+- Liens courts de cours : …/tableau-classe/?cours=nom ouvre cours/nom.didac (dossier « cours » du site, public) comme un partage normal. Nom : minuscules, chiffres, - ou _. Premier cours : fre-negation (Dossier 12). Le dossier cours/ n’est pas copié dans la version neutre.

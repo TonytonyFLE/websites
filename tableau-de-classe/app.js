@@ -3382,6 +3382,18 @@ async function checkShareHash() {
   history.replaceState(null, '', location.pathname + location.search);
   try { receiveDlg(await unpackShare(m[1])); } catch (e) { alertBox(T('shareBroken')); }
 }
+/* Lien court : ?cours=nom ouvre cours/nom.didac (fichier déposé dans le dossier « cours » du site), comme un partage normal */
+async function checkCourseParam() {
+  const q = new URLSearchParams(location.search).get('cours'); if (q === null) return;
+  history.replaceState(null, '', location.pathname + location.hash);
+  const name = q.trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9_-]{0,80}$/.test(name)) { alertBox(T('courseLinkBad')); return; }
+  try {
+    const r = await fetch('cours/' + name + '.didac', { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
+    const pkg = await r.json(); if (pkg.app !== 'didac-share') throw new Error('format');
+    receiveDlg(pkg);
+  } catch (e) { alertBox(T('courseLinkBad')); }
+}
 function openShareFile(file) {
   readTextFile(file).then(t => { try { const pkg = JSON.parse(t); if (pkg.app !== 'didac-share') throw 0; receiveDlg(pkg); } catch (e) { alertBox(T('importErr')); } });
 }
@@ -3423,7 +3435,7 @@ window.addEventListener('storage', e => {
 document.addEventListener('focusout', () => { if (remoteRaw !== null) setTimeout(() => { if (!busyTyping()) applyRemote(); }, 0); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && remoteRaw !== null) applyRemote(); });
 dlg.addEventListener('close', () => { if (remoteRaw !== null) setTimeout(() => { if (!busyTyping()) applyRemote(); }, 0); });
-checkShareHash(); window.addEventListener('hashchange', checkShareHash);
+checkShareHash(); window.addEventListener('hashchange', checkShareHash); checkCourseParam();
 setTimeout(checkBackup, 4000);
 $('#emptyTpl').addEventListener('click', openTemplates);
 })();
