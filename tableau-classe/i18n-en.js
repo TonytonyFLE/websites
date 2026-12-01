@@ -40,7 +40,7 @@ window.DIDAC_I18N.en = {
   fillWeek: 'Fill the week from the timetable', weekFilled: '{n} lesson(s) added to this week.', weekFilledNone: 'Nothing to add: your timetable is empty or the lessons already exist.',
   eventsImported: '{n} event(s) imported.', eventsImportErr: 'This file does not contain readable events.', hidePast: 'Hide past events', showPast: 'Show the {n} past event(s)', importEvents: 'Import (file)',
   pointsCol: 'Points', gradeCol: 'Grade', lightView: 'Light', fullView: 'Full', clickToStart: 'Click to start or pause',
-  dragHint: 'Drag a name to another group to move it.', diceType: 'Type of die', coin: 'Coin', dieShort: 'D', heads: 'Heads', tails: 'Tails', flip: 'Toss the coin',
+  dragHint: 'Drag a name to another group or another place (arrows ↑ ↓ for the order).', diceType: 'Type of die', coin: 'Coin', dieShort: 'D', heads: 'Heads', tails: 'Tails', flip: 'Toss the coin',
   fromAgenda: 'Event from the teacher area', manualEvent: 'Other (enter below)', eventsTip: 'Tip: plan your events in Teacher area › Planner to choose them here.',
   eventGone: 'This event has been deleted. Click “Edit”.',
   shapes: 'Shapes', sh_pen: 'Pen', sh_line: 'Line', sh_arrow: 'Arrow', sh_rect: 'Rectangle', sh_ellipse: 'Circle', sh_triangle: 'Triangle', sh_star: 'Star', fill: 'Filled', fillShape: 'Fill the shapes', undo: 'Undo',

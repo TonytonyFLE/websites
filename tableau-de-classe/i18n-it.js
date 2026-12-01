@@ -40,7 +40,7 @@ window.DIDAC_I18N.it = {
   fillWeek: 'Compila la settimana dall’orario', weekFilled: '{n} lezione/i aggiunte a questa settimana.', weekFilledNone: 'Niente da aggiungere: il tuo orario è vuoto o le lezioni esistono già.',
   eventsImported: '{n} evento/i importati.', eventsImportErr: 'Questo file non contiene eventi leggibili.', hidePast: 'Nascondi gli eventi passati', showPast: 'Mostra i {n} eventi passati', importEvents: 'Importa (file)',
   pointsCol: 'Punti', gradeCol: 'Nota', lightView: 'Semplice', fullView: 'Completo', clickToStart: 'Clicca per avviare o mettere in pausa',
-  dragHint: 'Trascina un nome in un altro gruppo per spostarlo.', diceType: 'Tipo di dado', coin: 'Moneta', dieShort: 'D', heads: 'Testa', tails: 'Croce', flip: 'Lancia la moneta',
+  dragHint: 'Trascina un nome in un altro gruppo o in un altro posto (frecce ↑ ↓ per l’ordine).', diceType: 'Tipo di dado', coin: 'Moneta', dieShort: 'D', heads: 'Testa', tails: 'Croce', flip: 'Lancia la moneta',
   fromAgenda: 'Evento dello spazio docente', manualEvent: 'Altro (inserisci sotto)', eventsTip: 'Suggerimento: pianifica i tuoi eventi in Spazio docente › Agenda per sceglierli qui.',
   eventGone: 'Questo evento è stato eliminato. Clicca su «Modifica».',
   shapes: 'Forme', sh_pen: 'Matita', sh_line: 'Linea', sh_arrow: 'Freccia', sh_rect: 'Rettangolo', sh_ellipse: 'Cerchio', sh_triangle: 'Triangolo', sh_star: 'Stella', fill: 'Pieno', fillShape: 'Riempi le forme', undo: 'Annulla',

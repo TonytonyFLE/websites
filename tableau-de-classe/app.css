@@ -1157,6 +1157,23 @@ body.student #emptyTpl, body.student #empty { display: none !important; }
 .stu-none-l { display: grid; gap: 8px; }
 .stu-none-lang { display: flex; gap: 6px; justify-content: center; }
 
+/* ---------- Groupes : ordre dans le groupe (ordre de passage) ---------- */
+.grp h4 { display: flex; align-items: center; gap: 6px; }
+.grp h4 > span { flex: 1; }
+.grp ol { margin: 0; padding: 0; list-style: none; font-weight: 400; font-size: clamp(14px, 4cqmin, 24px); }
+.gname { display: flex; align-items: center; gap: 4px; }
+.gn-n { min-width: 1.6em; opacity: .7; font-variant-numeric: tabular-nums; }
+.gn-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.gn-mv { display: none; gap: 2px; flex: none; }
+.gname:hover .gn-mv, .gname:focus-within .gn-mv { display: flex; }
+@media (hover: none) { .gn-mv { display: flex; } }
+.gn-mv button, .gshuf { border: 0; background: rgba(255,255,255,.7); color: var(--d-noir); border-radius: 6px; font-family: inherit; font-weight: 700; font-size: 14px; line-height: 1; min-width: 26px; height: 24px; padding: 0 4px; cursor: pointer; }
+.gn-mv button:disabled { visibility: hidden; }
+.gshuf { font-size: 16px; }
+.gn-mv button:hover, .gshuf:hover { background: var(--d-blanc); }
+.gname.ins-before { box-shadow: inset 0 3px 0 var(--d-noir); }
+.gname.ins-after { box-shadow: inset 0 -3px 0 var(--d-noir); }
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */

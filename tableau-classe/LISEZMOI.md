@@ -270,3 +270,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - Nouvelle adresse pour les élèves : `eleve/?cours=nom` (ex. …/tableau-classe/eleve/?cours=fre-negation). Cette page ne charge pas prof.js, n'a ni accueil, ni classes, ni espace prof, et garde ses propres données (`didac-eleve-v1`) : même dans le navigateur du prof, elle ne voit rien des données du prof.
 - Rechargement : rouvre le cours de l'onglet (ou le dernier cours reçu). Sans cours : un mot « Ouvre le lien de ton cours » + choix de langue.
 - Les anciens liens `?cours=nom` et les liens Partager du prof redirigent vers `eleve/`. Les renvois d'élèves pointent vers la page prof. Import prof : `?cours=nom&prof=1` sur la page principale.
+
+## v1.33.1 (1.12.2026) : Groupes, ordre dans le groupe
+- Numéros 1., 2., … ; glisser un nom à une autre place (ou dans un autre groupe, à la place voulue) ; flèches ↑ ↓ (au survol, toujours visibles sur tablette) ; bouton ⤨ pour mélanger l’ordre d’un groupe. Pour organiser un ordre de passage.

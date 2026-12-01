@@ -575,7 +575,7 @@ const WIDGETS = {
             <input class="inp" type="number" min="1" max="40" value="${st.n}" data-role="n" style="width:4.5em" aria-label="n">
             <button class="btn" data-act="make">${T('makeGroups')}</button>
             <button class="btn btn--s btn--ghost" data-act="view">${st.view === 'groups' ? T('presence') : T('back')}</button></div>
-          ${st.view === 'groups' ? (st.groups.length ? `<div class="hint" style="padding:0 10px">${T('dragHint')}</div><div class="grp-grid">${st.groups.map((g, i) => `<div class="grp" data-g="${i}"><h4>${T('group')} ${i + 1}</h4><ul>${g.filter(id => names(id)).map(id => `<li class="gname" data-id="${id}">${esc(names(id))}</li>`).join('')}</ul></div>`).join('')}</div>`
+          ${st.view === 'groups' ? (st.groups.length ? `<div class="hint" style="padding:0 10px">${T('dragHint')}</div><div class="grp-grid">${st.groups.map((g, i) => { const L = g.filter(id => names(id)); return `<div class="grp" data-g="${i}"><h4><span>${T('group')} ${i + 1}</span>${L.length > 1 ? `<button type="button" class="gshuf" data-shuf="${i}" title="${T('shuffle')}" aria-label="${T('shuffle')} · ${T('group')} ${i + 1}">⤨</button>` : ''}</h4><ol>${L.map((id, k) => `<li class="gname" data-id="${esc(id)}"><span class="gn-n">${k + 1}.</span><span class="gn-t">${esc(names(id))}</span><span class="gn-mv"><button type="button" data-mv="-1" title="${T('moveUp')}" aria-label="${T('moveUp')}" ${k ? '' : 'disabled'}>↑</button><button type="button" data-mv="1" title="${T('moveDown')}" aria-label="${T('moveDown')}" ${k < L.length - 1 ? '' : 'disabled'}>↓</button></span></li>`).join('')}</ol></div>`; }).join('')}</div>`
             : `<div class="big"><p class="lbl-s">${T('groupsHint')}</p></div>`)
           : `<div class="hint" style="padding-top:4px">${T('presenceHint')}</div><div class="panel-sub">${presenceChips(cls)}</div>`}`;
       }
@@ -587,6 +587,14 @@ const WIDGETS = {
       });
       b.addEventListener('click', e => {
         const chip = e.target.closest('.chip'); if (chip) { toggleAbsent(st.classId, chip.dataset.sid); chip.setAttribute('aria-pressed', !isAbsent(st.classId, chip.dataset.sid)); return; }
+        const mvb = e.target.closest('[data-mv]');
+        if (mvb) { // ordre dans le groupe (ordre de passage) : flèches, utilisables au doigt
+          const id = mvb.closest('.gname').dataset.id, gi = +mvb.closest('.grp').dataset.g, g = st.groups[gi], k = g.indexOf(id), j = k + +mvb.dataset.mv;
+          if (k < 0 || j < 0 || j >= g.length) return; g.splice(k, 1); g.splice(j, 0, id); save(); render();
+          const nb = b.querySelector(`.grp[data-g="${gi}"] .gname[data-id="${CSS.escape(id)}"] [data-mv="${mvb.dataset.mv}"]`); if (nb && !nb.disabled) nb.focus(); return;
+        }
+        const sh = e.target.closest('[data-shuf]');
+        if (sh) { const gi = +sh.dataset.shuf; st.groups[gi] = shuffle(st.groups[gi]); save(); render(); const nb = b.querySelector(`[data-shuf="${gi}"]`); if (nb) nb.focus(); return; }
         const a = e.target.closest('[data-act]'); if (!a) return;
         if (a.dataset.act === 'view') { st.view = st.view === 'groups' ? 'presence' : 'groups'; save(); render(); }
         if (a.dataset.act === 'make') {
@@ -601,24 +609,34 @@ const WIDGETS = {
       });
       // Glisser un nom vers un autre groupe (souris, stylet, écran tactile)
       b.addEventListener('pointerdown', e => {
-        const li = e.target.closest('.gname'); if (!li || e.button > 0) return;
+        const li = e.target.closest('.gname'); if (!li || e.button > 0 || e.target.closest('button')) return;
         e.preventDefault(); e.stopPropagation();
         const id = li.dataset.id, from = +li.closest('.grp').dataset.g;
         const ghost = li.cloneNode(true); ghost.classList.add('gghost'); document.body.appendChild(ghost);
         const place = ev => { ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; };
         place(e); li.classList.add('is-drag');
-        let over = null;
+        let over = null, at = null; // at : position d'insertion { el, after } dans le groupe survolé
+        const clearAt = () => { b.querySelectorAll('.gname.ins-before, .gname.ins-after').forEach(x => x.classList.remove('ins-before', 'ins-after')); };
         const mv = ev => {
           place(ev);
           const t = document.elementFromPoint(ev.clientX, ev.clientY); const g = t && t.closest('.grp');
           const ok = g && b.contains(g) ? g : null;
           if (over && over !== ok) over.classList.remove('is-over');
           over = ok; if (over) over.classList.add('is-over');
+          clearAt(); at = null;
+          if (over) { const L = [...over.querySelectorAll('.gname')].filter(x => x !== li);
+            for (const x of L) { const r = x.getBoundingClientRect(); if (ev.clientY < r.top + r.height / 2) { at = { el: x, after: false }; break; } }
+            if (!at && L.length) at = { el: L[L.length - 1], after: true };
+            if (at) at.el.classList.add(at.after ? 'ins-after' : 'ins-before'); }
         };
         const up = () => {
           document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
-          ghost.remove(); li.classList.remove('is-drag');
-          if (over) { const to = +over.dataset.g; if (to !== from) { st.groups[from] = st.groups[from].filter(x => x !== id); st.groups[to].push(id); save(); } }
+          ghost.remove(); li.classList.remove('is-drag'); clearAt();
+          if (over) { // déposer dans un autre groupe ou à une autre place du même groupe
+            const to = +over.dataset.g; st.groups[from] = st.groups[from].filter(x => x !== id);
+            const dst = st.groups[to]; let k = at ? dst.indexOf(at.el.dataset.id) + (at.after ? 1 : 0) : dst.length; if (k < 0) k = dst.length;
+            dst.splice(k, 0, id); save();
+          }
           render();
         };
         document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
