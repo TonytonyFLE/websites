@@ -3438,4 +3438,27 @@ dlg.addEventListener('close', () => { if (remoteRaw !== null) setTimeout(() => {
 checkShareHash(); window.addEventListener('hashchange', checkShareHash); checkCourseParam();
 setTimeout(checkBackup, 4000);
 $('#emptyTpl').addEventListener('click', openTemplates);
+/* ---------- Mise à jour automatique ----------
+   Safari et Chrome gardent la page en mémoire quelques minutes : un collègue pouvait rester sur
+   une ancienne version (ex. lien ?cours= ignoré). Au chargement et au retour sur l'onglet, on relit
+   index.html sans cache ; si la version a changé, on recharge une seule fois (jamais pendant une saisie,
+   une boîte de dialogue ouverte ou l'espace prof ouvert). */
+(function autoUpdate() {
+  if (/[?&]u=/.test(location.search)) { const q = new URLSearchParams(location.search); q.delete('u'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }
+  const me = (document.querySelector('script[src*="app.js?v="]') || {}).src || '', cur = (me.match(/v=([\d.]+)/) || [])[1];
+  if (!cur || !window.fetch) return;
+  let busy = false;
+  const check = () => {
+    if (busy || document.hidden) return; busy = true;
+    fetch(location.pathname, { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => {
+      const v = (t.match(/app\.js\?v=([\d.]+)/) || [])[1];
+      if (!v || v === cur || dlg.open || busyTyping() || document.body.classList.contains('prof-open')) return;
+      const k = 'upd-v' + v; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) { return; }
+      clearTimeout(saveT); if (remoteRaw === null) LS.set(KEY, S);
+      location.replace(location.pathname + '?u=' + v + location.hash); // nouvelle adresse = pas de copie en mémoire
+    }).catch(e => console.warn("autoUpdate", e)).finally(() => { busy = false; });
+  };
+  setTimeout(check, 1500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+})();
 })();

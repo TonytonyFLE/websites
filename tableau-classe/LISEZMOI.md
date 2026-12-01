@@ -247,3 +247,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.31.0 (01.12.2026)
 - Liens courts de cours : …/tableau-classe/?cours=nom ouvre cours/nom.didac (dossier « cours » du site, public) comme un partage normal. Nom : minuscules, chiffres, - ou _. Premier cours : fre-negation (Dossier 12). Le dossier cours/ n’est pas copié dans la version neutre.
+
+## v1.31.1 (01.12.2026)
+- Mise à jour automatique : au chargement et au retour sur l’onglet, relecture d’index.html sans cache ; si la version a changé, rechargement unique via ?u=version (jamais pendant une saisie, une boîte de dialogue ou l’espace prof ouvert). Cause : l’iPhone de Tony affichait l’ancienne version et ignorait ?cours=.
