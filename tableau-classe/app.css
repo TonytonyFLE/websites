@@ -1149,3 +1149,9 @@ body.student .side-acts { justify-content: flex-start; }
 body.student .board { padding-bottom: 0; }
 @media (max-width: 520px) { .stu-nav { gap: 6px; padding: 6px; bottom: 10px; } .stu-nav .btn { font-size: 15px; padding: 7px 12px; } .stu-n { font-size: 15px; } }
 body.student.dock-hidden { --dock-h: 66px; }
+/* prof : même barre, plus petite, au-dessus de la barre d'outils, discrète tant qu'on ne la survole pas */
+.stu-nav--prof { bottom: calc(var(--dock-h) + 10px); padding: 4px 6px; gap: 8px; opacity: .55; transition: opacity .15s; }
+.stu-nav--prof:hover, .stu-nav--prof:focus-within { opacity: 1; }
+.stu-nav--prof .btn { font-size: 13px; padding: 4px 12px; }
+.stu-nav--prof .stu-n { font-size: 13px; }
+body.prof-open .stu-nav, body.home-on .stu-nav { display: none; }

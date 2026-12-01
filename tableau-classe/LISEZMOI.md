@@ -259,3 +259,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.32.1 (01.12.2026)
 - Mode élève : barre de navigation en bas « ‹ Précédente · Page 3 / 7 · Suivante › » (updStuNav), dans l’ordre des pages du cours.
+
+## v1.32.2 (01.12.2026)
+- Barre « ‹ Zurück · Seite n / N · Weiter › » aussi pour le prof (plus petite, au-dessus de la barre d’outils, semi-transparente), dès que le cours a 2 pages ou plus ; cachée sur l’accueil et dans l’espace prof.

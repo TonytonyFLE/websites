@@ -101,14 +101,15 @@ let STUDENT = null; // mode élève : id du cours ouvert seul (voir enterStudent
 /* mode élève : barre « ‹ Précédente · Page 3 / 7 · Suivante › » en bas de l'écran */
 function updStuNav() {
   let n = document.getElementById('stuNav');
-  if (!STUDENT) { if (n) n.remove(); return; }
-  const L = S.pages.map((p, i) => i).filter(i => S.pages[i].course === STUDENT), k = L.indexOf(S.current);
+  const crs = STUDENT || (S.pages[S.current] || {}).course;
+  const L = S.pages.map((p, i) => i).filter(i => S.pages[i].course === crs), k = L.indexOf(S.current);
+  if ((!STUDENT && (HOME || L.length < 2)) || k < 0) { if (n) n.remove(); return; } // prof : seulement dans un cours de 2 pages ou plus
   if (!n) {
-    n = document.createElement('nav'); n.id = 'stuNav'; n.className = 'stu-nav'; document.body.appendChild(n);
-    n.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b || b.disabled) return; const LL = S.pages.map((p, i) => i).filter(i => S.pages[i].course === STUDENT), kk = LL.indexOf(S.current), j = LL[kk + +b.dataset.go];
+    n = document.createElement('nav'); n.id = 'stuNav'; document.body.appendChild(n);
+    n.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b || b.disabled) return; const cc = STUDENT || (S.pages[S.current] || {}).course, LL = S.pages.map((p, i) => i).filter(i => S.pages[i].course === cc), kk = LL.indexOf(S.current), j = LL[kk + +b.dataset.go];
       if (j !== undefined) { S.current = j; save(); renderBoard(); renderTabs(); } });
   }
-  n.setAttribute('aria-label', T('pagesTitle'));
+  n.className = 'stu-nav' + (STUDENT ? '' : ' stu-nav--prof'); n.setAttribute('aria-label', T('pagesTitle'));
   n.innerHTML = `<button class="btn btn--ghost" data-go="-1" ${k <= 0 ? 'disabled' : ''}>‹ ${T('prevPage')}</button>
     <span class="stu-n">${T('page')} ${k + 1} / ${L.length}</span>
     <button class="btn" data-go="1" ${k < 0 || k >= L.length - 1 ? 'disabled' : ''}>${T('nextPage')} ›</button>`;
@@ -2442,7 +2443,7 @@ function applyHome() {
   $('#home').hidden = !HOME;
   const b = $('#btnHome'); b.innerHTML = `${HOME_SVG}<span class="lbl">${T('home')}</span>`; b.title = T('home'); b.setAttribute('aria-pressed', String(HOME));
   if (HOME) renderHome();
-  applyRO();
+  applyRO(); updStuNav();
 }
 /* ---------- Cours de démonstration : pages modèles pour présenter l'outil aux collègues ---------- */
 /* ---------- Pages de base : crée en un clic les mêmes pages dans plusieurs cours (classe du cours reprise) ---------- */
