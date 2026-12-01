@@ -273,3 +273,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.33.1 (1.12.2026) : Groupes, ordre dans le groupe
 - Numéros 1., 2., … ; glisser un nom à une autre place (ou dans un autre groupe, à la place voulue) ; flèches ↑ ↓ (au survol, toujours visibles sur tablette) ; bouton ⤨ pour mélanger l’ordre d’un groupe. Pour organiser un ordre de passage.
+
+## v1.33.2 (1.12.2026) : Groupes, largeur des colonnes
+- Poignée au bord droit de chaque groupe : glisser pour élargir/rétrécir toutes les colonnes (state.colW, gardé). Double-clic : ajuste au nom le plus long. Avec une largeur réglée, les noms restent sur une ligne.

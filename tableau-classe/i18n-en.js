@@ -96,6 +96,7 @@ window.DIDAC_I18N.en = {
   optionalLbl: 'optional',
   prevPage: 'Previous', nextPage: 'Next',
   stuNoneTitle: 'Open your course link', stuNoneText: 'Use the link your teacher sent you to open the course.', stuMyCourses: 'Your courses',
+  colWidthHint: 'Drag a group’s right edge to widen the columns (double-click: fit the longest name)',
   pagesTitle: 'Pages', pinnedPages: '★ Pinned', otherPages: 'Other pages', filterPages: 'Filter pages…', toggleSide: 'Show / hide the pages panel', hideSide: 'Hide the pages panel',
   allPages: 'All pages', pinTab: 'Pin to the top of the panel', unpinTab: 'Unpin', nTools: '{n} tool(s)', openedOn: 'opened on', noPageFound: 'No page found.',
   pageSearchPh: 'Search for a page (name, date, content)…', sortBy: 'Sort', sort_recent: 'Recently opened', sort_name: 'Name A → Z', sort_nameDesc: 'Name Z → A', sort_order: 'Tab order',

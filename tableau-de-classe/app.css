@@ -1173,6 +1173,15 @@ body.student #emptyTpl, body.student #empty { display: none !important; }
 .gn-mv button:hover, .gshuf:hover { background: var(--d-blanc); }
 .gname.ins-before { box-shadow: inset 0 3px 0 var(--d-noir); }
 .gname.ins-after { box-shadow: inset 0 -3px 0 var(--d-noir); }
+/* largeur des colonnes de groupe réglable (poignée au bord droit) */
+.grp { position: relative; }
+.grp-grid--w { grid-template-columns: repeat(auto-fill, minmax(min(var(--gcw), 100%), 1fr)); }
+.grp-grid--w .gn-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grp-rz { position: absolute; top: 6px; bottom: 6px; right: -6px; width: 12px; cursor: col-resize; touch-action: none; z-index: 2; }
+.grp-rz::after { content: ''; position: absolute; top: 50%; left: 4px; width: 4px; height: 36px; max-height: 100%; transform: translateY(-50%); border-radius: 2px; background: var(--d-noir); opacity: 0; transition: opacity .15s; }
+.grp:hover .grp-rz::after, body.is-rz-col .grp-rz::after { opacity: .45; }
+@media (hover: none) { .grp-rz::after { opacity: .3; } }
+body.is-rz-col, body.is-rz-col * { cursor: col-resize !important; user-select: none; }
 
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 

@@ -575,7 +575,7 @@ const WIDGETS = {
             <input class="inp" type="number" min="1" max="40" value="${st.n}" data-role="n" style="width:4.5em" aria-label="n">
             <button class="btn" data-act="make">${T('makeGroups')}</button>
             <button class="btn btn--s btn--ghost" data-act="view">${st.view === 'groups' ? T('presence') : T('back')}</button></div>
-          ${st.view === 'groups' ? (st.groups.length ? `<div class="hint" style="padding:0 10px">${T('dragHint')}</div><div class="grp-grid">${st.groups.map((g, i) => { const L = g.filter(id => names(id)); return `<div class="grp" data-g="${i}"><h4><span>${T('group')} ${i + 1}</span>${L.length > 1 ? `<button type="button" class="gshuf" data-shuf="${i}" title="${T('shuffle')}" aria-label="${T('shuffle')} · ${T('group')} ${i + 1}">⤨</button>` : ''}</h4><ol>${L.map((id, k) => `<li class="gname" data-id="${esc(id)}"><span class="gn-n">${k + 1}.</span><span class="gn-t">${esc(names(id))}</span><span class="gn-mv"><button type="button" data-mv="-1" title="${T('moveUp')}" aria-label="${T('moveUp')}" ${k ? '' : 'disabled'}>↑</button><button type="button" data-mv="1" title="${T('moveDown')}" aria-label="${T('moveDown')}" ${k < L.length - 1 ? '' : 'disabled'}>↓</button></span></li>`).join('')}</ol></div>`; }).join('')}</div>`
+          ${st.view === 'groups' ? (st.groups.length ? `<div class="hint" style="padding:0 10px">${T('dragHint')}</div><div class="grp-grid${st.colW ? ' grp-grid--w' : ''}"${st.colW ? ` style="--gcw:${+st.colW}px"` : ''}>${st.groups.map((g, i) => { const L = g.filter(id => names(id)); return `<div class="grp" data-g="${i}"><span class="grp-rz" data-rz="1" title="${T('colWidthHint')}" aria-hidden="true"></span><h4><span>${T('group')} ${i + 1}</span>${L.length > 1 ? `<button type="button" class="gshuf" data-shuf="${i}" title="${T('shuffle')}" aria-label="${T('shuffle')} · ${T('group')} ${i + 1}">⤨</button>` : ''}</h4><ol>${L.map((id, k) => `<li class="gname" data-id="${esc(id)}"><span class="gn-n">${k + 1}.</span><span class="gn-t">${esc(names(id))}</span><span class="gn-mv"><button type="button" data-mv="-1" title="${T('moveUp')}" aria-label="${T('moveUp')}" ${k ? '' : 'disabled'}>↑</button><button type="button" data-mv="1" title="${T('moveDown')}" aria-label="${T('moveDown')}" ${k < L.length - 1 ? '' : 'disabled'}>↓</button></span></li>`).join('')}</ol></div>`; }).join('')}</div>`
             : `<div class="big"><p class="lbl-s">${T('groupsHint')}</p></div>`)
           : `<div class="hint" style="padding-top:4px">${T('presenceHint')}</div><div class="panel-sub">${presenceChips(cls)}</div>`}`;
       }
@@ -607,8 +607,26 @@ const WIDGETS = {
           st.groups = g; st.view = 'groups'; save(); render();
         }
       });
+      b.addEventListener('dblclick', e => {
+        if (!e.target.closest('[data-rz]')) return;
+        const grid = $('.grp-grid', b); if (!grid) return;
+        let need = 0; grid.querySelectorAll('.gname').forEach(li => { const t = $('.gn-t', li), n = $('.gn-n', li);
+          const m = document.createElement('span'); m.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap'; m.textContent = t.textContent; t.appendChild(m);
+          need = Math.max(need, m.offsetWidth + (n ? n.offsetWidth : 0) + 64); m.remove(); });
+        st.colW = Math.max(90, Math.min(900, Math.ceil(need))); save(); render();
+      });
       // Glisser un nom vers un autre groupe (souris, stylet, écran tactile)
       b.addEventListener('pointerdown', e => {
+        const rz = e.target.closest('[data-rz]');
+        if (rz && e.button < 1) { // élargir les colonnes (toutes la même largeur), gardé dans le widget
+          e.preventDefault(); e.stopPropagation();
+          const grp = rz.closest('.grp'), r = grp.getBoundingClientRect(), k = r.width / grp.offsetWidth || 1, x0 = e.clientX, w0 = grp.offsetWidth, grid = grp.parentElement;
+          grid.classList.add('grp-grid--w'); document.body.classList.add('is-rz-col');
+          const mv = ev => { st.colW = Math.round(Math.max(90, Math.min(900, w0 + (ev.clientX - x0) / k))); grid.style.setProperty('--gcw', st.colW + 'px'); };
+          const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); document.body.classList.remove('is-rz-col'); save(); };
+          document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+          return;
+        }
         const li = e.target.closest('.gname'); if (!li || e.button > 0 || e.target.closest('button')) return;
         e.preventDefault(); e.stopPropagation();
         const id = li.dataset.id, from = +li.closest('.grp').dataset.g;
