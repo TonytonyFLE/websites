@@ -265,3 +265,8 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.32.3 (01.12.2026)
 - Mode élève verrouillé : l’interface prof est cachée dès le chargement d’un lien élève ; le cours est ouvert avant la question du nom (studentReceive) ; fermer la fenêtre du nom (clic à côté, Échap) laisse l’élève dans le cours. Retour arrière / rechargement : reste en mode élève.
+
+## v1.33.0 (1.12.2026) : page élève séparée
+- Nouvelle adresse pour les élèves : `eleve/?cours=nom` (ex. …/tableau-classe/eleve/?cours=fre-negation). Cette page ne charge pas prof.js, n'a ni accueil, ni classes, ni espace prof, et garde ses propres données (`didac-eleve-v1`) : même dans le navigateur du prof, elle ne voit rien des données du prof.
+- Rechargement : rouvre le cours de l'onglet (ou le dernier cours reçu). Sans cours : un mot « Ouvre le lien de ton cours » + choix de langue.
+- Les anciens liens `?cours=nom` et les liens Partager du prof redirigent vers `eleve/`. Les renvois d'élèves pointent vers la page prof. Import prof : `?cours=nom&prof=1` sur la page principale.

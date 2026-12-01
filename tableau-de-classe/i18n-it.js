@@ -95,6 +95,7 @@ window.DIDAC_I18N.it = {
   courseLinkBad: 'Corso non trovato. Controlla il link (es. …/tableau-classe/?cours=fre-negation).',
   optionalLbl: 'facoltativo',
   prevPage: 'Precedente', nextPage: 'Avanti',
+  stuNoneTitle: 'Apri il link del tuo corso', stuNoneText: 'Usa il link che ti ha mandato il/la docente per aprire il corso.', stuMyCourses: 'I tuoi corsi',
   pagesTitle: 'Pagine', pinnedPages: '★ Fissate', otherPages: 'Altre pagine', filterPages: 'Filtra le pagine…', toggleSide: 'Mostra / nascondi il pannello delle pagine', hideSide: 'Nascondi il pannello delle pagine',
   allPages: 'Tutte le pagine', pinTab: 'Fissa in cima al pannello', unpinTab: 'Non fissare più', nTools: '{n} strumento/i', openedOn: 'aperta il', noPageFound: 'Nessuna pagina trovata.',
   pageSearchPh: 'Cerca una pagina (nome, data, contenuto)…', sortBy: 'Ordina', sort_recent: 'Aperte di recente', sort_name: 'Nome A → Z', sort_nameDesc: 'Nome Z → A', sort_order: 'Ordine delle schede',

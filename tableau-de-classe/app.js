@@ -20,7 +20,9 @@ const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { console.warn('localStorage', e); return false; } }
 };
-const KEY = 'tdc-tableau-v1';
+/* Page élève séparée (eleve/index.html) : ses propres données, jamais celles du prof, pas d'espace prof (prof.js non chargé) */
+const STUDENT_PAGE = !!window.DIDAC_STUDENT_PAGE;
+const KEY = STUDENT_PAGE ? 'tdc-eleve-v1' : 'tdc-tableau-v1';
 
 /* ---------- État ---------- */
 function defaultState() {
@@ -96,7 +98,7 @@ const AudioDB = (() => {
   const tx = (mode, fn) => db().then(d => new Promise((res, rej) => { const t = d.transaction('clips', mode), q = fn(t.objectStore('clips')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
   return { put: c => tx('readwrite', s => s.put(c)), get: id => tx('readonly', s => s.get(id)), del: id => tx('readwrite', s => s.delete(id)) };
 })();
-let HOME = true; // le site s'ouvre sur l'accueil
+let HOME = !STUDENT_PAGE; // le site s'ouvre sur l'accueil (jamais sur la page élève)
 let STUDENT = null; // mode élève : id du cours ouvert seul (voir enterStudent)
 /* mode élève : barre « ‹ Précédente · Page 3 / 7 · Suivante › » en bas de l'écran */
 function updStuNav() {
@@ -2433,12 +2435,12 @@ function openCourse(id) {
   S.current = L[0].i; HOME = false; save(); applyHome(); renderBoard(); renderTabs();
 }
 function goHome() {
-  if (STUDENT) return; // mode élève : pas d'accueil
+  if (STUDENT || STUDENT_PAGE) return; // mode élève : pas d'accueil
   if ($('#btnProf').getAttribute('aria-pressed') === 'true') $('#btnProf').click();
   closeDlg(); HOME = true; applyHome();
 }
 function applyHome() {
-  if (STUDENT && HOME) { HOME = false; }
+  if ((STUDENT || STUDENT_PAGE) && HOME) { HOME = false; }
   document.body.classList.toggle('home-on', HOME);
   $('#home').hidden = !HOME;
   const b = $('#btnHome'); b.innerHTML = `${HOME_SVG}<span class="lbl">${T('home')}</span>`; b.title = T('home'); b.setAttribute('aria-pressed', String(HOME));
@@ -3139,6 +3141,7 @@ function toast(html, actions) {
 }
 function hasData() { return S.classes.length > 0 || S.pages.some(p => p.widgets.length) || !!LS.get('tdc-tableau-vault', null); }
 function checkBackup() {
+  if (STUDENT_PAGE) return;
   const now = Date.now(); S.since = S.since || now;
   if (!hasData() || (S.backupSnooze || 0) > now) return;
   const last = S.lastBackup || 0, ref = last || S.since;
@@ -3371,7 +3374,7 @@ function shareDlg(courseId) {
         const title = $('#shTitle', body).value.trim() || courseName(c);
         pkg = buildShare(idx, { from: 'prof', title, ro, noCorr: !$('#shCorr', body).checked }); fname = title;
       }
-      const code = await packShare(pkg), link = location.href.replace(/#.*$/, '') + '#share=' + code, long = link.length > SHARE_LINK_MAX;
+      const code = await packShare(pkg), link = shareBase(isStudent) + '#share=' + code, long = link.length > SHARE_LINK_MAX;
       const safe = fname.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'activite';
       $('#shOut', body).innerHTML = `<label class="field"><span>${T('shareLink')} (${Math.ceil(link.length / 1000)} k)</span><textarea class="inp sh-link" readonly rows="3">${esc(link)}</textarea></label>
         ${long ? `<p class="lbl-s sh-warn">${T('shareTooLong')}</p>` : ''}
@@ -3419,11 +3422,20 @@ function studentReceive(pkg, opt) {
     g.onchange = () => { const v = g.value.trim().slice(0, 60), cc = courseById(id); if (v && cc) { cc.shared.group = v; cc.name = `${cc.shared.title} · ${v}`; save(); } }; // gardé même si la fenêtre se ferme autrement
   });
 }
+/* adresse des liens : prof → page élève (eleve/), élève qui renvoie → page prof */
+function shareBase(toProf) {
+  const u = new URL(STUDENT_PAGE ? '../' : (toProf ? './' : 'eleve/'), location.href); u.search = ''; u.hash = '';
+  return u.href;
+}
 async function checkShareHash() {
   const m = location.hash.match(/^#share=([zj][A-Za-z0-9_-]+)$/); if (!m) return;
-  document.body.classList.add('student', 'dock-hidden');
-  history.replaceState(null, '', location.pathname + location.search);
-  try { const pkg = await unpackShare(m[1]); if (pkg.from !== 'prof' && !STUDENT) document.body.classList.remove('student', 'dock-hidden'); receiveDlg(pkg, { student: pkg.from === 'prof' }); } catch (e) { if (!STUDENT) document.body.classList.remove('student', 'dock-hidden'); alertBox(T('shareBroken')); }
+  if (!STUDENT_PAGE) document.body.classList.add('student', 'dock-hidden');
+  let pkg; try { pkg = await unpackShare(m[1]); } catch (e) { history.replaceState(null, '', location.pathname); if (!STUDENT_PAGE) document.body.classList.remove('student', 'dock-hidden'); alertBox(T('shareBroken')); stuNone(); return; }
+  // un partage du prof s'ouvre toujours sur la page élève, un renvoi d'élève sur la page prof
+  if (!STUDENT_PAGE && pkg.from === 'prof') { location.replace(new URL('eleve/#share=' + m[1], location.href).href); return; }
+  if (STUDENT_PAGE && pkg.from !== 'prof') { location.replace(new URL('../#share=' + m[1], location.href).href); return; }
+  history.replaceState(null, '', location.pathname);
+  if (STUDENT_PAGE) receiveDlg(pkg, { student: true }); else { document.body.classList.remove('student', 'dock-hidden'); receiveDlg(pkg); }
 }
 /* ---------- Mode élève ----------
    Un lien de cours (?cours=nom) ou un lien de partage du prof ouvre le cours SEUL dans cet onglet :
@@ -3431,8 +3443,9 @@ async function checkShareHash() {
    Le mode vit dans l'onglet (sessionStorage) : il reste au rechargement, et l'adresse normale du site
    rouvre l'interface habituelle. Pour importer un cours chez soi (prof) : ?cours=nom&prof=1. */
 function enterStudent(courseId) {
-  if (!courseById(courseId)) return;
-  STUDENT = courseId; try { sessionStorage.setItem('student-course', courseId); } catch (e) { }
+  if (!STUDENT_PAGE || !courseById(courseId)) return;
+  const n = $('#stuNone'); if (n) n.remove();
+  STUDENT = courseId; S.lastStudent = courseId; save(); try { sessionStorage.setItem('student-course', courseId); } catch (e) { }
   document.body.classList.add('student', 'dock-hidden');
   if ($('#btnProf').getAttribute('aria-pressed') === 'true') $('#btnProf').click();
   closeDlg(); openCourse(courseId); setSide(true); applyDock();
@@ -3441,12 +3454,13 @@ function enterStudent(courseId) {
 async function checkCourseParam() {
   const P = new URLSearchParams(location.search), q = P.get('cours'), asProf = P.has('prof'); if (q === null) return;
   history.replaceState(null, '', location.pathname + location.hash);
-  if (!asProf) document.body.classList.add('student', 'dock-hidden'); // rien de l'interface prof pendant le chargement
+  if (!asProf && !STUDENT_PAGE) { document.body.classList.add('student', 'dock-hidden'); location.replace(new URL('eleve/?cours=' + encodeURIComponent(q), location.href).href); return; } // les élèves vont sur la page élève
+  if (asProf && STUDENT_PAGE) { location.replace(new URL('../?cours=' + encodeURIComponent(q) + '&prof=1', location.href).href); return; }
   const name = q.trim().toLowerCase();
-  const fail = () => { if (!STUDENT) document.body.classList.remove('student', 'dock-hidden'); alertBox(T('courseLinkBad')); };
+  const fail = () => { if (!STUDENT_PAGE) document.body.classList.remove('student', 'dock-hidden'); alertBox(T('courseLinkBad')); stuNone(); };
   if (!/^[a-z0-9][a-z0-9_-]{0,80}$/.test(name)) { fail(); return; }
   try {
-    const r = await fetch('cours/' + name + '.didac', { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
+    const r = await fetch(new URL((STUDENT_PAGE ? '../' : '') + 'cours/' + name, location.href).href + '.didac', { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
     const pkg = await r.json(); if (pkg.app !== 'didac-share') throw new Error('format');
     if (asProf) { receiveDlg(pkg); return; }
     const had = S.courses.find(c => c.shared && c.shared.src === name); // l'élève revient : on rouvre sa copie (ses réponses restent)
@@ -3495,8 +3509,30 @@ window.addEventListener('storage', e => {
 document.addEventListener('focusout', () => { if (remoteRaw !== null) setTimeout(() => { if (!busyTyping()) applyRemote(); }, 0); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && remoteRaw !== null) applyRemote(); });
 dlg.addEventListener('close', () => { if (remoteRaw !== null) setTimeout(() => { if (!busyTyping()) applyRemote(); }, 0); });
-(function resumeStudent() { let id = null; try { id = sessionStorage.getItem('student-course'); } catch (e) { } if (id && courseById(id)) enterStudent(id); })();
-checkShareHash(); window.addEventListener('hashchange', checkShareHash); checkCourseParam();
+/* Page élève : au rechargement, on rouvre le cours de l'onglet ; sinon le dernier cours reçu ; sinon un mot d'accueil */
+function stuNone() {
+  if (!STUDENT_PAGE || STUDENT || $('#stuNone')) return;
+  const L = S.courses.filter(c => c.shared && c.shared.from === 'prof');
+  const n = h(`<div class="stu-none" id="stuNone"><div class="empty-card"><h2>${T('stuNoneTitle')}</h2><p>${T('stuNoneText')}</p>
+    ${L.length ? `<p class="lbl-s">${T('stuMyCourses')}</p><div class="stu-none-l">${L.map(c => `<button type="button" class="btn btn--ghost" data-c="${esc(c.id)}">${esc(courseName(c))}</button>`).join('')}</div>` : ''}
+    <div class="stu-none-lang" role="group" aria-label="Langue / Sprache">${['fr', 'de', 'en', 'it'].map(l => `<button type="button" class="btn btn--s ${S.lang === l ? '' : 'btn--ghost'}" data-l="${l}" aria-pressed="${S.lang === l}">${l.toUpperCase()}</button>`).join('')}</div></div></div>`);
+  n.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { enterStudent(b.dataset.c); return; }
+    const l = e.target.closest('[data-l]'); if (l) { setLang(l.dataset.l); n.remove(); setTimeout(stuNone, 300); } });
+  document.body.appendChild(n);
+}
+if (STUDENT_PAGE) {
+  document.body.classList.add('student', 'dock-hidden');
+  const P = new URLSearchParams(location.search);
+  if (P.has('cours')) checkCourseParam();
+  else if (/^#share=/.test(location.hash)) checkShareHash();
+  else { let id = null; try { id = sessionStorage.getItem('student-course'); } catch (e) { }
+    if (!(id && courseById(id))) { const c = S.courses.find(c => c.id === S.lastStudent) ; id = c ? c.id : null; }
+    if (id && courseById(id)) enterStudent(id); else stuNone(); }
+  window.addEventListener('hashchange', checkShareHash);
+} else {
+  try { sessionStorage.removeItem('student-course'); } catch (e) { }
+  checkShareHash(); window.addEventListener('hashchange', checkShareHash); checkCourseParam();
+}
 setTimeout(checkBackup, 4000);
 $('#emptyTpl').addEventListener('click', openTemplates);
 /* ---------- Mise à jour automatique ----------
