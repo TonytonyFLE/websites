@@ -250,3 +250,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.31.1 (01.12.2026)
 - Mise à jour automatique : au chargement et au retour sur l’onglet, relecture d’index.html sans cache ; si la version a changé, rechargement unique via ?u=version (jamais pendant une saisie, une boîte de dialogue ou l’espace prof ouvert). Cause : l’iPhone de Tony affichait l’ancienne version et ignorait ?cours=.
+
+## v1.31.2 (01.12.2026)
+- Ouvrir un partage : nom du groupe marqué « facultatif » ; la touche Entrée (« OK » du clavier iPhone) ouvre aussi le cours. Sans nom, le cours prend le titre du partage.

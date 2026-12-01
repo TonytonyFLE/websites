@@ -3367,10 +3367,10 @@ function receiveDlg(pkg) {
   const fromStudent = pkg.from === 'eleve';
   openDlg(`<h2>${fromStudent ? T('recvBackTitle') : T('recvTitle')}</h2>
     <p><b>${esc(String(pkg.title || ''))}</b>${fromStudent && pkg.group ? ` · ${esc(String(pkg.group))}` : ''} · ${T('nPages').replace('{n}', (pkg.pages || []).length)}${pkg.ro && !fromStudent ? ` · ${T('shareRO')}` : ''}</p>
-    ${fromStudent ? '' : `<label class="field"><span>${T('shareGroup')}</span><input class="inp" id="rvGroup" placeholder="${T('shareGroupPh')}"></label>`}
+    ${fromStudent ? '' : `<label class="field"><span>${T('shareGroup')} (${T('optionalLbl')})</span><input class="inp" id="rvGroup" placeholder="${T('shareGroupPh')}" enterkeyhint="go"></label>`}
     <p class="lbl-s" style="margin:0">${fromStudent ? T('recvBackHint') : T('recvHint')}</p>
     <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn" id="rvOk">${T('recvOpen')}</button></div>`, body => {
-    const g = $('#rvGroup', body); if (g) g.focus();
+    const g = $('#rvGroup', body); if (g) { g.focus(); g.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#rvOk', body).click(); } }; } // nom facultatif ; Entrée (« OK » du clavier iPhone) ouvre aussi
     $('#rvOk', body).onclick = () => {
       try { const id = acceptShare(pkg, g ? g.value.trim() : ''); closeDlg(); openCourse(id); toast(T('recvDone')); }
       catch (e) { closeDlg(); alertBox(T('importErr')); }
