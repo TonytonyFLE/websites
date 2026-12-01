@@ -2160,6 +2160,13 @@ const WIDGETS = {
     }
   }
 };
+/* Code couleur des outils (validé par Tony le 01.12.2026) : chaque nouvel outil prend la couleur de sa famille */
+const CAT_COLOR = { clock: 'pink', timer: 'pink', stopwatch: 'pink', countdown: 'pink', schedule: 'pink',
+  roster: 'gruen', random: 'gruen', groups: 'gruen', seats: 'gruen', homework: 'gruen', plan: 'gruen',
+  exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb',
+  text: 'blau', mind: 'blau', image: 'blau', pdf: 'blau', embed: 'blau',
+  work: 'orange', light: 'orange', rec: 'orange', calc: 'orange', draw: 'orange' };
+const withCatColor = wd => { if (!wd.color && CAT_COLOR[wd.type]) wd.color = CAT_COLOR[wd.type]; return wd; };
 const ORDER = ['clock', 'timer', 'schedule', 'stopwatch', 'random', 'flash', 'exo', 'groups', 'seats', 'dice', 'goose', 'countdown', 'plan', 'homework', 'work', 'light', 'poll', 'rec', 'text', 'sticker', 'image', 'pdf', 'embed', 'calc', 'draw'];
 
 /* ---------- Choix d'une icône (planning, stickers) ---------- */
@@ -2455,7 +2462,7 @@ function addBasePages(courseIds, pageIds) {
         const state = Object.assign(WIDGETS[type].init(), typeof st === 'function' ? st() : JSON.parse(JSON.stringify(st || {})));
         if (CLASS_W.includes(type) && c.classId && classById(c.classId)) state.classId = c.classId;
         const wd = { id: uid(), type, x: Math.round(x * W) + 6, y: Math.round(y * H) + 6, w: Math.round(w * W) - 12, h: Math.round(h * H) - 12, z: ++S.z, state };
-        clampBox(wd, { W, H }); return wd;
+        clampBox(wd, { W, H }); return withCatColor(wd);
       });
       n++;
     });
@@ -2491,7 +2498,7 @@ function addDemoCourse() {
   const head = () => [Object.assign({ type: 'clock', state: { sec: false, mode: 'digital' } }, box(0, 0, .17, .27)), Object.assign({ type: 'timer', state: Object.assign(WIDGETS.timer.init(), { compact: true }) }, box(0, .27, .17, .22))];
   const page = (name, bg, widgets) => {
     const p = newPage(name, c.id); p.bg = bg; p.pinned = true;
-    p.widgets = [...head().filter(h => !(h.type === 'timer' && widgets.some(w => w.type === 'timer'))), ...widgets].map(w => Object.assign({ id: uid(), z: ++S.z }, w, { state: Object.assign(WIDGETS[w.type].init(), w.state) }));
+    p.widgets = [...head().filter(h => !(h.type === 'timer' && widgets.some(w => w.type === 'timer'))), ...widgets].map(w => withCatColor(Object.assign({ id: uid(), z: ++S.z }, w, { state: Object.assign(WIDGETS[w.type].init(), w.state) })));
   };
   // 1. Allemand : jeu de l'oie Präteritum / Perfekt
   const V = [['gehen', 'ging', 'ist gegangen'], ['kommen', 'kam', 'ist gekommen'], ['sehen', 'sah', 'hat gesehen'], ['essen', 'aß', 'hat gegessen'], ['trinken', 'trank', 'hat getrunken'], ['schreiben', 'schrieb', 'hat geschrieben'],
@@ -2887,7 +2894,7 @@ function addWidget(type, state) {
   const def = WIDGETS[type], p = page(), v = viewBox(), r = { width: v.W, height: v.H };
   const n = p.widgets.length;
   const wd = { id: uid(), type, w: def.w, h: def.h, x: Math.max(8, (r.width - def.w) / 2 + (n % 6) * 28 - 70), y: Math.max(8, (r.height - def.h) / 2 + (n % 6) * 28 - 70), z: ++S.z, state: Object.assign(def.init(), state || {}) };
-  p.widgets.push(wd); save(); mountWidget(wd); $('#empty').hidden = true;
+  withCatColor(wd); p.widgets.push(wd); save(); mountWidget(wd); $('#empty').hidden = true;
 }
 function removeWidget(id) {
   const p = page(); p.widgets = p.widgets.filter(w => w.id !== id);
@@ -2992,6 +2999,7 @@ function pageMenu(i) {
       <button class="btn btn--ghost btn--s" data-m="tpl" ${p.widgets.length ? '' : 'disabled'}>${T('saveTpl')}</button>
       <button class="btn btn--ghost btn--s" data-m="share">${T('share')} ↗</button>
       <button class="btn btn--ghost btn--s" data-m="tidy" ${p.widgets.length ? '' : 'disabled'}>${T('tidyPage')}</button>
+      <button class="btn btn--ghost btn--s" data-m="catcol" ${p.widgets.length ? '' : 'disabled'} title="${T('catColHint')}">${T('catCol')}</button>
       <button class="btn btn--ghost btn--s" data-m="clear">${T('clearPage')}</button>
       <button class="btn btn--black btn--s" data-m="del" ${S.pages.length < 2 ? 'disabled' : ''}>${T('deletePage')}</button>
     </div>
@@ -3011,6 +3019,7 @@ function pageMenu(i) {
       if (m === 'tpl') { save(); renderTabs(); saveAsTemplate(i); return; }
       if (m === 'pin') p.pinned = !isPinned(p);
       if (m === 'tidy') tidyPage(p);
+      if (m === 'catcol') p.widgets.forEach(w => { if (CAT_COLOR[w.type]) w.color = CAT_COLOR[w.type]; }); // couleurs seulement, positions inchangées
       if (m === 'share') { closeDlg(); save(); renderTabs(); shareDlg(p.course); return; }
       if (m === 'dup') { const c = JSON.parse(JSON.stringify(p)); c.id = uid(); c.name = (p.name || pageName(p, i)) + ' (2)'; c.widgets.forEach(w => w.id = uid()); S.pages.splice(i + 1, 0, c); S.current = i + 1; }
       if (m === 'clear') { closeDlg(); if (await confirmBox(T('clearPageQ'))) { p.widgets = []; } }
@@ -3057,7 +3066,7 @@ function pageFromTemplate(tpl) {
   p.widgets = tpl.widgets.filter(w => WIDGETS[w[0]]).map(([type, x, y, w, h, st]) => {
     const wd = { id: uid(), type, x: Math.round(x * W), y: Math.round(y * H), w: Math.round(w * W), h: Math.round(h * H), z: ++S.z,
       state: Object.assign(WIDGETS[type].init(), typeof st === 'function' ? st() : JSON.parse(JSON.stringify(st || {}))) };
-    clampBox(wd, { W, H }); return wd;
+    clampBox(wd, { W, H }); return withCatColor(wd);
   });
   return p;
 }

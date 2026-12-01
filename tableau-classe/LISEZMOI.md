@@ -241,3 +241,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.29.1 (30.11.2026)
 - Petits outils : chiffres (minuteur, horaire auto, chrono, horloge) dimensionnés selon la largeur et le nombre de caractères (--nch, setDigits) ; anneau masqué sous 340 px ; outils bas : réglages secondaires masqués (minuteur, horaire auto, sondage) ; liste de classe : noms toujours visibles (min 96 px) ; corps des outils défilant au lieu de couper (sauf dessin, carte mentale, intégration, PDF, image). Pause de l’horaire auto translucide en mode verre. Test t59 (tous les outils en petit).
+
+## v1.30.0 (01.12.2026)
+- Code couleur des outils (validé par Tony) : temps rose (horloge, minuteur, chrono, countdown, horaire auto), admin vert (liste, tirage, groupes, plan de classe, devoirs, planning), exercices jaune (exercice, flashcards, jeu de l’oie, dés, sondage), théorie bleu (texte, mind map, image, PDF, intégrer), consignes orange (consignes, feu, dictaphone, calculatrice, dessin). CAT_COLOR / withCatColor : appliqué aux nouveaux outils, modèles, pages de base et cours de démo. Réglages de la page › « Appliquer le code couleur » (couleurs seulement).
