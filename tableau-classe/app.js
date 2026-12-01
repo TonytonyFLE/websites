@@ -97,6 +97,7 @@ const AudioDB = (() => {
   return { put: c => tx('readwrite', s => s.put(c)), get: id => tx('readonly', s => s.get(id)), del: id => tx('readwrite', s => s.delete(id)) };
 })();
 let HOME = true; // le site s'ouvre sur l'accueil
+let STUDENT = null; // mode élève : id du cours ouvert seul (voir enterStudent)
 let saveT = null, remoteRaw = null;
 let applying = false; // reprise des données d'un autre onglet : on n'écrit rien pendant le réaffichage
 function save(now) {
@@ -2416,10 +2417,12 @@ function openCourse(id) {
   S.current = L[0].i; HOME = false; save(); applyHome(); renderBoard(); renderTabs();
 }
 function goHome() {
+  if (STUDENT) return; // mode élève : pas d'accueil
   if ($('#btnProf').getAttribute('aria-pressed') === 'true') $('#btnProf').click();
   closeDlg(); HOME = true; applyHome();
 }
 function applyHome() {
+  if (STUDENT && HOME) { HOME = false; }
   document.body.classList.toggle('home-on', HOME);
   $('#home').hidden = !HOME;
   const b = $('#btnHome'); b.innerHTML = `${HOME_SVG}<span class="lbl">${T('home')}</span>`; b.title = T('home'); b.setAttribute('aria-pressed', String(HOME));
@@ -2698,7 +2701,7 @@ function editCourse(id) {
 }
 $('#side').addEventListener('click', e => {
   const t = e.target.closest('[data-i]');
-  if (t) { const i = +t.dataset.i; if (i === S.current) pageMenu(i); else { S.current = i; save(); renderBoard(); renderTabs(); setSide(true); } return; }
+  if (t) { const i = +t.dataset.i; if (i === S.current) { if (!STUDENT) pageMenu(i); } else { S.current = i; save(); renderBoard(); renderTabs(); setSide(true); } return; }
   const pn = e.target.closest('[data-pin]'); if (pn) { const p = S.pages[+pn.dataset.pin]; p.pinned = !isPinned(p); save(); renderTabs(); return; }
   if (e.target.closest('[data-act=catalog]')) { openCatalog(); return; }
   if (e.target.closest('[data-act=share]')) { setSide(true); shareDlg(); return; }
@@ -2947,7 +2950,7 @@ function renderDock() {
 /* Barre d'outils masquable : plus de place pour le tableau ; un petit bouton la fait revenir */
 const DOCK_SVG = up => `<svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${up ? 'M4 13l6-6 6 6' : 'M4 7l6 6 6-6'}"/></svg>`;
 function applyDock() {
-  document.body.classList.toggle('dock-hidden', !!S.dockHidden);
+  document.body.classList.toggle('dock-hidden', !!S.dockHidden || !!STUDENT);
   let b = $('#dockShow');
   if (!b) { b = document.createElement('button'); b.id = 'dockShow'; b.className = 'dock-show'; b.onclick = () => { S.dockHidden = false; save(); applyDock(); }; document.body.appendChild(b); }
   b.innerHTML = `${DOCK_SVG(true)}<span>${T('showDock')}</span>`; b.title = T('showDock'); b.hidden = !S.dockHidden;
@@ -3363,7 +3366,8 @@ function shareDlg(courseId) {
     };
   }, true);
 }
-function receiveDlg(pkg) {
+function receiveDlg(pkg, opt) {
+  opt = opt || {};
   const fromStudent = pkg.from === 'eleve';
   openDlg(`<h2>${fromStudent ? T('recvBackTitle') : T('recvTitle')}</h2>
     <p><b>${esc(String(pkg.title || ''))}</b>${fromStudent && pkg.group ? ` · ${esc(String(pkg.group))}` : ''} · ${T('nPages').replace('{n}', (pkg.pages || []).length)}${pkg.ro && !fromStudent ? ` · ${T('shareRO')}` : ''}</p>
@@ -3372,7 +3376,8 @@ function receiveDlg(pkg) {
     <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn" id="rvOk">${T('recvOpen')}</button></div>`, body => {
     const g = $('#rvGroup', body); if (g) { g.focus(); g.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#rvOk', body).click(); } }; } // nom facultatif ; Entrée (« OK » du clavier iPhone) ouvre aussi
     $('#rvOk', body).onclick = () => {
-      try { const id = acceptShare(pkg, g ? g.value.trim() : ''); closeDlg(); openCourse(id); toast(T('recvDone')); }
+      try { const id = acceptShare(pkg, g ? g.value.trim() : ''); const c = courseById(id); if (opt.src && c) { c.shared.src = opt.src; save(); }
+        closeDlg(); if (opt.student) enterStudent(id); else openCourse(id); toast(T('recvDone')); }
       catch (e) { closeDlg(); alertBox(T('importErr')); }
     };
   });
@@ -3380,18 +3385,33 @@ function receiveDlg(pkg) {
 async function checkShareHash() {
   const m = location.hash.match(/^#share=([zj][A-Za-z0-9_-]+)$/); if (!m) return;
   history.replaceState(null, '', location.pathname + location.search);
-  try { receiveDlg(await unpackShare(m[1])); } catch (e) { alertBox(T('shareBroken')); }
+  try { const pkg = await unpackShare(m[1]); receiveDlg(pkg, { student: pkg.from === 'prof' }); } catch (e) { alertBox(T('shareBroken')); }
+}
+/* ---------- Mode élève ----------
+   Un lien de cours (?cours=nom) ou un lien de partage du prof ouvre le cours SEUL dans cet onglet :
+   pas d'accueil, pas d'espace prof, pas de classes, pas de barre d'outils, pas d'autres cours.
+   Le mode vit dans l'onglet (sessionStorage) : il reste au rechargement, et l'adresse normale du site
+   rouvre l'interface habituelle. Pour importer un cours chez soi (prof) : ?cours=nom&prof=1. */
+function enterStudent(courseId) {
+  if (!courseById(courseId)) return;
+  STUDENT = courseId; try { sessionStorage.setItem('student-course', courseId); } catch (e) { }
+  document.body.classList.add('student', 'dock-hidden');
+  if ($('#btnProf').getAttribute('aria-pressed') === 'true') $('#btnProf').click();
+  closeDlg(); openCourse(courseId); setSide(true); applyDock();
 }
 /* Lien court : ?cours=nom ouvre cours/nom.didac (fichier déposé dans le dossier « cours » du site), comme un partage normal */
 async function checkCourseParam() {
-  const q = new URLSearchParams(location.search).get('cours'); if (q === null) return;
+  const P = new URLSearchParams(location.search), q = P.get('cours'), asProf = P.has('prof'); if (q === null) return;
   history.replaceState(null, '', location.pathname + location.hash);
   const name = q.trim().toLowerCase();
   if (!/^[a-z0-9][a-z0-9_-]{0,80}$/.test(name)) { alertBox(T('courseLinkBad')); return; }
   try {
     const r = await fetch('cours/' + name + '.didac', { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
     const pkg = await r.json(); if (pkg.app !== 'didac-share') throw new Error('format');
-    receiveDlg(pkg);
+    if (asProf) { receiveDlg(pkg); return; }
+    const had = S.courses.find(c => c.shared && c.shared.src === name); // l'élève revient : on rouvre sa copie (ses réponses restent)
+    if (had) { enterStudent(had.id); return; }
+    receiveDlg(pkg, { student: true, src: name });
   } catch (e) { alertBox(T('courseLinkBad')); }
 }
 function openShareFile(file) {
@@ -3435,6 +3455,7 @@ window.addEventListener('storage', e => {
 document.addEventListener('focusout', () => { if (remoteRaw !== null) setTimeout(() => { if (!busyTyping()) applyRemote(); }, 0); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && remoteRaw !== null) applyRemote(); });
 dlg.addEventListener('close', () => { if (remoteRaw !== null) setTimeout(() => { if (!busyTyping()) applyRemote(); }, 0); });
+(function resumeStudent() { let id = null; try { id = sessionStorage.getItem('student-course'); } catch (e) { } if (id && courseById(id)) enterStudent(id); })();
 checkShareHash(); window.addEventListener('hashchange', checkShareHash); checkCourseParam();
 setTimeout(checkBackup, 4000);
 $('#emptyTpl').addEventListener('click', openTemplates);

@@ -1135,3 +1135,9 @@ body.sorting, body.sorting * { user-select: none; cursor: grabbing !important; }
 /* liste de classe basse : les noms gardent une place (on fait défiler l'outil si besoin) */
 .rs-grid { min-height: 96px; }
 @container (max-height: 360px) { .rs-bar { padding: 4px 8px; gap: 4px; } .rs-bar .inp { padding-top: 4px; padding-bottom: 4px; } .rs-sum { padding-top: 2px; padding-bottom: 2px; } }
+
+/* v1.32 mode élève : le cours seul */
+body.student #btnHome, body.student #btnClasses, body.student #btnProf, body.student .home,
+body.student #sideCourse, body.student #sideAdd, body.student #sideCat, body.student .side-pin, body.student .grip,
+body.student .dock, body.student #dockShow, body.student .w-head .w-x, body.student .w-head .w-col, body.student .w-resize { display: none !important; }
+body.student .side-acts { justify-content: flex-start; }
