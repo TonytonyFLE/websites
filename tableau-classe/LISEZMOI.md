@@ -262,3 +262,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.32.2 (01.12.2026)
 - Barre « ‹ Zurück · Seite n / N · Weiter › » aussi pour le prof (plus petite, au-dessus de la barre d’outils, semi-transparente), dès que le cours a 2 pages ou plus ; cachée sur l’accueil et dans l’espace prof.
+
+## v1.32.3 (01.12.2026)
+- Mode élève verrouillé : l’interface prof est cachée dès le chargement d’un lien élève ; le cours est ouvert avant la question du nom (studentReceive) ; fermer la fenêtre du nom (clic à côté, Échap) laisse l’élève dans le cours. Retour arrière / rechargement : reste en mode élève.

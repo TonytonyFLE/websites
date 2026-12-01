@@ -3385,6 +3385,7 @@ function shareDlg(courseId) {
 function receiveDlg(pkg, opt) {
   opt = opt || {};
   const fromStudent = pkg.from === 'eleve';
+  if (opt.student && !fromStudent) { studentReceive(pkg, opt); return; }
   openDlg(`<h2>${fromStudent ? T('recvBackTitle') : T('recvTitle')}</h2>
     <p><b>${esc(String(pkg.title || ''))}</b>${fromStudent && pkg.group ? ` · ${esc(String(pkg.group))}` : ''} · ${T('nPages').replace('{n}', (pkg.pages || []).length)}${pkg.ro && !fromStudent ? ` · ${T('shareRO')}` : ''}</p>
     ${fromStudent ? '' : `<label class="field"><span>${T('shareGroup')} (${T('optionalLbl')})</span><input class="inp" id="rvGroup" placeholder="${T('shareGroupPh')}" enterkeyhint="go"></label>`}
@@ -3398,10 +3399,31 @@ function receiveDlg(pkg, opt) {
     };
   });
 }
+/* mode élève : le cours est ouvert TOUT DE SUITE (aucun chemin vers l'interface prof) ;
+   le nom de groupe est demandé ensuite, facultatif : fermer la fenêtre (clic à côté, Échap, Annuler) ne change rien */
+function studentReceive(pkg, opt) {
+  let id;
+  try { id = acceptShare(pkg, ''); } catch (e) { document.body.classList.remove('student', 'dock-hidden'); alertBox(T('importErr')); return; }
+  const c = courseById(id); if (opt.src && c) { c.shared.src = opt.src; save(); }
+  enterStudent(id);
+  openDlg(`<h2>${T('recvTitle')}</h2><p><b>${esc(String(pkg.title || ''))}</b> · ${T('nPages').replace('{n}', (pkg.pages || []).length)}</p>
+    <label class="field"><span>${T('shareGroup')} (${T('optionalLbl')})</span><input class="inp" id="rvGroup" placeholder="${T('shareGroupPh')}" enterkeyhint="go"></label>
+    <p class="lbl-s" style="margin:0">${T('recvHint')}</p>
+    <div class="row row--end"><button class="btn" id="rvOk">${T('recvOpen')}</button></div>`, body => {
+    const g = $('#rvGroup', body); g.focus();
+    const done = () => { const v = g.value.trim().slice(0, 60); const cc = courseById(id);
+      if (v && cc) { cc.shared.group = v; cc.name = `${cc.shared.title} · ${v}`; save(); renderTabs(); }
+      closeDlg(); toast(T('recvDone')); };
+    g.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); done(); } };
+    $('#rvOk', body).onclick = done;
+    g.onchange = () => { const v = g.value.trim().slice(0, 60), cc = courseById(id); if (v && cc) { cc.shared.group = v; cc.name = `${cc.shared.title} · ${v}`; save(); } }; // gardé même si la fenêtre se ferme autrement
+  });
+}
 async function checkShareHash() {
   const m = location.hash.match(/^#share=([zj][A-Za-z0-9_-]+)$/); if (!m) return;
+  document.body.classList.add('student', 'dock-hidden');
   history.replaceState(null, '', location.pathname + location.search);
-  try { const pkg = await unpackShare(m[1]); receiveDlg(pkg, { student: pkg.from === 'prof' }); } catch (e) { alertBox(T('shareBroken')); }
+  try { const pkg = await unpackShare(m[1]); if (pkg.from !== 'prof' && !STUDENT) document.body.classList.remove('student', 'dock-hidden'); receiveDlg(pkg, { student: pkg.from === 'prof' }); } catch (e) { if (!STUDENT) document.body.classList.remove('student', 'dock-hidden'); alertBox(T('shareBroken')); }
 }
 /* ---------- Mode élève ----------
    Un lien de cours (?cours=nom) ou un lien de partage du prof ouvre le cours SEUL dans cet onglet :
@@ -3419,8 +3441,10 @@ function enterStudent(courseId) {
 async function checkCourseParam() {
   const P = new URLSearchParams(location.search), q = P.get('cours'), asProf = P.has('prof'); if (q === null) return;
   history.replaceState(null, '', location.pathname + location.hash);
+  if (!asProf) document.body.classList.add('student', 'dock-hidden'); // rien de l'interface prof pendant le chargement
   const name = q.trim().toLowerCase();
-  if (!/^[a-z0-9][a-z0-9_-]{0,80}$/.test(name)) { alertBox(T('courseLinkBad')); return; }
+  const fail = () => { if (!STUDENT) document.body.classList.remove('student', 'dock-hidden'); alertBox(T('courseLinkBad')); };
+  if (!/^[a-z0-9][a-z0-9_-]{0,80}$/.test(name)) { fail(); return; }
   try {
     const r = await fetch('cours/' + name + '.didac', { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
     const pkg = await r.json(); if (pkg.app !== 'didac-share') throw new Error('format');
@@ -3428,7 +3452,7 @@ async function checkCourseParam() {
     const had = S.courses.find(c => c.shared && c.shared.src === name); // l'élève revient : on rouvre sa copie (ses réponses restent)
     if (had) { enterStudent(had.id); return; }
     receiveDlg(pkg, { student: true, src: name });
-  } catch (e) { alertBox(T('courseLinkBad')); }
+  } catch (e) { fail(); }
 }
 function openShareFile(file) {
   readTextFile(file).then(t => { try { const pkg = JSON.parse(t); if (pkg.app !== 'didac-share') throw 0; receiveDlg(pkg); } catch (e) { alertBox(T('importErr')); } });
