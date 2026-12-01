@@ -1141,3 +1141,11 @@ body.student #btnHome, body.student #btnClasses, body.student #btnProf, body.stu
 body.student #sideCourse, body.student #sideAdd, body.student #sideCat, body.student .side-pin, body.student .grip,
 body.student .dock, body.student #dockShow, body.student .w-head .w-x, body.student .w-head .w-col, body.student .w-resize { display: none !important; }
 body.student .side-acts { justify-content: flex-start; }
+.stu-nav { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 12px;
+  background: var(--d-blanc); border-radius: 999px; padding: 8px 10px; box-shadow: 0 6px 24px rgba(0,0,0,.25), 0 0 0 1px rgba(0,0,0,.06); }
+.stu-nav .btn { font-size: 17px; padding: 8px 18px; }
+.stu-nav .btn:disabled { opacity: .35; cursor: default; }
+.stu-n { font-weight: 700; font-size: 17px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+body.student .board { padding-bottom: 0; }
+@media (max-width: 520px) { .stu-nav { gap: 6px; padding: 6px; bottom: 10px; } .stu-nav .btn { font-size: 15px; padding: 7px 12px; } .stu-n { font-size: 15px; } }
+body.student.dock-hidden { --dock-h: 66px; }

@@ -98,6 +98,21 @@ const AudioDB = (() => {
 })();
 let HOME = true; // le site s'ouvre sur l'accueil
 let STUDENT = null; // mode élève : id du cours ouvert seul (voir enterStudent)
+/* mode élève : barre « ‹ Précédente · Page 3 / 7 · Suivante › » en bas de l'écran */
+function updStuNav() {
+  let n = document.getElementById('stuNav');
+  if (!STUDENT) { if (n) n.remove(); return; }
+  const L = S.pages.map((p, i) => i).filter(i => S.pages[i].course === STUDENT), k = L.indexOf(S.current);
+  if (!n) {
+    n = document.createElement('nav'); n.id = 'stuNav'; n.className = 'stu-nav'; document.body.appendChild(n);
+    n.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b || b.disabled) return; const LL = S.pages.map((p, i) => i).filter(i => S.pages[i].course === STUDENT), kk = LL.indexOf(S.current), j = LL[kk + +b.dataset.go];
+      if (j !== undefined) { S.current = j; save(); renderBoard(); renderTabs(); } });
+  }
+  n.setAttribute('aria-label', T('pagesTitle'));
+  n.innerHTML = `<button class="btn btn--ghost" data-go="-1" ${k <= 0 ? 'disabled' : ''}>‹ ${T('prevPage')}</button>
+    <span class="stu-n">${T('page')} ${k + 1} / ${L.length}</span>
+    <button class="btn" data-go="1" ${k < 0 || k >= L.length - 1 ? 'disabled' : ''}>${T('nextPage')} ›</button>`;
+}
 let saveT = null, remoteRaw = null;
 let applying = false; // reprise des données d'un autre onglet : on n'écrit rien pendant le réaffichage
 function save(now) {
@@ -2821,7 +2836,7 @@ function renderBoard() {
   board.dataset.bg = p.bg || 'blanc'; board.classList.toggle('glass', !!p.glass);
   board.style.backgroundImage = p.bg === 'image' && p.bgImg ? `url("${p.bgImg}")` : '';
   p.widgets.forEach(wd => mountWidget(wd));
-  glassTune();
+  glassTune(); updStuNav();
   $('#empty').hidden = p.widgets.length > 0;
   renderDock(); applyRO();
 }

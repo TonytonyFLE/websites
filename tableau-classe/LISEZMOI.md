@@ -256,3 +256,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.32.0 (01.12.2026)
 - Mode élève : ?cours=nom (ou un lien de partage du prof) ouvre le cours SEUL dans l’onglet (sessionStorage « student-course ») : pas d’accueil, d’espace prof, de classes, de barre d’outils, d’autres cours, de menu de page ; on ne peut ni fermer ni redimensionner les outils. Rechargement : reste en mode élève. Lien rouvert plus tard : la même copie se rouvre (c.shared.src), réponses gardées. Import prof : ?cours=nom&prof=1.
+
+## v1.32.1 (01.12.2026)
+- Mode élève : barre de navigation en bas « ‹ Précédente · Page 3 / 7 · Suivante › » (updStuNav), dans l’ordre des pages du cours.
