@@ -297,3 +297,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.34.4 (2.12.2026) : téléphone, bouton ⤢ et carte mentale
 - Vue téléphone (prof) : bouton ⤢ dans la barre de titre de chaque outil. Activé : contour pointillé, l’outil se déplace au doigt par sa barre de titre et une grande poignée noire ⤢ (46 px) en bas à droite le redimensionne. Un toucher ailleurs le désactive. Sans ⤢, le doigt fait défiler. Caché pour les élèves.
 - Carte mentale en vue téléphone : la carte garde les proportions de la page ordinateur et est réduite d’un bloc (zoom) au lieu d’être écrasée en largeur ; hauteur auto adaptée.
+
+## v1.34.5 (2.12.2026) : téléphone, les outils s’écartent
+- Disposition téléphone : redimensionner décale d’autant tous les outils en dessous (vers le bas en agrandissant, vers le haut en réduisant, écarts gardés). Déplacer un outil pousse vers le bas ceux qu’il recouvrirait. Calculé en direct pendant le geste, à partir des positions du début du geste.

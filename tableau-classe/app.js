@@ -2865,6 +2865,26 @@ function phoneLayout(p) {
 }
 function phClamp(b) { b.w = Math.round(Math.min(PH_W, Math.max(120, b.w))); b.h = Math.round(Math.max(90, b.h)); b.x = Math.round(Math.min(Math.max(0, b.x), PH_W - b.w)); b.y = Math.round(Math.max(0, b.y)); }
 function phFix(p) { p = p || page(); p.widgets.forEach(wd => { if (!wd.m) { const b = PHL.get(wd.id); if (b) wd.m = { x: b.x, y: b.y, w: b.w, h: b.h }; } }); }
+/* téléphone : les autres outils s'écartent. Redimensionner décale d'autant tout ce qui est en dessous
+   (vers le bas en agrandissant, vers le haut en réduisant) ; déplacer pousse vers le bas les outils recouverts. */
+let phSnap = new Map();
+function phPush(wd, resize) {
+  const p = page(), o = phSnap.get(wd.id); if (!o) return;
+  const others = p.widgets.filter(w => w !== wd && w.m && phSnap.has(w.id));
+  others.forEach(w => Object.assign(w.m, phSnap.get(w.id))); // repartir des positions du début du geste
+  if (resize) {
+    const d = (wd.m.y + wd.m.h) - (o.y + o.h), below = others.filter(w => w.m.y >= o.y + o.h - 6);
+    below.forEach(w => { w.m.y = Math.max(0, w.m.y + d); });
+  }
+  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h + 10 && b.y < a.y + a.h + 10;
+  const placed = [wd.m];
+  others.slice().sort((a, b) => a.m.y - b.m.y).forEach(w => {
+    let moved = true; while (moved) { moved = false; for (const q of placed) if (hit(w.m, q)) { w.m.y = q.y + q.h + 10; moved = true; } }
+    placed.push(w.m);
+  });
+  others.forEach(w => { const m = mounted.get(w.id); if (m) placeEl(m.el, Object.assign({ z: w.z }, w.m)); });
+  phSpacer();
+}
 function boxOf(wd) {
   if (!PH) return fit(wd);
   if (!PHL.has(wd.id)) PHL = phoneLayout(page());
@@ -2993,9 +3013,9 @@ function mountWidget(wd) {
   $('.w-x', el).onclick = () => removeWidget(wd.id);
   body.addEventListener('click', e => { if (e.target.closest('[data-act=openClasses]')) openClasses(); });
   // en mode téléphone, on déplace/redimensionne la disposition téléphone (wd.m) ; la page ordinateur ne bouge pas
-  const phStart = () => { phFix(); PHL = phoneLayout(page()); return wd.m; };
-  dragify($('.w-head', el), (dx, dy, start) => { if (wd.max) return; if (PH) { wd.m.x = start.x + dx; wd.m.y = start.y + dy; phClamp(wd.m); placeEl(el, Object.assign({ z: wd.z }, wd.m)); phSpacer(); return; } wd.x = start.x + dx; wd.y = start.y + dy; clampBox(wd); placeEl(el, wd); }, () => { if (PH) { const m = phStart(); return { x: m.x, y: m.y }; } const f = fit(wd); return { x: f.x, y: f.y }; });
-  dragify($('.w-resize', el), (dx, dy, start) => { if (wd.max) return; if (PH) { wd.m.w = start.w + dx; wd.m.h = start.h + dy; phClamp(wd.m); placeEl(el, Object.assign({ z: wd.z }, wd.m)); phSpacer(); return; } wd.w = start.w + dx; wd.h = start.h + dy; clampBox(wd); placeEl(el, wd); }, () => { if (PH) { const m = phStart(); return { w: m.w, h: m.h }; } const f = fit(wd); return { w: f.w, h: f.h }; });
+  const phStart = () => { phFix(); PHL = phoneLayout(page()); phSnap = new Map(page().widgets.map(w => [w.id, Object.assign({}, w.m)])); return wd.m; };
+  dragify($('.w-head', el), (dx, dy, start) => { if (wd.max) return; if (PH) { wd.m.x = start.x + dx; wd.m.y = start.y + dy; phClamp(wd.m); placeEl(el, Object.assign({ z: wd.z }, wd.m)); phPush(wd, false); return; } wd.x = start.x + dx; wd.y = start.y + dy; clampBox(wd); placeEl(el, wd); }, () => { if (PH) { const m = phStart(); return { x: m.x, y: m.y }; } const f = fit(wd); return { x: f.x, y: f.y }; });
+  dragify($('.w-resize', el), (dx, dy, start) => { if (wd.max) return; if (PH) { wd.m.w = start.w + dx; wd.m.h = start.h + dy; phClamp(wd.m); placeEl(el, Object.assign({ z: wd.z }, wd.m)); phPush(wd, true); return; } wd.w = start.w + dx; wd.h = start.h + dy; clampBox(wd); placeEl(el, wd); }, () => { if (PH) { const m = phStart(); return { w: m.w, h: m.h }; } const f = fit(wd); return { w: f.w, h: f.h }; });
 }
 function dragify(handle, move, getStart) {
   handle.addEventListener('pointerdown', e => {
