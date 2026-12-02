@@ -26,7 +26,7 @@ const BOXES = [0, 1, 2, 4, 8, 16]; // jours avant la prochaine révision, selon 
 
 /* ---------- Textes (FR / DE / IT / EN) ---------- */
 const I = {
-  fr: { slot: 'Plage horaire', otherTime: 'Autre horaire', otherTimes: 'Autres horaires', editSlots: 'Plages horaires', slotBreak: 'Pause', addSlot: 'Plage', slotReset: 'Horaires Didac Bern', slotsNote: 'Les cours posés sur une plage suivent ses nouveaux horaires.', title: 'Mon cahier', home: 'Accueil', week: 'Horaire', folders: 'Dossiers', seqs: 'Mes séquences', seqsNone: 'Pas encore de séquence. Ouvre le lien que ton prof t’envoie : elle apparaîtra ici.',
+  fr: { space: 'Espace créatif', spaceHint: 'Tes pages libres pour cette matière : texte, carte mentale, dessin, images, flashcards, exercices, minuteur, dés, calculatrice…', spaceOpen: 'Ouvrir mon espace', spaceNew: 'Créer mon espace', spacePages: '{n} page(s)', spaceBack: 'Le bouton « Mon cahier » en haut te ramène ici.', slot: 'Plage horaire', otherTime: 'Autre horaire', otherTimes: 'Autres horaires', editSlots: 'Plages horaires', slotBreak: 'Pause', addSlot: 'Plage', slotReset: 'Horaires de l’école', slotsNote: 'Les cours posés sur une plage suivent ses nouveaux horaires.', title: 'Mon cahier', home: 'Accueil', week: 'Horaire', folders: 'Dossiers', seqs: 'Mes séquences', seqsNone: 'Pas encore de séquence. Ouvre le lien que ton prof t’envoie : elle apparaîtra ici.',
     open: 'Ouvrir', today: 'Aujourd’hui', nothingToday: 'Rien de prévu aujourd’hui.', holidays: 'Vacances', holidayNow: 'Vacances : {n}', toReview: 'À réviser', cardsDue: '{n} carte(s) à réviser',
     noFolder: 'Pas encore de dossier. Crée-les depuis ton horaire ou avec « + Dossier ».', addFolder: '+ Dossier', archived: 'Archivés', archive: 'Archiver', unarchive: 'Ressortir', rename: 'Renommer', del: 'Supprimer', color: 'Couleur',
     name: 'Nom', save: 'Enregistrer', cancel: 'Annuler', ok: 'OK', back: 'Retour', close: 'Fermer', edit: 'Modifier',
@@ -44,7 +44,7 @@ const I = {
     unlockT: 'Mon cahier est verrouillé', unlock: 'Ouvrir', pwWrong: 'Mot de passe incorrect.', forgot: 'Mot de passe oublié ?', forgotT: 'Le mot de passe ne peut pas être récupéré. Tu peux restaurer une sauvegarde ou tout effacer et recommencer.', wipe: 'Tout effacer', wipeQ: 'Effacer tout le cahier de cet appareil ?',
     backup: 'Sauvegarder', restore: 'Restaurer', backupHint: 'Ton cahier est seulement sur cet appareil. Sauvegarde-le régulièrement (fichier).', restoreQ: 'Remplacer ton cahier par cette sauvegarde ?', restored: 'Cahier restauré.', badFile: 'Fichier illisible.', settings: 'Réglages', privacy: 'Ton cahier reste sur cet appareil : ni ton prof ni Didac ne le voient.',
     full: 'Mémoire pleine : enlève des photos ou fais une sauvegarde.', toCahier: 'Mon cahier', imgCredit: 'Image' },
-  de: { slot: 'Zeitfenster', otherTime: 'Andere Zeit', otherTimes: 'Andere Zeiten', editSlots: 'Zeitfenster', slotBreak: 'Pause', addSlot: 'Zeitfenster', slotReset: 'Zeiten Didac Bern', slotsNote: 'Lektionen in einem Zeitfenster übernehmen dessen neue Zeiten.', title: 'Mein Heft', home: 'Start', week: 'Stundenplan', folders: 'Ordner', seqs: 'Meine Sequenzen', seqsNone: 'Noch keine Sequenz. Öffne den Link deiner Lehrperson: Sie erscheint hier.',
+  de: { space: 'Kreativraum', spaceHint: 'Deine freien Seiten für dieses Fach: Text, Mindmap, Zeichnen, Bilder, Lernkarten, Übungen, Timer, Würfel, Rechner…', spaceOpen: 'Meinen Raum öffnen', spaceNew: 'Meinen Raum erstellen', spacePages: '{n} Seite(n)', spaceBack: 'Die Schaltfläche «Mein Heft» oben bringt dich hierher zurück.', slot: 'Zeitfenster', otherTime: 'Andere Zeit', otherTimes: 'Andere Zeiten', editSlots: 'Zeitfenster', slotBreak: 'Pause', addSlot: 'Zeitfenster', slotReset: 'Schulzeiten', slotsNote: 'Lektionen in einem Zeitfenster übernehmen dessen neue Zeiten.', title: 'Mein Heft', home: 'Start', week: 'Stundenplan', folders: 'Ordner', seqs: 'Meine Sequenzen', seqsNone: 'Noch keine Sequenz. Öffne den Link deiner Lehrperson: Sie erscheint hier.',
     open: 'Öffnen', today: 'Heute', nothingToday: 'Heute nichts geplant.', holidays: 'Ferien', holidayNow: 'Ferien: {n}', toReview: 'Zu wiederholen', cardsDue: '{n} Karte(n) zu wiederholen',
     noFolder: 'Noch kein Ordner. Erstelle sie im Stundenplan oder mit «+ Ordner».', addFolder: '+ Ordner', archived: 'Archiviert', archive: 'Archivieren', unarchive: 'Zurückholen', rename: 'Umbenennen', del: 'Löschen', color: 'Farbe',
     name: 'Name', save: 'Speichern', cancel: 'Abbrechen', ok: 'OK', back: 'Zurück', close: 'Schliessen', edit: 'Bearbeiten',
@@ -62,7 +62,7 @@ const I = {
     unlockT: 'Mein Heft ist gesperrt', unlock: 'Öffnen', pwWrong: 'Falsches Passwort.', forgot: 'Passwort vergessen?', forgotT: 'Das Passwort kann nicht wiederhergestellt werden. Du kannst eine Sicherung laden oder alles löschen und neu beginnen.', wipe: 'Alles löschen', wipeQ: 'Das ganze Heft auf diesem Gerät löschen?',
     backup: 'Sichern', restore: 'Wiederherstellen', backupHint: 'Dein Heft ist nur auf diesem Gerät. Sichere es regelmässig (Datei).', restoreQ: 'Dein Heft durch diese Sicherung ersetzen?', restored: 'Heft wiederhergestellt.', badFile: 'Datei nicht lesbar.', settings: 'Einstellungen', privacy: 'Dein Heft bleibt auf diesem Gerät: Weder deine Lehrperson noch Didac sehen es.',
     full: 'Speicher voll: Entferne Fotos oder mache eine Sicherung.', toCahier: 'Mein Heft', imgCredit: 'Bild' },
-  it: { slot: 'Fascia oraria', otherTime: 'Altro orario', otherTimes: 'Altri orari', editSlots: 'Fasce orarie', slotBreak: 'Pausa', addSlot: 'Fascia', slotReset: 'Orari Didac Berna', slotsNote: 'Le lezioni in una fascia seguono i suoi nuovi orari.', title: 'Il mio quaderno', home: 'Inizio', week: 'Orario', folders: 'Cartelle', seqs: 'Le mie sequenze', seqsNone: 'Ancora nessuna sequenza. Apri il link del tuo docente: apparirà qui.',
+  it: { space: 'Spazio creativo', spaceHint: 'Le tue pagine libere per questa materia: testo, mappa mentale, disegno, immagini, flashcard, esercizi, timer, dadi, calcolatrice…', spaceOpen: 'Apri il mio spazio', spaceNew: 'Crea il mio spazio', spacePages: '{n} pagina/e', spaceBack: 'Il pulsante «Il mio quaderno» in alto ti riporta qui.', slot: 'Fascia oraria', otherTime: 'Altro orario', otherTimes: 'Altri orari', editSlots: 'Fasce orarie', slotBreak: 'Pausa', addSlot: 'Fascia', slotReset: 'Orari della scuola', slotsNote: 'Le lezioni in una fascia seguono i suoi nuovi orari.', title: 'Il mio quaderno', home: 'Inizio', week: 'Orario', folders: 'Cartelle', seqs: 'Le mie sequenze', seqsNone: 'Ancora nessuna sequenza. Apri il link del tuo docente: apparirà qui.',
     open: 'Apri', today: 'Oggi', nothingToday: 'Niente in programma oggi.', holidays: 'Vacanze', holidayNow: 'Vacanze: {n}', toReview: 'Da ripassare', cardsDue: '{n} carta/e da ripassare',
     noFolder: 'Ancora nessuna cartella. Creale dall’orario o con «+ Cartella».', addFolder: '+ Cartella', archived: 'Archiviate', archive: 'Archivia', unarchive: 'Ripristina', rename: 'Rinomina', del: 'Elimina', color: 'Colore',
     name: 'Nome', save: 'Salva', cancel: 'Annulla', ok: 'OK', back: 'Indietro', close: 'Chiudi', edit: 'Modifica',
@@ -81,7 +81,7 @@ const I = {
     backup: 'Salva', restore: 'Ripristina', backupHint: 'Il tuo quaderno è solo su questo dispositivo. Salvalo regolarmente (file).', restoreQ: 'Sostituire il quaderno con questo salvataggio?', restored: 'Quaderno ripristinato.', badFile: 'File illeggibile.', settings: 'Impostazioni', privacy: 'Il tuo quaderno resta su questo dispositivo: né il docente né Didac lo vedono.',
     full: 'Memoria piena: togli delle foto o fai un salvataggio.', toCahier: 'Il mio quaderno', imgCredit: 'Immagine' }
 };
-I.en = { slot: 'Time slot', otherTime: 'Other time', otherTimes: 'Other times', editSlots: 'Time slots', slotBreak: 'Break', addSlot: 'Slot', slotReset: 'Didac Bern times', slotsNote: 'Lessons placed in a slot follow its new times.', title: 'My notebook', home: 'Home', week: 'Timetable', folders: 'Folders', seqs: 'My sequences', seqsNone: 'No sequence yet. Open the link your teacher sends you: it will appear here.',
+I.en = { space: 'Creative space', spaceHint: 'Your free pages for this subject: text, mind map, drawing, images, flashcards, exercises, timer, dice, calculator…', spaceOpen: 'Open my space', spaceNew: 'Create my space', spacePages: '{n} page(s)', spaceBack: 'The “My notebook” button at the top brings you back here.', slot: 'Time slot', otherTime: 'Other time', otherTimes: 'Other times', editSlots: 'Time slots', slotBreak: 'Break', addSlot: 'Slot', slotReset: 'School times', slotsNote: 'Lessons placed in a slot follow its new times.', title: 'My notebook', home: 'Home', week: 'Timetable', folders: 'Folders', seqs: 'My sequences', seqsNone: 'No sequence yet. Open the link your teacher sends you: it will appear here.',
     open: 'Open', today: 'Today', nothingToday: 'Nothing planned today.', holidays: 'Holidays', holidayNow: 'Holidays: {n}', toReview: 'To review', cardsDue: '{n} card(s) to review',
     noFolder: 'No folder yet. Create them from your timetable or with “+ Folder”.', addFolder: '+ Folder', archived: 'Archived', archive: 'Archive', unarchive: 'Restore', rename: 'Rename', del: 'Delete', color: 'Colour',
     name: 'Name', save: 'Save', cancel: 'Cancel', ok: 'OK', back: 'Back', close: 'Close', edit: 'Edit',
@@ -223,7 +223,7 @@ const folderTiles = L => L.length ? `<div class="chr-tiles">${L.map(f => `<butto
   : `<p class="chr-muted">${esc(t('noFolder'))}</p>`;
 
 /* --- Horaire --- */
-/* Plages horaires (comme l'emploi du temps du prof) : modifiables, horaires Didac Bern par défaut.
+/* Plages horaires (comme l'emploi du temps du prof) : modifiables, horaires de l'école par défaut.
    Un bloc posé sur une plage garde son numéro (b.slot) : si la plage change, le bloc suit. */
 const slotOf = it => { if (Number.isInteger(it.slot) && D.slots[it.slot] && !D.slots[it.slot].brk) return it.slot; const i = D.slots.findIndex(sl => !sl.brk && it.start && sl.s <= it.start && it.start < sl.e); return i; };
 let dayPick = 0; // téléphone : un jour à la fois
@@ -370,19 +370,27 @@ function vFolders() {
 }
 function vFolder() {
   const f = folder(view.id); if (!f) { go({ v: 'folders' }); return; }
-  const tab = view.tab || 'flash', S = seqCourses(), linked = S.filter(c => f.seqs.includes(c.id));
+  const tab = view.tab || (A.openSpace ? 'space' : 'flash'), S = seqCourses(), linked = S.filter(c => f.seqs.includes(c.id));
   root.innerHTML = shell(`
     <header class="chr-fh c-${f.color}"><h1>${esc(f.name)}</h1><div class="chr-row">
       <button type="button" class="btn btn--ghost btn--s" data-act="fEdit">${esc(t('edit'))}</button>
       <button type="button" class="btn btn--ghost btn--s" data-act="fArch">${esc(f.archived ? t('unarchive') : t('archive'))}</button></div></header>
-    <div class="seg-s chr-tabs" role="tablist">${[['flash', t('flash')], ['notes', t('notes')], ['seqs', t('seqs')]].map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-pressed="${tab === k}">${esc(l)}</button>`).join('')}</div>
-    ${tab === 'notes' ? `<textarea class="inp chr-notes" id="chNotes" placeholder="${esc(t('notesPh'))}">${esc(f.notes)}</textarea>`
+    <div class="seg-s chr-tabs" role="tablist">${[['space', t('space')], ['flash', t('flash')], ['notes', t('notes')], ['seqs', t('seqs')]].filter(x => x[0] !== 'space' || A.openSpace).map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-pressed="${tab === k}">${esc(l)}</button>`).join('')}</div>
+    ${tab === 'space' ? spaceTab(f) : tab === 'notes' ? `<textarea class="inp chr-notes" id="chNotes" placeholder="${esc(t('notesPh'))}">${esc(f.notes)}</textarea>`
     : tab === 'seqs' ? `${linked.length ? `<div class="chr-chips">${linked.map(c => `<span class="chr-chip-w"><button type="button" class="btn btn--ghost btn--s" data-seq="${esc(c.id)}">${esc(seqName(c))}</button><button type="button" class="chr-x" data-unseq="${esc(c.id)}" aria-label="${esc(t('del'))}">✕</button></span>`).join('')}</div>` : `<p class="chr-muted">${esc(S.length ? t('seqLinked') + ' : –' : t('seqsNone'))}</p>`}
         ${S.filter(c => !f.seqs.includes(c.id)).length ? `<div class="chr-row"><select class="inp" id="chSeqSel">${S.filter(c => !f.seqs.includes(c.id)).map(c => `<option value="${esc(c.id)}">${esc(seqName(c))}</option>`).join('')}</select><button type="button" class="btn btn--s" data-act="linkSeq">${esc(t('linkSeq'))}</button></div>` : ''}`
     : `${f.decks.length ? `<div class="chr-tiles">${f.decks.map(k => { const n = k.cards.filter(isDue).length; return `<button type="button" class="chr-tile chr-deck" data-deck="${esc(k.id)}"><b>${esc(k.name)}</b><span>${esc(t('cards', { n: k.cards.length }))}${n ? ' · ' + esc(t('review', { n })) : ''}</span></button>`; }).join('')}</div>` : `<p class="chr-muted">${esc(t('noDeck'))}</p>`}
        <div class="chr-row"><button type="button" class="btn btn--s" data-act="addDeck">${esc(t('addDeck'))}</button><button type="button" class="btn btn--ghost btn--s" data-act="importSeq">${esc(t('importSeq'))}</button></div>`}`, t('folders'));
   wire();
   const ta = $('#chNotes', root); if (ta) ta.addEventListener('input', () => { f.notes = ta.value.slice(0, 100000); save(); });
+}
+/* Espace créatif : pages libres de l'élève avec une partie des outils du tableau (DidacApp.openSpace) */
+function spaceTab(f) {
+  const sp = (A.ownSpaces ? A.ownSpaces() : []).find(x => x.id === f.id || x.courseId === 'own-' + f.id);
+  return `<section class="chr-card chr-space"><h2>${esc(t('space'))}</h2><p>${esc(t('spaceHint'))}</p>
+    ${sp ? `<p class="chr-muted">${esc(t('spacePages', { n: sp.pages }))}</p>` : ''}
+    <div class="chr-row"><button type="button" class="btn" data-act="openSpace">${esc(sp ? t('spaceOpen') : t('spaceNew'))}</button></div>
+    <p class="chr-muted">${esc(t('spaceBack'))}</p></section>`;
 }
 function folderDlg(f) {
   const isNew = !f;
@@ -551,7 +559,7 @@ function restoreFile(file) {
 function openSeq(id) {
   let cur = null; try { cur = sessionStorage.getItem('student-course'); } catch (e) { }
   if (cur === id && document.body.classList.contains('student') && !$('#stuNone')) { show(false); return; }
-  try { sessionStorage.setItem('student-course', id); sessionStorage.setItem('cahier-skip', '1'); } catch (e) { }
+  try { sessionStorage.removeItem('student-space'); sessionStorage.setItem('student-course', id); sessionStorage.setItem('cahier-skip', '1'); } catch (e) { }
   location.reload();
 }
 
@@ -585,6 +593,7 @@ function wire() {
       case 'newTt': newTtDlg(); break;
       case 'addFolder': folderDlg(null); break;
       case 'fEdit': folderDlg(f); break;
+      case 'openSpace': if (A.openSpace && A.openSpace({ id: f.id, name: f.name })) show(false); break;
       case 'fArch': f.archived = !f.archived; save(); render(); break;
       case 'linkSeq': { const s = $('#chSeqSel', root).value; if (s && !f.seqs.includes(s)) f.seqs.push(s); save(); render(); break; }
       case 'addDeck': nameDlg(t('addDeck').replace('+ ', ''), '', n => { const nk = { id: uid(), name: n, cards: [] }; f.decks.push(nk); save(); go({ v: 'deck', id: f.id, deck: nk.id }); }); break;
@@ -607,7 +616,7 @@ function wire() {
 load(); mount();
 window.addEventListener('beforeunload', () => { if (saveT && D) { clearTimeout(saveT); if (!key) try { localStorage.setItem(KEY, JSON.stringify({ v: 1, plain: D })); } catch (e) { } } });
 window.addEventListener('storage', e => { if (e.key === KEY && !key) { load(); render(); } });
-let skip = false; try { skip = sessionStorage.getItem('cahier-skip') === '1'; sessionStorage.removeItem('cahier-skip'); } catch (e) { }
+let skip = false; try { skip = sessionStorage.getItem('cahier-skip') === '1' || !!sessionStorage.getItem('student-space'); sessionStorage.removeItem('cahier-skip'); } catch (e) { }
 const E0 = String(window.DIDAC_ENTRY != null ? window.DIDAC_ENTRY : location.search + location.hash);
 // lien de séquence (?cours= ou #share=) : la séquence d'abord ; sinon le cahier s'ouvre
 show(!(skip || /[?&]cours=/.test(E0) || /#share=/.test(E0)));
