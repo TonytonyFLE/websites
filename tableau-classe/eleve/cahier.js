@@ -21,11 +21,12 @@ const monday = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDat
 const fmt = s => { const d = parseISO(s); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`; };
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/, TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const COLORS = ['gelb', 'orange', 'blau', 'gruen', 'pink', 'gris1'];
+const DIDAC_SLOTS = [['08:40', '09:20'], ['09:25', '10:05'], ['10:20', '11:00'], ['11:05', '11:45'], ['11:50', '12:30'], ['12:35', '13:30', 1], ['13:30', '14:10'], ['14:20', '15:00'], ['15:05', '15:45'], ['15:50', '16:30'], ['16:40', '17:20']].map(([s, e, k]) => ({ s, e, brk: !!k }));
 const BOXES = [0, 1, 2, 4, 8, 16]; // jours avant la prochaine révision, selon la boîte
 
 /* ---------- Textes (FR / DE / IT / EN) ---------- */
 const I = {
-  fr: { title: 'Mon cahier', home: 'Accueil', week: 'Horaire', folders: 'Dossiers', seqs: 'Mes séquences', seqsNone: 'Pas encore de séquence. Ouvre le lien que ton prof t’envoie : elle apparaîtra ici.',
+  fr: { slot: 'Plage horaire', otherTime: 'Autre horaire', otherTimes: 'Autres horaires', editSlots: 'Plages horaires', slotBreak: 'Pause', addSlot: 'Plage', slotReset: 'Horaires Didac Bern', slotsNote: 'Les cours posés sur une plage suivent ses nouveaux horaires.', title: 'Mon cahier', home: 'Accueil', week: 'Horaire', folders: 'Dossiers', seqs: 'Mes séquences', seqsNone: 'Pas encore de séquence. Ouvre le lien que ton prof t’envoie : elle apparaîtra ici.',
     open: 'Ouvrir', today: 'Aujourd’hui', nothingToday: 'Rien de prévu aujourd’hui.', holidays: 'Vacances', holidayNow: 'Vacances : {n}', toReview: 'À réviser', cardsDue: '{n} carte(s) à réviser',
     noFolder: 'Pas encore de dossier. Crée-les depuis ton horaire ou avec « + Dossier ».', addFolder: '+ Dossier', archived: 'Archivés', archive: 'Archiver', unarchive: 'Ressortir', rename: 'Renommer', del: 'Supprimer', color: 'Couleur',
     name: 'Nom', save: 'Enregistrer', cancel: 'Annuler', ok: 'OK', back: 'Retour', close: 'Fermer', edit: 'Modifier',
@@ -43,7 +44,7 @@ const I = {
     unlockT: 'Mon cahier est verrouillé', unlock: 'Ouvrir', pwWrong: 'Mot de passe incorrect.', forgot: 'Mot de passe oublié ?', forgotT: 'Le mot de passe ne peut pas être récupéré. Tu peux restaurer une sauvegarde ou tout effacer et recommencer.', wipe: 'Tout effacer', wipeQ: 'Effacer tout le cahier de cet appareil ?',
     backup: 'Sauvegarder', restore: 'Restaurer', backupHint: 'Ton cahier est seulement sur cet appareil. Sauvegarde-le régulièrement (fichier).', restoreQ: 'Remplacer ton cahier par cette sauvegarde ?', restored: 'Cahier restauré.', badFile: 'Fichier illisible.', settings: 'Réglages', privacy: 'Ton cahier reste sur cet appareil : ni ton prof ni Didac ne le voient.',
     full: 'Mémoire pleine : enlève des photos ou fais une sauvegarde.', toCahier: 'Mon cahier', imgCredit: 'Image' },
-  de: { title: 'Mein Heft', home: 'Start', week: 'Stundenplan', folders: 'Ordner', seqs: 'Meine Sequenzen', seqsNone: 'Noch keine Sequenz. Öffne den Link deiner Lehrperson: Sie erscheint hier.',
+  de: { slot: 'Zeitfenster', otherTime: 'Andere Zeit', otherTimes: 'Andere Zeiten', editSlots: 'Zeitfenster', slotBreak: 'Pause', addSlot: 'Zeitfenster', slotReset: 'Zeiten Didac Bern', slotsNote: 'Lektionen in einem Zeitfenster übernehmen dessen neue Zeiten.', title: 'Mein Heft', home: 'Start', week: 'Stundenplan', folders: 'Ordner', seqs: 'Meine Sequenzen', seqsNone: 'Noch keine Sequenz. Öffne den Link deiner Lehrperson: Sie erscheint hier.',
     open: 'Öffnen', today: 'Heute', nothingToday: 'Heute nichts geplant.', holidays: 'Ferien', holidayNow: 'Ferien: {n}', toReview: 'Zu wiederholen', cardsDue: '{n} Karte(n) zu wiederholen',
     noFolder: 'Noch kein Ordner. Erstelle sie im Stundenplan oder mit «+ Ordner».', addFolder: '+ Ordner', archived: 'Archiviert', archive: 'Archivieren', unarchive: 'Zurückholen', rename: 'Umbenennen', del: 'Löschen', color: 'Farbe',
     name: 'Name', save: 'Speichern', cancel: 'Abbrechen', ok: 'OK', back: 'Zurück', close: 'Schliessen', edit: 'Bearbeiten',
@@ -61,7 +62,7 @@ const I = {
     unlockT: 'Mein Heft ist gesperrt', unlock: 'Öffnen', pwWrong: 'Falsches Passwort.', forgot: 'Passwort vergessen?', forgotT: 'Das Passwort kann nicht wiederhergestellt werden. Du kannst eine Sicherung laden oder alles löschen und neu beginnen.', wipe: 'Alles löschen', wipeQ: 'Das ganze Heft auf diesem Gerät löschen?',
     backup: 'Sichern', restore: 'Wiederherstellen', backupHint: 'Dein Heft ist nur auf diesem Gerät. Sichere es regelmässig (Datei).', restoreQ: 'Dein Heft durch diese Sicherung ersetzen?', restored: 'Heft wiederhergestellt.', badFile: 'Datei nicht lesbar.', settings: 'Einstellungen', privacy: 'Dein Heft bleibt auf diesem Gerät: Weder deine Lehrperson noch Didac sehen es.',
     full: 'Speicher voll: Entferne Fotos oder mache eine Sicherung.', toCahier: 'Mein Heft', imgCredit: 'Bild' },
-  it: { title: 'Il mio quaderno', home: 'Inizio', week: 'Orario', folders: 'Cartelle', seqs: 'Le mie sequenze', seqsNone: 'Ancora nessuna sequenza. Apri il link del tuo docente: apparirà qui.',
+  it: { slot: 'Fascia oraria', otherTime: 'Altro orario', otherTimes: 'Altri orari', editSlots: 'Fasce orarie', slotBreak: 'Pausa', addSlot: 'Fascia', slotReset: 'Orari Didac Berna', slotsNote: 'Le lezioni in una fascia seguono i suoi nuovi orari.', title: 'Il mio quaderno', home: 'Inizio', week: 'Orario', folders: 'Cartelle', seqs: 'Le mie sequenze', seqsNone: 'Ancora nessuna sequenza. Apri il link del tuo docente: apparirà qui.',
     open: 'Apri', today: 'Oggi', nothingToday: 'Niente in programma oggi.', holidays: 'Vacanze', holidayNow: 'Vacanze: {n}', toReview: 'Da ripassare', cardsDue: '{n} carta/e da ripassare',
     noFolder: 'Ancora nessuna cartella. Creale dall’orario o con «+ Cartella».', addFolder: '+ Cartella', archived: 'Archiviate', archive: 'Archivia', unarchive: 'Ripristina', rename: 'Rinomina', del: 'Elimina', color: 'Colore',
     name: 'Nome', save: 'Salva', cancel: 'Annulla', ok: 'OK', back: 'Indietro', close: 'Chiudi', edit: 'Modifica',
@@ -80,7 +81,7 @@ const I = {
     backup: 'Salva', restore: 'Ripristina', backupHint: 'Il tuo quaderno è solo su questo dispositivo. Salvalo regolarmente (file).', restoreQ: 'Sostituire il quaderno con questo salvataggio?', restored: 'Quaderno ripristinato.', badFile: 'File illeggibile.', settings: 'Impostazioni', privacy: 'Il tuo quaderno resta su questo dispositivo: né il docente né Didac lo vedono.',
     full: 'Memoria piena: togli delle foto o fai un salvataggio.', toCahier: 'Il mio quaderno', imgCredit: 'Immagine' }
 };
-I.en = { title: 'My notebook', home: 'Home', week: 'Timetable', folders: 'Folders', seqs: 'My sequences', seqsNone: 'No sequence yet. Open the link your teacher sends you: it will appear here.',
+I.en = { slot: 'Time slot', otherTime: 'Other time', otherTimes: 'Other times', editSlots: 'Time slots', slotBreak: 'Break', addSlot: 'Slot', slotReset: 'Didac Bern times', slotsNote: 'Lessons placed in a slot follow its new times.', title: 'My notebook', home: 'Home', week: 'Timetable', folders: 'Folders', seqs: 'My sequences', seqsNone: 'No sequence yet. Open the link your teacher sends you: it will appear here.',
     open: 'Open', today: 'Today', nothingToday: 'Nothing planned today.', holidays: 'Holidays', holidayNow: 'Holidays: {n}', toReview: 'To review', cardsDue: '{n} card(s) to review',
     noFolder: 'No folder yet. Create them from your timetable or with “+ Folder”.', addFolder: '+ Folder', archived: 'Archived', archive: 'Archive', unarchive: 'Restore', rename: 'Rename', del: 'Delete', color: 'Colour',
     name: 'Name', save: 'Save', cancel: 'Cancel', ok: 'OK', back: 'Back', close: 'Close', edit: 'Edit',
@@ -103,7 +104,7 @@ const t = (k, v) => { let s = (I[lang()] || I.fr)[k] || I.fr[k] || k; if (v) Obj
 
 /* ---------- État et stockage ---------- */
 let D = null, key = null, salt = null, locked = false, saveT = 0, lastAct = Date.now();
-const blank = () => ({ v: 1, folders: [], tts: [{ id: uid(), from: '2000-01-01', blocks: [] }], rdv: [], hol: [], imgSide: 'a', reverse: false });
+const blank = () => ({ v: 1, slots: DIDAC_SLOTS.map(x => Object.assign({}, x)), folders: [], tts: [{ id: uid(), from: '2000-01-01', blocks: [] }], rdv: [], hol: [], imgSide: 'a', reverse: false });
 const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 function clean(d) { // tout ce qui vient d'un fichier ou du stockage est vérifié
   const o = blank(); if (!d || typeof d !== 'object') return o;
@@ -115,7 +116,9 @@ function clean(d) { // tout ce qui vient d'un fichier ou du stockage est vérifi
       cards: (Array.isArray(k.cards) ? k.cards : []).slice(0, 2000).map(c => ({ id: str(c.id, 40) || uid(), q: str(c.q, 400), a: str(c.a, 400), img: imgOk(c.img), box: Math.max(0, Math.min(5, +c.box || 0)), due: ISO_RE.test(c.due) ? c.due : '' })) })) }));
   const ids = new Set(o.folders.map(f => f.id));
   const tts = (Array.isArray(d.tts) ? d.tts : []).slice(0, 50).map(x => ({ id: str(x.id, 40) || uid(), from: ISO_RE.test(x.from) ? x.from : '2000-01-01',
-    blocks: (Array.isArray(x.blocks) ? x.blocks : []).slice(0, 200).filter(b => TIME_RE.test(b.start) && TIME_RE.test(b.end) && b.day >= 1 && b.day <= 6).map(b => ({ id: str(b.id, 40) || uid(), day: +b.day, start: b.start, end: b.end, name: str(b.name, 80), room: str(b.room, 40), type: b.type === 'autre' ? 'autre' : 'cours', folder: ids.has(b.folder) ? b.folder : '' })) }));
+    blocks: (Array.isArray(x.blocks) ? x.blocks : []).slice(0, 200).filter(b => TIME_RE.test(b.start) && TIME_RE.test(b.end) && b.day >= 1 && b.day <= 6).map(b => ({ id: str(b.id, 40) || uid(), day: +b.day, start: b.start, end: b.end, name: str(b.name, 80), room: str(b.room, 40), type: b.type === 'autre' ? 'autre' : 'cours', folder: ids.has(b.folder) ? b.folder : '', slot: Number.isInteger(b.slot) && b.slot >= 0 && b.slot < 40 ? b.slot : undefined })) }));
+  const sl = (Array.isArray(d.slots) ? d.slots : []).slice(0, 40).filter(x => x && TIME_RE.test(x.s) && TIME_RE.test(x.e)).map(x => ({ s: x.s, e: x.e, brk: !!x.brk }));
+  if (sl.length) o.slots = sl;
   if (tts.length) o.tts = tts.sort((a, b) => a.from < b.from ? -1 : 1);
   o.rdv = (Array.isArray(d.rdv) ? d.rdv : []).slice(0, 1000).filter(r => ISO_RE.test(r.date)).map(r => ({ id: str(r.id, 40) || uid(), date: r.date, start: TIME_RE.test(r.start) ? r.start : '', end: TIME_RE.test(r.end) ? r.end : '', name: str(r.name, 120) }));
   o.hol = (Array.isArray(d.hol) ? d.hol : []).slice(0, 100).filter(x => ISO_RE.test(x.from) && ISO_RE.test(x.to)).map(x => ({ id: str(x.id, 40) || uid(), name: str(x.name, 80), from: x.from, to: x.to }));
@@ -220,39 +223,85 @@ const folderTiles = L => L.length ? `<div class="chr-tiles">${L.map(f => `<butto
   : `<p class="chr-muted">${esc(t('noFolder'))}</p>`;
 
 /* --- Horaire --- */
+/* Plages horaires (comme l'emploi du temps du prof) : modifiables, horaires Didac Bern par défaut.
+   Un bloc posé sur une plage garde son numéro (b.slot) : si la plage change, le bloc suit. */
+const slotOf = it => { if (Number.isInteger(it.slot) && D.slots[it.slot] && !D.slots[it.slot].brk) return it.slot; const i = D.slots.findIndex(sl => !sl.brk && it.start && sl.s <= it.start && it.start < sl.e); return i; };
+let dayPick = 0; // téléphone : un jour à la fois
 function vWeek() {
   const days = [1, 2, 3, 4, 5, 6].map(n => iso(addDays(weekStart, n - 1)));
   const tt = ttAt(days[0]), hol = days.map(holAt).find(Boolean);
-  const showSat = days[5] && (ttAt(days[5]).blocks.some(b => b.day === 6) || D.rdv.some(r => r.date === days[5]));
+  const showSat = ttAt(days[5]).blocks.some(b => b.day === 6) || D.rdv.some(r => r.date === days[5]);
+  const nd = showSat ? 6 : 5, phone = window.matchMedia('(max-width: 600px)').matches;
+  if (phone && !dayPick) { const w = (new Date().getDay() + 6) % 7; dayPick = w < nd ? w + 1 : 1; }
+  const vis = phone ? [Math.min(dayPick, nd)] : [...Array(nd)].map((x, i) => i + 1);
+  const items = vis.map(dn => dayItems(days[dn - 1]).items);
+  const cell = (k, i) => { const L = items[k].filter(it => slotOf(it) === i);
+    return L.length ? L.map(it => itemLi(it).replace('<li ', `<li data-edit="${esc(it.id)}" data-kind="${it.isRdv ? 'rdv' : 'block'}" tabindex="0" `)).join('')
+      : `<li><button type="button" class="chr-add" data-addat="${vis[k]}-${i}" aria-label="${esc(t('addBlock'))} ${esc(t('day' + vis[k]))} ${esc(D.slots[i].s)}">+</button></li>`; };
+  const other = items.map(L => L.filter(it => slotOf(it) < 0));
   root.innerHTML = shell(`
     <div class="chr-weekbar"><button type="button" class="btn btn--ghost btn--s" data-wk="-1" aria-label="‹">‹</button><b>${esc(t('weekOf', { d: fmt(days[0]) }))}</b><button type="button" class="btn btn--ghost btn--s" data-wk="1" aria-label="›">›</button>
       <button type="button" class="btn btn--ghost btn--s" data-wk="0">${esc(t('today'))}</button></div>
     ${hol ? `<p class="chr-hol">${esc(t('holidayNow', { n: hol.name || t('holidays') }))} (${esc(fmt(hol.from))} – ${esc(fmt(hol.to))})</p>` : ''}
-    <div class="chr-week">${days.slice(0, showSat ? 6 : 5).map((d, i) => { const { items } = dayItems(d);
-      return `<section class="chr-wd ${d === iso(new Date()) ? 'is-today' : ''}"><h3>${esc(t('day' + (i + 1)))} <small>${esc(fmt(d).slice(0, 5))}</small></h3>
-        <ul class="chr-day">${items.map(it => itemLi(it).replace('<li ', `<li data-edit="${esc(it.id)}" data-kind="${it.isRdv ? 'rdv' : 'block'}" tabindex="0" `)).join('')}</ul></section>`; }).join('')}</div>
+    ${phone ? `<div class="seg-s chr-days" role="group">${[...Array(nd)].map((x, i) => `<button type="button" data-dpick="${i + 1}" aria-pressed="${vis[0] === i + 1}">${esc(t('day' + (i + 1)).slice(0, 2))}</button>`).join('')}</div>` : ''}
+    <div class="chr-tt" style="--nd:${vis.length}">
+      <div class="chr-tth"></div>${vis.map(dn => `<div class="chr-tth ${days[dn - 1] === iso(new Date()) ? 'is-today' : ''}"><b>${esc(t('day' + dn))}</b> <small>${esc(fmt(days[dn - 1]).slice(0, 5))}</small></div>`).join('')}
+      ${D.slots.map((sl, i) => sl.brk ? `<div class="chr-brk" style="grid-column:1/-1">${esc(sl.s)}–${esc(sl.e)} · ${esc(t('slotBreak'))}</div>`
+        : `<div class="chr-tts">${esc(sl.s)}<br>${esc(sl.e)}</div>${vis.map((dn, k) => `<ul class="chr-day chr-ttc">${cell(k, i)}</ul>`).join('')}`).join('')}
+      ${other.some(L => L.length) ? `<div class="chr-tts">${esc(t('otherTimes'))}</div>${other.map(L => `<ul class="chr-day chr-ttc">${L.map(it => itemLi(it).replace('<li ', `<li data-edit="${esc(it.id)}" data-kind="${it.isRdv ? 'rdv' : 'block'}" tabindex="0" `)).join('')}</ul>`).join('')}` : ''}
+    </div>
     <div class="chr-row"><button type="button" class="btn btn--s" data-act="addBlock">${esc(t('addBlock'))}</button><button type="button" class="btn btn--ghost btn--s" data-act="addRdv">${esc(t('addRdv'))}</button>
+      <button type="button" class="btn btn--ghost btn--s" data-act="slots">${esc(t('editSlots'))}</button>
       <button type="button" class="btn btn--ghost btn--s" data-act="hol">${esc(t('holTitle'))}</button><button type="button" class="btn btn--ghost btn--s" data-act="newTt">${esc(t('newTt'))}</button></div>
     <p class="chr-muted">${esc(t('ttFrom', { d: tt.from === '2000-01-01' ? '–' : fmt(tt.from) }))}</p>`);
   wire();
 }
-function blockDlg(b) {
-  const tt = ttAt(iso(weekStart)), isNew = !b; b = b || { day: 1, start: '08:00', end: '08:45', name: '', room: '', type: 'cours', folder: '' };
+function slotsDlg() {
+  let L = D.slots.map(x => Object.assign({}, x));
+  const draw = body => { $('#csl', body).innerHTML = L.map((sl, i) => `<tr><td><input class="inp" type="time" data-i="${i}" data-k="s" value="${esc(sl.s)}"></td><td><input class="inp" type="time" data-i="${i}" data-k="e" value="${esc(sl.e)}"></td>
+      <td class="num"><input type="checkbox" data-i="${i}" data-k="brk" ${sl.brk ? 'checked' : ''} aria-label="${esc(t('slotBreak'))}"></td><td><button type="button" class="chr-x" data-del="${i}" aria-label="${esc(t('del'))}">✕</button></td></tr>`).join(''); };
+  const map = []; L.forEach((x, i) => map.push(i)); // ancien numéro → nouveau
+  A.openDlg(`<h2>${esc(t('editSlots'))}</h2><p class="lbl-s">${esc(t('slotsNote'))}</p>
+    <table class="chr-sltab"><thead><tr><th>${esc(t('start'))}</th><th>${esc(t('end'))}</th><th>${esc(t('slotBreak'))}</th><th></th></tr></thead><tbody id="csl"></tbody></table>
+    <div class="row"><button type="button" class="btn btn--ghost btn--s" id="cslAdd">+ ${esc(t('addSlot'))}</button><button type="button" class="btn btn--ghost btn--s" id="cslReset">${esc(t('slotReset'))}</button><span style="flex:1"></span>
+      <button class="btn btn--ghost" data-act="closeDlg">${esc(t('cancel'))}</button><button class="btn" id="cslOk">${esc(t('save'))}</button></div>`, body => {
+    draw(body);
+    const upd = e => { const x = e.target; if (x.dataset.k) L[+x.dataset.i][x.dataset.k] = x.type === 'checkbox' ? x.checked : x.value; }; body.addEventListener('input', upd); body.addEventListener('change', upd);
+    body.addEventListener('click', e => { const x = e.target.closest('[data-del]'); if (!x) return; const i = +x.dataset.del; L.splice(i, 1);
+      map.forEach((v, k) => { if (v === i) map[k] = -1; else if (v > i) map[k] = v - 1; }); draw(body); });
+    $('#cslAdd', body).onclick = () => { const last = L[L.length - 1]; L.push({ s: last ? last.e : '08:00', e: last ? last.e : '08:45', brk: false }); draw(body); };
+    $('#cslReset', body).onclick = () => { L = DIDAC_SLOTS.map(x => Object.assign({}, x)); map.forEach((v, k) => { map[k] = k < L.length ? k : -1; }); draw(body); };
+    $('#cslOk', body).onclick = () => {
+      L = L.filter(x => TIME_RE.test(x.s) && TIME_RE.test(x.e)); if (!L.length) return;
+      D.slots = L.map(x => ({ s: x.s, e: x.e < x.s ? x.s : x.e, brk: !!x.brk }));
+      D.tts.forEach(tt => tt.blocks.forEach(b => { if (!Number.isInteger(b.slot)) return; const n = map[b.slot];
+        if (n == null || n < 0 || !D.slots[n] || D.slots[n].brk) { delete b.slot; return; } b.slot = n; b.start = D.slots[n].s; b.end = D.slots[n].e; }));
+      save(); A.closeDlg(); render(); };
+  });
+}
+function blockDlg(b, at) {
+  const tt = ttAt(iso(weekStart)), isNew = !b;
+  if (!b) { const sl = at && D.slots[at.slot]; b = { day: at ? at.day : 1, start: sl ? sl.s : '08:00', end: sl ? sl.e : '08:45', name: '', room: '', type: 'cours', folder: '' }; if (sl) b.slot = at.slot; }
+  const cur = Number.isInteger(b.slot) ? b.slot : -1;
   A.openDlg(`<h2>${esc(t('block'))}</h2>
     <label class="field"><span>${esc(t('name'))}</span><input class="inp" id="cbName" maxlength="80" value="${esc(b.name)}" list="cbNames"></label>
     <datalist id="cbNames">${D.folders.map(f => `<option value="${esc(f.name)}">`).join('')}</datalist>
     <div class="chr-f3"><label class="field"><span>${esc(t('day'))}</span><select class="inp" id="cbDay">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${b.day === n ? 'selected' : ''}>${esc(t('day' + n))}</option>`).join('')}</select></label>
-      <label class="field"><span>${esc(t('start'))}</span><input class="inp" type="time" id="cbS" value="${esc(b.start)}"></label><label class="field"><span>${esc(t('end'))}</span><input class="inp" type="time" id="cbE" value="${esc(b.end)}"></label></div>
+      <label class="field"><span>${esc(t('slot'))}</span><select class="inp" id="cbSlot">${D.slots.map((sl, i) => sl.brk ? '' : `<option value="${i}" ${cur === i ? 'selected' : ''}>${esc(sl.s)}–${esc(sl.e)}</option>`).join('')}<option value="-1" ${cur < 0 ? 'selected' : ''}>${esc(t('otherTime'))}</option></select></label></div>
+    <div class="chr-f3" id="cbTimes" ${cur >= 0 ? 'hidden' : ''}><label class="field"><span>${esc(t('start'))}</span><input class="inp" type="time" id="cbS" value="${esc(b.start)}"></label><label class="field"><span>${esc(t('end'))}</span><input class="inp" type="time" id="cbE" value="${esc(b.end)}"></label></div>
     <div class="seg-s" role="group" aria-label="${esc(t('type'))}"><button type="button" data-ty="cours" aria-pressed="${b.type === 'cours'}">${esc(t('tCours'))}</button><button type="button" data-ty="autre" aria-pressed="${b.type === 'autre'}">${esc(t('tAutre'))}</button></div>
     <label class="field"><span>${esc(t('room'))}</span><input class="inp" id="cbRoom" maxlength="40" value="${esc(b.room)}"></label>
     <div class="row row--end">${isNew ? '' : `<button class="btn btn--ghost" id="cbDel">${esc(t('del'))}</button>`}<button class="btn btn--ghost" data-act="closeDlg">${esc(t('cancel'))}</button><button class="btn" id="cbOk">${esc(t('save'))}</button></div>`, body => {
     let ty = b.type;
+    $('#cbSlot', body).onchange = e => { $('#cbTimes', body).hidden = +e.target.value >= 0; };
     body.querySelectorAll('[data-ty]').forEach(x => x.onclick = () => { ty = x.dataset.ty; body.querySelectorAll('[data-ty]').forEach(y => y.setAttribute('aria-pressed', y === x)); });
-    if (!isNew) $('#cbDel', body).onclick = () => A.confirmBox(esc(t('delBlockQ')), t('del')).then(ok => { if (!ok) return; tt.blocks = tt.blocks.filter(x => x.id !== b.id); save(); render(); });
+    if (!isNew) $('#cbDel', body).onclick = () => A.confirmBox(esc(t('delBlockQ')), t('del')).then(ok => { if (!ok) return; D.tts.forEach(z => { z.blocks = z.blocks.filter(x => x.id !== b.id); }); save(); render(); });
     $('#cbOk', body).onclick = () => {
-      const name = $('#cbName', body).value.trim(), s = $('#cbS', body).value, e = $('#cbE', body).value;
+      const name = $('#cbName', body).value.trim(), si = +$('#cbSlot', body).value, sl = D.slots[si];
+      const s = si >= 0 && sl ? sl.s : $('#cbS', body).value, e = si >= 0 && sl ? sl.e : $('#cbE', body).value;
       if (!name || !TIME_RE.test(s) || !TIME_RE.test(e)) { $('#cbName', body).focus(); return; }
       const nb = Object.assign(b, { id: b.id || uid(), day: +$('#cbDay', body).value, start: s, end: e < s ? s : e, name, room: $('#cbRoom', body).value.trim(), type: ty });
+      if (si >= 0 && sl) nb.slot = si; else delete nb.slot;
       if (ty === 'autre') nb.folder = '';
       if (isNew) tt.blocks.push(nb);
       save(); A.closeDlg();
@@ -513,6 +562,8 @@ function wire() {
     const d = x.dataset;
     if (d.go) { go({ v: d.go }); return; }
     if (d.lang2) { setLang2(d.lang2); return; }
+    if (d.addat) { const [dy, sl] = d.addat.split('-').map(Number); blockDlg(null, { day: dy, slot: sl }); return; }
+    if (d.dpick) { dayPick = +d.dpick; render(); return; }
     if (d.back) { if (view.v === 'play') { P = null; go({ v: 'deck', id: view.id, deck: view.deck }); } else if (view.v === 'deck') go({ v: 'folder', id: view.id }); else go({ v: 'folders' }); return; }
     if (d.seq) { openSeq(d.seq); return; }
     if (d.edit) { const tt = ttAt(iso(weekStart)); if (d.kind === 'rdv') rdvDlg(D.rdv.find(r => r.id === d.edit)); else { const b = tt.blocks.find(b => b.id === d.edit) || D.tts.flatMap(z => z.blocks).find(b => b.id === d.edit); if (b) blockDlg(b); } return; }
@@ -530,6 +581,7 @@ function wire() {
       case 'addBlock': blockDlg(null); break;
       case 'addRdv': rdvDlg(null); break;
       case 'hol': holDlg(); break;
+      case 'slots': slotsDlg(); break;
       case 'newTt': newTtDlg(); break;
       case 'addFolder': folderDlg(null); break;
       case 'fEdit': folderDlg(f); break;
