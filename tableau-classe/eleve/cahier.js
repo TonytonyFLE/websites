@@ -185,6 +185,11 @@ function render() {
   V();
 }
 
+/* --- Langue : même choix que le reste de la page élève (FR / DE / IT / EN) --- */
+const langBar = () => `<div class="seg-s chr-lang" role="group" aria-label="Langue / Sprache / Lingua / Language">${['fr', 'de', 'it', 'en'].map(l => `<button type="button" data-lang2="${l}" aria-pressed="${lang() === l}">${l.toUpperCase()}</button>`).join('')}</div>`;
+function setLang2(l) { const b = document.querySelector('#side [data-lang="' + l + '"]'); if (b) b.click(); }
+window.addEventListener('didac-lang', () => { const b = $('#btnCahier'); if (b) b.textContent = t('toCahier'); if (root) root.setAttribute('aria-label', t('title')); render(); });
+
 /* --- Accueil --- */
 function vHome() {
   const td = iso(new Date()), { hol, items } = dayItems(td);
@@ -202,7 +207,7 @@ function vHome() {
     <section class="chr-card"><h2>${esc(t('folders'))}</h2>${folderTiles(act)}</section>
     <section class="chr-card"><h2>${esc(t('seqs'))}</h2>
       ${S.length ? `<div class="chr-chips">${S.map(c => `<button type="button" class="btn btn--ghost btn--s" data-seq="${esc(c.id)}">${esc(seqName(c))}</button>`).join('')}</div>` : `<p class="chr-muted">${esc(t('seqsNone'))}</p>`}</section>
-    <p class="chr-muted chr-priv">${esc(t('privacy'))}</p>`);
+    <p class="chr-muted chr-priv">${esc(t('privacy'))}</p>${langBar()}`);
   wire();
 }
 const itemLi = it => {
@@ -454,12 +459,13 @@ function pwDlg(done) {
   });
 }
 function settingsDlg() {
-  A.openDlg(`<h2>${esc(t('settings'))}</h2><p class="lbl-s">${esc(t('privacy'))}</p>
+  A.openDlg(`<h2>${esc(t('settings'))}</h2>${langBar()}<p class="lbl-s">${esc(t('privacy'))}</p>
     <div class="chr-col"><button class="btn btn--ghost" id="csPw">${esc(t(key ? 'pwChange' : 'pwSet'))}</button>${key ? `<button class="btn btn--ghost" id="csOff">${esc(t('pwOff'))}</button>` : ''}</div>
     <p class="lbl-s">${esc(t('backupHint'))}</p>
     <div class="row"><button class="btn" id="csB">${esc(t('backup'))}</button><label class="btn btn--ghost">${esc(t('restore'))}<input type="file" accept=".json,application/json" hidden id="csR"></label></div>
     <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${esc(t('close'))}</button></div>`, body => {
     $('#csPw', body).onclick = () => pwDlg(render);
+    body.querySelectorAll('[data-lang2]').forEach(b => b.onclick = () => { setLang2(b.dataset.lang2); A.closeDlg(); });
     if (key) $('#csOff', body).onclick = async () => { key = null; salt = null; await persist(); A.closeDlg(); render(); };
     $('#csB', body).onclick = async () => { const rec = key ? await sealed() : { v: 1, plain: D };
       A.download(`mon-cahier-didac-${iso(new Date())}.json`, JSON.stringify(Object.assign({ app: 'didac-cahier', saved: new Date().toISOString() }, rec))); };
@@ -496,6 +502,7 @@ function wire() {
     const x = e.target.closest('button, [data-edit], [data-folder]'); if (!x || !root.contains(x)) return;
     const d = x.dataset;
     if (d.go) { go({ v: d.go }); return; }
+    if (d.lang2) { setLang2(d.lang2); return; }
     if (d.back) { if (view.v === 'play') { P = null; go({ v: 'deck', id: view.id, deck: view.deck }); } else if (view.v === 'deck') go({ v: 'folder', id: view.id }); else go({ v: 'folders' }); return; }
     if (d.seq) { openSeq(d.seq); return; }
     if (d.edit) { const tt = ttAt(iso(weekStart)); if (d.kind === 'rdv') rdvDlg(D.rdv.find(r => r.id === d.edit)); else { const b = tt.blocks.find(b => b.id === d.edit) || D.tts.flatMap(z => z.blocks).find(b => b.id === d.edit); if (b) blockDlg(b); } return; }
