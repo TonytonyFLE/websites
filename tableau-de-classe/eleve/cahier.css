@@ -98,3 +98,4 @@ body.chr-on .stu-nav, body.chr-on #stuNone { display: none !important; }
   .chr-cardrow small { grid-row: 1; grid-column: 3; }
   .chr-topbtn { padding: 6px 10px; }
 }
+.chr-lang { align-self: center; margin-top: 4px; }

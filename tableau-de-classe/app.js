@@ -1935,36 +1935,8 @@ const WIDGETS = {
 
   /* ----- Calculatrice ----- */
   calc: {
-    glyph: '+−×÷', w: 340, h: 440, init: () => ({ expr: '', res: '' }),
-    mount(b, wd) {
-      const st = wd.state;
-      const KEYS = [['C', 'fn'], ['(', 'fn'], [')', 'fn'], ['÷', 'op'], ['7'], ['8'], ['9'], ['×', 'op'], ['4'], ['5'], ['6'], ['−', 'op'], ['1'], ['2'], ['3'], ['+', 'op'], ['⌫', 'fn'], ['0'], ['.'], ['=', 'eq']];
-      b.innerHTML = `<div class="calc" tabindex="0"><div class="calc-screen"><div class="calc-expr"></div><div class="calc-res"></div></div>
-        <div class="calc-keys">${KEYS.map(([k, t]) => `<button class="ck ${t === 'op' ? 'ck--op' : ''} ${t === 'eq' ? 'ck--eq' : ''}" data-k="${k}">${k}</button>`).join('')}</div></div>`;
-      const ex = $('.calc-expr', b), rs = $('.calc-res', b);
-      const show = () => { ex.textContent = st.expr || ' '; rs.textContent = st.res !== '' ? st.res : (st.expr ? '' : '0'); };
-      function press(k) {
-        if (k === 'C') { st.expr = ''; st.res = ''; }
-        else if (k === '⌫') st.expr = st.expr.slice(0, -1);
-        else if (k === '=') {
-          try { const v = evalExpr(st.expr); st.res = fmtNum(v); }
-          catch (e) { st.res = T('error'); }
-        } else {
-          if (st.res !== '' && st.res !== T('error') && /[+−×÷]/.test(k)) st.expr = st.res.replace(/’/g, '').replace(',', '.') + k;
-          else if (st.res !== '' && /[0-9.(]/.test(k)) st.expr = k;
-          else st.expr += k;
-          st.res = '';
-        }
-        save(); show();
-      }
-      b.addEventListener('click', e => { const k = e.target.closest('[data-k]'); if (k) press(k.dataset.k); });
-      $('.calc', b).addEventListener('keydown', e => {
-        const map = { '*': '×', '/': '÷', '-': '−', '+': '+', 'Enter': '=', '=': '=', 'Backspace': '⌫', 'Escape': 'C', ',': '.' };
-        const k = map[e.key] || (/^[0-9.()]$/.test(e.key) ? e.key : null);
-        if (k) { e.preventDefault(); press(k); }
-      });
-      show();
-    }
+    glyph: '+−×÷', w: 520, h: 460, compact: true, compactW: 340, compactH: 400, init: () => ({ expr: '', hist: [], deg: true, compact: false }),
+    mount(b, wd) { return mountCalc(b, wd.state, save); }
   },
 
   /* ----- Dessin (crayon + formes toutes faites) ----- */
@@ -2306,6 +2278,129 @@ function shrinkImage(file, max) {
 function alertBox(msg) { openDlg(`<h2>${T('error')}</h2><p>${msg}</p><div class="row row--end"><button class="btn" data-act="closeDlg">${T('ok')}</button></div>`); }
 
 /* ---------- Calculatrice : analyseur sûr (pas d'eval) ---------- */
+/* ---------- Calculatrice scientifique (reprise des dossiers de maths HTML) ----------
+   Réutilisable : mountCalc(boîte, état, enregistrer) — état = { expr, hist: [{e, r}], deg, compact } ; exposée par DidacApp.mountCalc.
+   Vue allégée (st.compact) = pavé simple ; vue complète = fonctions scientifiques + historique des calculs (cliquer = reprendre). */
+const SciCalc = (() => {
+  function fact(n) { if (n < 0 || !Number.isInteger(n)) return NaN; if (n > 170) return Infinity; let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; }
+  function tokenize(s) {
+    s = s.replace(/×|·/g, '*').replace(/÷|:/g, '/').replace(/[−–]/g, '-').replace(/π/g, ' pi ').replace(/√/g, ' sqrt ').replace(/∛/g, ' cbrt ').replace(/⁻¹/g, '^(-1)').replace(/²/g, '^2').replace(/³/g, '^3').replace(/’/g, '');
+    const t = []; let i = 0;
+    while (i < s.length) {
+      const c = s[i];
+      if (/\s/.test(c)) { i++; continue; }
+      const num = s.slice(i).match(/^(\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?/);
+      if (num) { t.push({ k: 'n', v: parseFloat(num[0].replace(',', '.')) }); i += num[0].length; continue; }
+      const id = s.slice(i).match(/^[A-Za-z]+/);
+      if (id) { t.push({ k: 'id', v: id[0].toLowerCase() }); i += id[0].length; continue; }
+      if ('+-*/^()!%'.includes(c)) { t.push({ k: c }); i++; continue; }
+      throw new Error('char');
+    }
+    return t;
+  }
+  function evaluate(src, deg, ans) {
+    const R = x => deg ? x * Math.PI / 180 : x, D = x => deg ? x * 180 / Math.PI : x;
+    const FUN = { sin: x => Math.sin(R(x)), cos: x => Math.cos(R(x)), tan: x => Math.tan(R(x)), asin: x => D(Math.asin(x)), acos: x => D(Math.acos(x)), atan: x => D(Math.atan(x)),
+      log: x => Math.log10(x), ln: x => Math.log(x), sqrt: x => Math.sqrt(x), cbrt: x => Math.cbrt(x), abs: x => Math.abs(x) };
+    const open = (src.match(/\(/g) || []).length - (src.match(/\)/g) || []).length; if (open > 0) src += ')'.repeat(open); // parenthèses oubliées
+    const t = tokenize(src); let p = 0;
+    const peek = () => t[p], eat = k => (t[p] && t[p].k === k) ? t[p++] : null, operand = tk => tk && (tk.k === 'n' || tk.k === 'id' || tk.k === '(');
+    function expr() { let v = term(); for (;;) { if (eat('+')) v += term(); else if (eat('-')) v -= term(); else return v; } }
+    function term() { let v = unary(); for (;;) { if (eat('*')) v *= unary(); else if (eat('/')) v /= unary(); else if (operand(peek())) v *= unary(); else return v; } }
+    function unary() { if (eat('-')) return -unary(); if (eat('+')) return unary(); return power(); }
+    function power() { const b0 = postfix(); if (eat('^')) return Math.pow(b0, unary()); return b0; }
+    function postfix() { let v = primary(); for (;;) { if (eat('!')) v = fact(v); else if (eat('%')) v = v / 100; else return v; } }
+    function primary() {
+      const tk = t[p++]; if (!tk) throw new Error('end');
+      if (tk.k === 'n') return tk.v;
+      if (tk.k === '(') { const v = expr(); if (!eat(')')) throw new Error(')'); return v; }
+      if (tk.k === 'id') { if (tk.v === 'pi') return Math.PI; if (tk.v === 'e') return Math.E; if (tk.v === 'ans') return ans; if (FUN[tk.v]) return FUN[tk.v](power()); }
+      throw new Error('syntax');
+    }
+    const v = expr(); if (p < t.length) throw new Error('rest'); return v;
+  }
+  function fmt(v) {
+    if (!Number.isFinite(v)) return null;
+    if (Math.abs(v) < 1e-12) v = 0;
+    const a = Math.abs(v);
+    if (a !== 0 && (a >= 1e10 || a < 1e-6)) { const [m, e] = v.toExponential(8).split('e'); return parseFloat(m) + ' × 10^' + parseInt(e, 10); }
+    return String(parseFloat(v.toPrecision(10)));
+  }
+  function toFrac(v) {
+    if (!Number.isFinite(v) || Number.isInteger(v)) return null;
+    let h1 = 1, h0 = 0, k1 = 0, k0 = 1, x = v;
+    for (let i = 0; i < 30; i++) {
+      const a = Math.floor(x); [h1, h0] = [a * h1 + h0, h1]; [k1, k0] = [a * k1 + k0, k1];
+      if (k1 > 1000) return null;
+      if (Math.abs(v - h1 / k1) < 1e-10 * Math.max(1, Math.abs(v))) return h1 + '/' + k1;
+      x = 1 / (x - a); if (!Number.isFinite(x)) break;
+    }
+    return null;
+  }
+  return { evaluate, fmt, toFrac };
+})();
+const SCI_KEYS = [
+  ['deg', 'DEG', 'mode'], ['sd', 'S⇔D', 'mode'], ['(', '(', 'op'], [')', ')', 'op'], ['del', '⌫', 'ctl'],
+  ['sin(', 'sin', 'fn'], ['cos(', 'cos', 'fn'], ['tan(', 'tan', 'fn'], ['π', 'π', 'fn'], ['e', 'e', 'fn'],
+  ['asin(', 'sin<sup>−1</sup>', 'fn'], ['acos(', 'cos<sup>−1</sup>', 'fn'], ['atan(', 'tan<sup>−1</sup>', 'fn'], ['log(', 'log', 'fn'], ['ln(', 'ln', 'fn'],
+  ['²', 'x<sup>2</sup>', 'fn'], ['³', 'x<sup>3</sup>', 'fn'], ['^', 'x<sup>y</sup>', 'fn'], ['√(', '√', 'fn'], ['⁻¹', 'x<sup>−1</sup>', 'fn'],
+  ['!', 'n!', 'fn'], ['10^(', '10<sup>x</sup>', 'fn'], ['e^(', 'e<sup>x</sup>', 'fn'], ['%', '%', 'fn'], ['ac', 'AC', 'clear'],
+  ['7', '7', 'num'], ['8', '8', 'num'], ['9', '9', 'num'], ['÷', '÷', 'op'], ['Ans', 'ANS', 'fn'],
+  ['4', '4', 'num'], ['5', '5', 'num'], ['6', '6', 'num'], ['×', '×', 'op'], ['-', '(−)', 'op'],
+  ['1', '1', 'num'], ['2', '2', 'num'], ['3', '3', 'num'], ['−', '−', 'op'], ['=', '=', 'eq'],
+  ['0', '0', 'num wide'], ['.', '.', 'num'], ['+', '+', 'op']];
+const SIMPLE_KEYS = [['ac', 'C', 'clear'], ['(', '(', 'op'], [')', ')', 'op'], ['÷', '÷', 'op'], ['7', '7', 'num'], ['8', '8', 'num'], ['9', '9', 'num'], ['×', '×', 'op'],
+  ['4', '4', 'num'], ['5', '5', 'num'], ['6', '6', 'num'], ['−', '−', 'op'], ['1', '1', 'num'], ['2', '2', 'num'], ['3', '3', 'num'], ['+', '+', 'op'], ['del', '⌫', 'ctl'], ['0', '0', 'num'], ['.', '.', 'num'], ['=', '=', 'eq']];
+function mountCalc(b, st, onSave) {
+  onSave = onSave || (() => { }); if (!Array.isArray(st.hist)) st.hist = []; if (typeof st.expr !== 'string') st.expr = ''; if (st.deg === undefined) st.deg = true;
+  let justEval = false, showFrac = false, lastVal = null;
+  const ansOf = () => { const h = st.hist[0]; return h ? +h.v || 0 : 0; };
+  const simple = !!st.compact, K = simple ? SIMPLE_KEYS : SCI_KEYS;
+  b.innerHTML = `<div class="sc ${simple ? 'sc--simple' : ''}"><div class="sc-main">
+      <div class="sc-screen">${simple ? '' : `<div class="sc-mode">${st.deg ? T('calcDeg') : T('calcRad')}</div>`}
+        <input class="sc-in" inputmode="none" autocomplete="off" spellcheck="false" aria-label="${T('calcExpr')}" value="${esc(st.expr)}">
+        <div class="sc-out" aria-live="polite"></div></div>
+      <div class="sc-keys">${K.map(([k, lab, cls]) => `<button type="button" class="sc-key ${cls.split(' ').map(c => 'k-' + c).join(' ')}" data-k="${esc(k)}">${lab}</button>`).join('')}</div></div>
+    ${simple ? '' : `<div class="sc-side"><div class="sc-ht"><span>${T('calcHist')}</span><button type="button" class="sc-hclr" data-act="hclr" title="${T('calcHistClear')}" aria-label="${T('calcHistClear')}">×</button></div><ol class="sc-hist"></ol></div>`}</div>`;
+  const input = $('.sc-in', b), out = $('.sc-out', b), hist = $('.sc-hist', b);
+  const renderHist = () => { if (!hist) return; hist.innerHTML = st.hist.map((h, i) => `<li><button type="button" data-h="${i}" title="${T('calcReuse')}"><span>${esc(h.e)}</span><b>= ${esc(h.r)}</b></button></li>`).join(''); };
+  const show = () => { if (lastVal === null) return; const f = showFrac ? SciCalc.toFrac(lastVal) : null; out.textContent = '= ' + (f || SciCalc.fmt(lastVal)); };
+  function insert(txt) {
+    if (justEval) { input.value = /^[+−×÷^²³⁻¹!%]/.test(txt) ? 'Ans' : ''; justEval = false; }
+    const s0 = input.selectionStart ?? input.value.length, e0 = input.selectionEnd ?? input.value.length;
+    input.value = input.value.slice(0, s0) + txt + input.value.slice(e0); const pos = s0 + txt.length; input.setSelectionRange(pos, pos);
+    st.expr = input.value; onSave();
+  }
+  function run() {
+    const src = input.value.trim(); if (!src) return;
+    let v; try { v = SciCalc.evaluate(src, st.deg, ansOf()); } catch (e) { v = NaN; }
+    const r = SciCalc.fmt(v);
+    if (r === null) { out.textContent = T('calcErr'); out.classList.add('is-err'); lastVal = null; justEval = false; return; }
+    out.classList.remove('is-err'); lastVal = v; showFrac = false; show(); justEval = true;
+    st.hist.unshift({ e: src.slice(0, 200), r, v }); st.hist = st.hist.slice(0, 30); st.expr = src; onSave(); renderHist();
+  }
+  function press(k) {
+    if (k === '=') return run();
+    if (k === 'ac') { input.value = ''; out.textContent = ''; lastVal = null; justEval = false; st.expr = ''; onSave(); return; }
+    if (k === 'del') { justEval = false; const s0 = input.selectionStart, e0 = input.selectionEnd; if (s0 !== e0) { input.value = input.value.slice(0, s0) + input.value.slice(e0); input.setSelectionRange(s0, s0); } else if (s0 > 0) { input.value = input.value.slice(0, s0 - 1) + input.value.slice(s0); input.setSelectionRange(s0 - 1, s0 - 1); } st.expr = input.value; onSave(); return; }
+    if (k === 'deg') { st.deg = !st.deg; onSave(); const kb = $('[data-k="deg"]', b); if (kb) kb.textContent = st.deg ? 'DEG' : 'RAD'; const m = $('.sc-mode', b); if (m) m.textContent = st.deg ? T('calcDeg') : T('calcRad'); return; }
+    if (k === 'sd') { showFrac = !showFrac; show(); return; }
+    insert(k);
+  }
+  b.addEventListener('click', e => {
+    const kb = e.target.closest('.sc-key'); if (kb) { press(kb.dataset.k); if (!matchMedia('(pointer: coarse)').matches) input.focus(); return; }
+    const hb = e.target.closest('[data-h]'); if (hb) { const h = st.hist[+hb.dataset.h]; if (h) { input.value = h.e; st.expr = h.e; justEval = false; onSave(); input.focus(); } return; }
+    if (e.target.closest('[data-act=hclr]')) { st.hist = []; onSave(); renderHist(); }
+  });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); run(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); press('ac'); return; }
+    if (justEval && e.key.length === 1) { justEval = false; input.value = /[+\-*/^!%:]/.test(e.key) ? 'Ans' : ''; }
+  });
+  input.addEventListener('input', () => { st.expr = input.value; onSave(); });
+  const k0 = $('[data-k="deg"]', b); if (k0) k0.textContent = st.deg ? 'DEG' : 'RAD';
+  renderHist();
+}
 function evalExpr(src) {
   const s = src.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\s+/g, '');
   let i = 0;
@@ -3032,7 +3127,7 @@ function mountWidget(wd) {
   const opt = $('.w-opt[data-act=compact]', el);
   if (opt) opt.onclick = () => {
     wd.state.compact = !wd.state.compact;
-    if (wd.state.compact) { wd.h = Math.min(wd.h, 200); wd.w = Math.min(wd.w, 380); } else { wd.h = Math.max(wd.h, def.h); wd.w = Math.max(wd.w, def.w); }
+    if (wd.state.compact) { wd.h = Math.min(wd.h, def.compactH || 200); wd.w = Math.min(wd.w, def.compactW || 380); } else { wd.h = Math.max(wd.h, def.h); wd.w = Math.max(wd.w, def.w); }
     save(); remount(wd);
   };
 
@@ -3698,6 +3793,7 @@ function applyRO() { document.body.classList.toggle('ro', !HOME && isRO()); }
 window.DidacApp = {
   T, esc, cleanHTML, uid, h, $, LS, ICON, pad, todayISO, locale, download, exportPDF, openDlg, closeDlg, confirmBox, openClasses,
   get state() { return S; }, WIDGETS, classById, save, addWidget, iconPicker, exportBoard,
+  mountCalc, SciCalc, // calculatrice scientifique réutilisable (Mon cahier)
   imgPicker, cleanImgs, // recherche d'images (flashcards), réutilisée par Mon cahier (eleve/cahier.js)
   addPage(name) { const p = newPage(name); p.pinned = true; save(); renderTabs(); return p.id; },
   goPage(id) { const i = S.pages.findIndex(p => p.id === id); if (i < 0) return; S.current = i; HOME = false; applyHome(); save(); renderTabs(); renderBoard(); },

@@ -318,3 +318,9 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.35.3 (2.12.2026) : flashcards, image côté réponse + retourner toutes les cartes
 - Image affichée par défaut sur la face RÉPONSE (st.imgSide 'a'), au choix sur la question ('q') ou masquée : bouton « Images : avec la réponse / avec la question / masquées » (clic = suivant).
 - Bouton « ⇄ Commencer par le verso / par le recto » dans la barre de révision (st.reverse, déjà dans Modifier mais peu visible).
+
+## v1.36.0 (2.12.2026)
+- Calculatrice : nouvelle calculatrice scientifique (la même que dans les dossiers de maths) : sin/cos/tan et inverses, log, ln, puissances, racine, n!, π, e, %, ANS, DEG/RAD, S⇔D (fraction), saisie au clavier.
+- Historique des derniers calculs (30) : cliquer une ligne remet le calcul dans la saisie ; × efface l’historique. Large : historique à droite ; étroit : en dessous.
+- Vue allégée : pavé simple 4 colonnes. Textes en FR/DE/EN/IT.
+- Réutilisable ailleurs : DidacApp.mountCalc(boîte, état, enregistrer) et DidacApp.SciCalc.
