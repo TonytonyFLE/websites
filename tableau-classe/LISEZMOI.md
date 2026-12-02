@@ -310,3 +310,7 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.35.1 (2.12.2026) : bouton Images en haut
 - Flashcards › Modifier : bouton « Images (n/m) » dans la barre du haut (à côté d’Importer un CSV), visible même quand l’outil est petit. Il ouvre une fenêtre avec une ligne par carte (recto · verso) ; après le choix d’une image, retour à cette fenêtre (« Retour » dans la recherche).
+
+## v1.35.2 (2.12.2026) : images, langues ARASAAC + Openverse
+- ARASAAC : choix de la langue du mot (Toutes par défaut = FR+DE+IT+EN en parallèle, sans doublons ; ou une seule).
+- Openverse : page_size=20 (l’ccès sans clé refuse plus de 20 → « recherche impossible »). Le message d’rreur montre maintenant le code.

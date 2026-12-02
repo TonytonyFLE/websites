@@ -3429,13 +3429,17 @@ function cleanImgs(a) {
     ? { k: x.k.slice(0, 200), src: x.src, by: String(x.by || '').slice(0, 160), lic: String(x.lic || '').slice(0, 60), link: /^https:\/\/[^\s"<>]+$/.test(x.link || '') ? String(x.link).slice(0, 400) : '', from: ['arasaac', 'openverse', 'photo'].includes(x.from) ? x.from : 'photo' } : null).filter(Boolean);
 }
 const IMG_SRC = {
-  arasaac: async q => {
-    const lang = ['fr', 'de', 'it', 'en'].includes(S.lang) ? S.lang : 'fr';
-    const r = await fetch(`https://api.arasaac.org/v1/pictograms/${lang}/search/${encodeURIComponent(q)}`); if (r.status === 404) return []; if (!r.ok) throw new Error(r.status);
-    return (await r.json()).slice(0, 36).filter(p => Number.isInteger(p._id)).map(p => ({ src: `https://static.arasaac.org/pictograms/${p._id}/${p._id}_300.png`, by: 'Sergio Palao / ARASAAC (Gobierno de Aragón)', lic: 'CC BY-NC-SA 4.0', link: `https://arasaac.org/pictograms/${lang}/${p._id}`, from: 'arasaac', alt: ((p.keywords || [])[0] || {}).keyword || '' }));
+  // lang : 'fr' | 'de' | 'it' | 'en' | 'all' (les 4 en parallèle, sans doublons)
+  arasaac: async (q, lang) => {
+    const one = async l => { const r = await fetch(`https://api.arasaac.org/v1/pictograms/${l}/search/${encodeURIComponent(q)}`); if (r.status === 404) return []; if (!r.ok) throw new Error(r.status); return (await r.json()).map(p => Object.assign(p, { _l: l })); };
+    let all;
+    if (lang === 'all') { const R = await Promise.allSettled(['fr', 'de', 'it', 'en'].map(one)); if (R.every(x => x.status === 'rejected')) throw new Error('net'); all = R.flatMap(x => x.status === 'fulfilled' ? x.value : []); }
+    else all = await one(lang);
+    const seen = new Set(); all = all.filter(p => Number.isInteger(p._id) && !seen.has(p._id) && seen.add(p._id));
+    return all.slice(0, 48).map(p => { const lang = p._l; return { src: `https://static.arasaac.org/pictograms/${p._id}/${p._id}_300.png`, by: 'Sergio Palao / ARASAAC (Gobierno de Aragón)', lic: 'CC BY-NC-SA 4.0', link: `https://arasaac.org/pictograms/${lang}/${p._id}`, from: 'arasaac', alt: ((p.keywords || [])[0] || {}).keyword || '' }; });
   },
   openverse: async q => {
-    const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=30&mature=false`); if (!r.ok) throw new Error(r.status);
+    const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=20&mature=false`); if (!r.ok) throw new Error(r.status);
     const lic = x => { const l = String(x.license || '').toLowerCase(); return l === 'cc0' ? 'CC0' : l === 'pdm' ? 'Public Domain' : ('CC ' + l.toUpperCase() + ' ' + (x.license_version || '')).trim(); };
     return ((await r.json()).results || []).filter(x => /^[0-9a-f-]{36}$/.test(x.id || '')).map(x => ({ src: `https://api.openverse.org/v1/images/${x.id}/thumb/`, by: String(x.creator || '').slice(0, 120), lic: lic(x), link: String(x.foreign_landing_url || ''), from: 'openverse', alt: String(x.title || '') }));
   }
@@ -3447,10 +3451,11 @@ function shrinkPhoto(file) {
     im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; im.src = u; });
 }
 function imgPicker(q0, done, back) {
-  let src = 'arasaac', res = [];
+  let src = 'arasaac', res = [], lang = 'all';
   openDlg(`<h2>${T('fcImgTitle')}</h2>
     <form class="row ip-f"><input class="inp" id="ipQ" type="search" value="${esc(q0)}" enterkeyhint="search" aria-label="${T('search')}"><button class="btn">${T('search')}</button></form>
     <div class="seg-s ip-src" role="group"><button type="button" data-src="arasaac" aria-pressed="true">${T('fcImgPicto')}</button><button type="button" data-src="openverse" aria-pressed="false">${T('fcImgPhoto')}</button></div>
+    <div class="seg-s ip-lang" role="group" aria-label="${T('fcImgLang')}"><span class="lbl-s">${T('fcImgLang')}</span>${['all', 'fr', 'de', 'it', 'en'].map(l => `<button type="button" data-ilang="${l}" aria-pressed="${l === lang}">${l === 'all' ? T('fcImgAllLang') : l.toUpperCase()}</button>`).join('')}</div>
     <div class="ip-grid" id="ipGrid" aria-live="polite"></div>
     <p class="lbl-s" id="ipLic"></p>
     <div class="row row--end"><label class="btn btn--ghost">${T('fcImgOwn')}<input type="file" accept="image/*" hidden id="ipFile"></label><button class="btn btn--ghost" ${back ? 'id="ipBack"' : 'data-act="closeDlg"'}>${back ? T('back') : T('cancel')}</button></div>`, body => {
@@ -3458,12 +3463,13 @@ function imgPicker(q0, done, back) {
     const licTxt = () => { $('#ipLic', body).textContent = src === 'arasaac' ? T('fcImgLicA') : T('fcImgLicO'); };
     const run = async () => {
       const v = q.value.trim(); if (!v) return; grid.innerHTML = `<p class="lbl-s">…</p>`;
-      try { res = await IMG_SRC[src](v.slice(0, 80)); } catch (e) { grid.innerHTML = `<p class="lbl-s">${T('fcImgErr')}</p>`; return; }
+      try { res = await IMG_SRC[src](v.slice(0, 80), lang); } catch (e) { console.warn('images', src, e); grid.innerHTML = `<p class="lbl-s">${T('fcImgErr')} (${esc(String(e && e.message || e).slice(0, 40))})</p>`; return; }
       grid.innerHTML = res.length ? res.map((r, i) => `<button type="button" class="ip-it" data-i="${i}" title="${esc([r.alt, r.by, r.lic].filter(Boolean).join(' · '))}"><img src="${esc(r.src)}" alt="${esc(r.alt)}" loading="lazy" referrerpolicy="no-referrer"></button>`).join('') : `<p class="lbl-s">${T('fcImgNone')}</p>`;
       grid.querySelectorAll('img').forEach(i => i.onerror = () => i.parentElement.remove());
     };
     $('.ip-f', body).onsubmit = e => { e.preventDefault(); run(); };
-    body.querySelectorAll('[data-src]').forEach(bt => bt.onclick = () => { src = bt.dataset.src; body.querySelectorAll('[data-src]').forEach(x => x.setAttribute('aria-pressed', x === bt)); licTxt(); run(); });
+    body.querySelectorAll('[data-src]').forEach(bt => bt.onclick = () => { src = bt.dataset.src; body.querySelectorAll('[data-src]').forEach(x => x.setAttribute('aria-pressed', x === bt)); $('.ip-lang', body).hidden = src !== 'arasaac'; licTxt(); run(); });
+    body.querySelectorAll('[data-ilang]').forEach(bt => bt.onclick = () => { lang = bt.dataset.ilang; body.querySelectorAll('[data-ilang]').forEach(x => x.setAttribute('aria-pressed', x === bt)); run(); });
     grid.onclick = e => { const it = e.target.closest('[data-i]'); if (!it) return; const r = res[+it.dataset.i]; closeDlg(); const c = cleanImgs([Object.assign({ k: '_' }, r)])[0]; if (c) { delete c.k; done(c); } };
     $('#ipFile', body).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const d = await shrinkPhoto(f); closeDlg(); done({ src: d, by: '', lic: '', link: '', from: 'photo' }); } catch (err) { alertBox(T('importErr')); } };
     licTxt(); q.focus(); if (q.value.trim()) run();
