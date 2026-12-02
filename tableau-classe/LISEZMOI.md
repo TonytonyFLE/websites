@@ -331,3 +331,8 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.36.2 (2.12.2026)
 - Page élève : DidacApp.receiveFile(fichier) importe le fichier .didac envoyé par le prof (copie hors ligne, bouton dans Mon cahier). Refuse proprement un renvoi d’élève ou un fichier abîmé.
+
+## v1.37.0 (2.12.2026)
+- Fonds « trame de cahier » (bouton Fond) : lignes, petits carreaux 5 mm, grands carreaux Seyès, papier pointé, avec marge rose. Aussi dans les partages et les modèles.
+- « Cahier ouvert » (bouton Fond) : double page avec spirale au milieu sur grand écran ; une seule page sous 760 px et en vue téléphone.
+- DidacApp.addPage(nom, { bg, book, widgets: [{ type, box: [x, y, w, h] en fractions 0-1, state }] }) crée un modèle de page dans le cours courant et l’ouvre (types limités à STUDENT_TOOLS dans l’espace élève). DidacApp.TRAME_BGS.

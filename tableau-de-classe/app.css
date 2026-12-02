@@ -1285,6 +1285,22 @@ body.student.space .w-resize { display: block !important; }
 body.student.space .board.phone .w-mv { display: inline-flex !important; }
 body.student.space .dock .tool--all, body.student.space .dock .phpick { display: none !important; }
 
+/* ---------- Trames de cahier (v1.37) : lignes, carreaux 5 mm, Seyès, points ; marge rose ---------- */
+.board[data-bg="lignes"], .board[data-bg="carreaux"], .board[data-bg="seyes"], .board[data-bg="points"] { --mg: linear-gradient(90deg, transparent 62px, rgba(232,80,122,.35) 62px, rgba(232,80,122,.35) 64px, transparent 64px); background-color: var(--d-blanc); background-attachment: local; background-position: 0 0; }
+.board[data-bg="lignes"] { background-image: var(--mg), repeating-linear-gradient(transparent 0 31px, #d8eef6 31px 32px); background-size: auto; }
+.board[data-bg="carreaux"] { background-image: var(--mg), linear-gradient(#d8eef6 1px, transparent 1px), linear-gradient(90deg, #d8eef6 1px, transparent 1px); background-size: auto, 19px 19px, 19px 19px; }
+.board[data-bg="seyes"] { background-image: var(--mg), linear-gradient(#a9d6e8 1px, transparent 1px), linear-gradient(90deg, #a9d6e8 1px, transparent 1px), linear-gradient(#e2f2f8 1px, transparent 1px); background-size: auto, 32px 32px, 32px 32px, 8px 8px; }
+.board[data-bg="points"] { background-image: var(--mg), radial-gradient(circle, #9fcfe2 1.3px, transparent 1.6px); background-size: auto, 20px 20px; }
+/* cahier ouvert : double page avec spirale au milieu (écran large) ; une seule page en dessous de 760 px et en vue téléphone */
+.board.book::before { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, #faf7f2 3.5px, var(--d-gris3) 4.5px, transparent 5.2px) calc(50% + 0px) 14px / 12px 22px repeat-y,
+    linear-gradient(90deg, transparent calc(50% - 26px), rgba(0,0,0,.07) calc(50% - 6px), rgba(0,0,0,.14) 50%, rgba(0,0,0,.07) calc(50% + 6px), transparent calc(50% + 26px)),
+    linear-gradient(90deg, transparent calc(50% + 62px), rgba(232,80,122,.35) calc(50% + 62px), rgba(232,80,122,.35) calc(50% + 64px), transparent calc(50% + 64px)); }
+.board.book:not([data-bg="lignes"]):not([data-bg="carreaux"]):not([data-bg="seyes"]):not([data-bg="points"])::before { background-size: 12px 22px, auto, 0 0; }
+.board.book.phone::before { display: none; }
+@media (max-width: 760px) { .board.book::before { display: none; } }
+.bg-pop .book-btn { flex-basis: 100%; }
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */

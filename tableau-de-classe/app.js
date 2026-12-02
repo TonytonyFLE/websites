@@ -3077,7 +3077,7 @@ function renderBoard() {
   applyScale();
   p.opened = Date.now();
   S.recent = [p.id, ...(S.recent || []).filter(id => id !== p.id && S.pages.some(x => x.id === id))].slice(0, 4);
-  board.dataset.bg = p.bg || 'blanc'; board.classList.toggle('glass', !!p.glass);
+  board.dataset.bg = p.bg || 'blanc'; board.classList.toggle('glass', !!p.glass); board.classList.toggle('book', !!p.book);
   board.style.backgroundImage = p.bg === 'image' && p.bgImg ? `url("${p.bgImg}")` : '';
   PHL = PH ? phoneLayout(p) : new Map();
   p.widgets.forEach(wd => mountWidget(wd)); phSpacer();
@@ -3175,7 +3175,13 @@ function removeWidget(id) {
 /* ---------- Dock ---------- */
 const BGS = [['blanc', '#FFFFFF'], ['gris1', '#DADADA'], ['rot', '#88004A'], ['gelb', '#F5C300'], ['orange', '#F07D00'], ['blau', '#29B8D8'], ['gruen', '#8CC63F'], ['pink', '#E8507A'],
   ['aurore', 'radial-gradient(circle at 20% 25%, #E8507A, transparent 60%), radial-gradient(circle at 80% 80%, #F07D00, transparent 60%), #88004A'],
-  ['lagune', 'radial-gradient(circle at 25% 25%, #8CC63F, transparent 60%), radial-gradient(circle at 80% 75%, #88004A, transparent 65%), #29B8D8']];
+  ['lagune', 'radial-gradient(circle at 25% 25%, #8CC63F, transparent 60%), radial-gradient(circle at 80% 75%, #88004A, transparent 65%), #29B8D8'],
+  // trames de cahier (v1.37)
+  ['lignes', 'linear-gradient(90deg, transparent 6px, rgba(232,80,122,.5) 6px 7px, transparent 7px), repeating-linear-gradient(#fff 0 6px, #b9dfee 6px 7px)'],
+  ['carreaux', 'linear-gradient(90deg, transparent 6px, rgba(232,80,122,.5) 6px 7px, transparent 7px), repeating-linear-gradient(#fff 0 4px, #b9dfee 4px 5px), repeating-linear-gradient(90deg, transparent 0 4px, #b9dfee 4px 5px), #fff'],
+  ['seyes', 'linear-gradient(90deg, transparent 6px, rgba(232,80,122,.5) 6px 7px, transparent 7px), repeating-linear-gradient(transparent 0 2px, #d8eef6 2px 3px), repeating-linear-gradient(transparent 0 11px, #8fc9e0 11px 12px), repeating-linear-gradient(90deg, transparent 0 11px, #8fc9e0 11px 12px), #fff'],
+  ['points', 'linear-gradient(90deg, transparent 6px, rgba(232,80,122,.5) 6px 7px, transparent 7px), radial-gradient(circle, #8fc9e0 1px, transparent 1.3px) 0 0 / 6px 6px, #fff']];
+const TRAME_BGS = ['lignes', 'carreaux', 'seyes', 'points'];
 /* Outils rangés en familles ; la barre du bas montre seulement les favoris + « Tous les outils » */
 const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'poll', 'plan', 'homework']],
   ['act', ['flash', 'exo', 'goose', 'dice']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'sticker', 'draw', 'rec', 'calc']]];
@@ -3216,7 +3222,8 @@ function renderDock() {
     + `<button class="tool tool--all" data-act="allTools" title="${T('allToolsHint')}">${ALL_SVG}<span>${T('allTools')}</span></button>` + `<span class="sp"></span><span class="dock-sep"></span>
     <div class="bgpick"><button type="button" class="bg-cur" data-act="bgpop" aria-expanded="false" aria-controls="bgPop" title="${T('background')}"><span class="bg-dot" style="background:${p.bg === 'image' ? 'linear-gradient(135deg, #29B8D8, #8CC63F 50%, #F5C300)' : ((BGS.find(b => b[0] === p.bg) || BGS[0])[1])}"></span><span class="lbl-s">${T('background')}</span></button>
     <div class="bg-pop" id="bgPop" role="group" aria-label="${T('background')}" hidden>${BGS.map(([k, c]) => `<button class="sw" style="background:${c}" data-bg="${k}" aria-pressed="${p.bg === k}" aria-label="${T('bg_' + k)}" title="${T('bg_' + k)}"></button>`).join('')}
-    <label class="btn btn--s btn--ghost" title="${T('bgImageHint')}" ${p.bg === 'image' ? 'style="background:var(--d-gris1)"' : ''}>${T('bg_image')}<input type="file" accept="image/*" hidden data-role="bgimg"></label></div>
+    <label class="btn btn--s btn--ghost" title="${T('bgImageHint')}" ${p.bg === 'image' ? 'style="background:var(--d-gris1)"' : ''}>${T('bg_image')}<input type="file" accept="image/*" hidden data-role="bgimg"></label>
+    <button type="button" class="btn btn--s ${p.book ? '' : 'btn--ghost'} book-btn" data-act="book" aria-pressed="${!!p.book}" title="${T('bookHint')}">${T('bookView')}</button></div>
     <button class="btn btn--s ${p.glass ? '' : 'btn--ghost'} glass-btn" data-act="glass" aria-pressed="${!!p.glass}" title="${T('glassHint')}">${T('glass')}</button></div>
     <span class="dock-sep"></span><div class="phpick"><button class="btn btn--s ${PHONE_PREV ? '' : 'btn--ghost'}" data-act="phone" aria-pressed="${PHONE_PREV}" title="${T('phoneHint')}">${PHONE_SVG}<span>${T('phoneView')}</span></button>${PHONE_PREV && p.widgets.some(w => w.m) ? `<button class="btn btn--s btn--ghost" data-act="phoneReset" title="${T('phoneResetHint')}">${T('phoneReset')}</button>` : ''}</div>`;
 }
@@ -3238,6 +3245,7 @@ $('#dock').addEventListener('click', e => {
   if (e.target.closest('[data-act=phone]')) { PHONE_PREV = !PHONE_PREV; document.body.classList.toggle('phone-prev', PHONE_PREV); renderBoard(); return; }
   if (e.target.closest('[data-act=phoneReset]')) { confirmBox(T('phoneResetQ'), T('phoneReset')).then(ok => { if (!ok) return; page().widgets.forEach(w => { delete w.m; }); save(); renderBoard(); }); return; }
   if (e.target.closest('[data-act=glass]')) { const p = page(); p.glass = !p.glass; if (!p.glass) delete p.glass; board.classList.toggle('glass', !!p.glass); save(); renderDock(); glassTune(); return; }
+  if (e.target.closest('[data-act=book]')) { const p = page(); p.book = !p.book; if (!p.book) delete p.book; board.classList.toggle('book', !!p.book); save(); renderDock(); const pop = $('#bgPop'), bp = $('[data-act=bgpop]'); if (pop && bp) { pop.hidden = false; bp.setAttribute('aria-expanded', 'true'); const r = bp.getBoundingClientRect(); pop.style.bottom = Math.round(innerHeight - r.top + 8) + 'px'; pop.style.left = Math.round(Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8))) + 'px'; } return; }
   const bg = e.target.closest('[data-bg]'); if (bg) { const p = page(); p.bg = bg.dataset.bg; delete p.bgImg; board.dataset.bg = p.bg; board.style.backgroundImage = ''; save(); renderDock(); glassTune(); }
 });
 $('#dock').addEventListener('change', async e => {
@@ -3343,7 +3351,7 @@ const BUILTIN_TPL = [
 function boardBox() { const r = board.getBoundingClientRect(); return { W: Math.max(600, r.width), H: Math.max(400, r.height) }; }
 function pageFromTemplate(tpl) {
   const { W, H } = boardBox();
-  const p = newPage(tpl.builtin ? T(tpl.name) : tpl.name); p.bg = tpl.bg || 'blanc'; if (tpl.bgImg) p.bgImg = tpl.bgImg; if (tpl.glass) p.glass = true; p.ref = { w: Math.round(W), h: Math.round(H) };
+  const p = newPage(tpl.builtin ? T(tpl.name) : tpl.name); p.bg = tpl.bg || 'blanc'; if (tpl.bgImg) p.bgImg = tpl.bgImg; if (tpl.glass) p.glass = true; if (tpl.book) p.book = true; p.ref = { w: Math.round(W), h: Math.round(H) };
   p.widgets = tpl.widgets.filter(w => WIDGETS[w[0]]).map(([type, x, y, w, h, st]) => {
     const wd = { id: uid(), type, x: Math.round(x * W), y: Math.round(y * H), w: Math.round(w * W), h: Math.round(h * H), z: ++S.z,
       state: Object.assign(WIDGETS[type].init(), typeof st === 'function' ? st() : JSON.parse(JSON.stringify(st || {}))) };
@@ -3363,7 +3371,7 @@ function saveAsTemplate(i) {
       // l'état des widgets est copié, sauf les résultats du moment (tirages, votes, chronos en cours)
       const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, flash: { pos: 0, known: [], flipped: false } };
       const widgets = p.widgets.map(w => [w.type, +(w.x / W).toFixed(3), +(w.y / H).toFixed(3), +(w.w / W).toFixed(3), +(w.h / H).toFixed(3), Object.assign(JSON.parse(JSON.stringify(w.state || {})), reset[w.type] || {})]);
-      S.templates = S.templates || []; S.templates.push({ id: uid(), name, bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, glass: p.glass || undefined, widgets, created: Date.now() });
+      S.templates = S.templates || []; S.templates.push({ id: uid(), name, bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, glass: p.glass || undefined, book: p.book || undefined, widgets, created: Date.now() });
       if (!save(true)) { S.templates.pop(); alertBox(T('storageFull')); return; }
       closeDlg(); toast(T('tplSaved').replace('{n}', esc(name)));
     };
@@ -3578,7 +3586,7 @@ function imgPicker(q0, done, back) {
     licTxt(); q.focus(); if (q.value.trim()) run();
   });
 }
-const SHARE_BGS = ['blanc', 'gris1', 'rot', 'gelb', 'orange', 'blau', 'gruen', 'pink', 'aurore', 'lagune', 'image'];
+const SHARE_BGS = ['blanc', 'gris1', 'rot', 'gelb', 'orange', 'blau', 'gruen', 'pink', 'aurore', 'lagune', 'lignes', 'carreaux', 'seyes', 'points', 'image'];
 const FREE_KEYS = new Set(['vals', 'text', 'title', 'label', 'q', 'list', 'name', 'n', 'url', 't', 'f', 'b', 'msg', 'labels', 'names', 'items', 'cls', 'topic']);
 // nettoie l'état d'un outil reçu par lien : nombres → nombres, textes libres gardés (toujours affichés échappés), le reste limité à des mots simples
 function cleanState(type, st) {
@@ -3629,7 +3637,7 @@ function cleanRich(html) {
 function buildShare(pageIdx, meta) {
   const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [], running: false }, flash: { pos: 0, known: [], flipped: false, order: [] }, exo: { play: null, view: 'play' }, goose: { teams: [], view: 'setup', winner: null, card: null, decks: {}, deck: [] } };
   const listIds = new Set(), pages = pageIdx.map(i => S.pages[i]).map(p => ({
-    name: p.name || pageName(p, S.pages.indexOf(p)), bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, ref: p.ref, glass: p.glass ? true : undefined,
+    name: p.name || pageName(p, S.pages.indexOf(p)), bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, ref: p.ref, glass: p.glass ? true : undefined, book: p.book ? true : undefined,
     widgets: p.widgets.filter(w => WIDGETS[w.type] && w.type !== 'rec').map(w => {
       const st = JSON.parse(JSON.stringify(w.state || {}));
       if (st.listId) listIds.add(st.listId); if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) listIds.add(t.listId); });
@@ -3654,6 +3662,7 @@ function acceptShare(pkg, group) {
     const p = newPage(String(pg.name || '').slice(0, 120), c.id); p.pinned = true;
     if (pg.ref && +pg.ref.w > 50 && +pg.ref.h > 50 && +pg.ref.w < 10000 && +pg.ref.h < 10000) p.ref = { w: Math.round(+pg.ref.w), h: Math.round(+pg.ref.h) };
     if (pg.glass === true) p.glass = true;
+    if (pg.book === true) p.book = true;
     p.bg = SHARE_BGS.includes(pg.bg) ? pg.bg : 'blanc'; if (p.bg === 'image') { if (DATA_IMG.test(pg.bgImg || '')) p.bgImg = pg.bgImg; else p.bg = 'blanc'; }
     p.widgets = (Array.isArray(pg.widgets) ? pg.widgets : []).slice(0, 60).filter(w => w && WIDGETS[w.type]).map(w => {
       const st = cleanState(w.type, w.state); if (st.listId) st.listId = listMap[st.listId] || ''; if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) t.listId = listMap[t.listId] || ''; });
@@ -3810,7 +3819,15 @@ window.DidacApp = {
   receiveFile, // page élève : importer un fichier .didac du prof
   openSpace, ownSpaces, leaveSpace, get space() { return SPACE; }, STUDENT_TOOLS, // espace créatif de l'élève (Mon cahier)
   imgPicker, cleanImgs, // recherche d'images (flashcards), réutilisée par Mon cahier (eleve/cahier.js)
-  addPage(name) { const p = newPage(name); p.pinned = true; save(); renderTabs(); return p.id; },
+  // addPage(nom) : page vide (non ouverte). addPage(nom, { bg, book, widgets: [{ type, box: [x, y, w, h] en fractions 0-1, state }] }) : modèle de page, créée dans le cours courant et ouverte.
+  addPage(name, o) {
+    if (!o || typeof o !== 'object') { const p = newPage(name); p.pinned = true; save(); renderTabs(); return p.id; }
+    const ok = t => WIDGETS[t] && (!SPACE || STUDENT_TOOLS.includes(t)), f = v => Math.max(0, Math.min(1, +v || 0));
+    const tpl = { name: String(name || '').slice(0, 120), bg: SHARE_BGS.includes(o.bg) && o.bg !== 'image' ? o.bg : 'blanc', book: !!o.book,
+      widgets: (Array.isArray(o.widgets) ? o.widgets : []).slice(0, 40).filter(w => w && ok(w.type)).map(w => { const b = Array.isArray(w.box) ? w.box : [.05, .05, .4, .4]; return [w.type, f(b[0]), f(b[1]), Math.max(.05, f(b[2])), Math.max(.05, f(b[3])), cleanState(w.type, w.state || {})]; }) };
+    const p = pageFromTemplate(tpl); p.pinned = true; S.current = S.pages.indexOf(p); HOME = false; applyHome(); $('#sideQ').value = ''; save(); renderBoard(); renderTabs(); if (SPACE) spaceEvt(); return p.id;
+  },
+  TRAME_BGS,
   goPage(id) { const i = S.pages.findIndex(p => p.id === id); if (i < 0) return; S.current = i; HOME = false; applyHome(); save(); renderTabs(); renderBoard(); },
   pageLabel(p, j) { return (S.courses.length > 1 ? courseName(courseById(p.course)) + ' · ' : '') + pageName(p, j); }
 };

@@ -105,6 +105,7 @@ window.DIDAC_I18N.it = {
   fcStartFront: 'Inizia dal fronte', fcStartBack: 'Inizia dal retro', fcImgA: 'con la risposta', fcImgQ: 'con la domanda', fcImgOff: 'nascoste', fcImgOn: 'visibili',
   calcDeg: 'Gradi (DEG)', calcRad: 'Radianti (RAD)', calcExpr: 'Calcolo', calcHist: 'Ultimi calcoli', calcHistClear: 'Cancella cronologia', calcReuse: 'Riprendi questo calcolo', calcErr: 'Errore: controlla il calcolo.',
   fileFromStudent: 'Questo file è stato rinviato da un allievo: solo il docente può aprirlo (pagina docente).',
+  bg_lignes: 'Quaderno a righe', bg_carreaux: 'Quadretti (5 mm)', bg_seyes: 'Rigatura francese (Seyès)', bg_points: 'Carta a puntini', bookView: 'Quaderno aperto', bookHint: 'Doppia pagina con spirale al centro su schermo grande (una pagina sul telefono)',
   pagesTitle: 'Pagine', pinnedPages: '★ Fissate', otherPages: 'Altre pagine', filterPages: 'Filtra le pagine…', toggleSide: 'Mostra / nascondi il pannello delle pagine', hideSide: 'Nascondi il pannello delle pagine',
   allPages: 'Tutte le pagine', pinTab: 'Fissa in cima al pannello', unpinTab: 'Non fissare più', nTools: '{n} strumento/i', openedOn: 'aperta il', noPageFound: 'Nessuna pagina trovata.',
   pageSearchPh: 'Cerca una pagina (nome, data, contenuto)…', sortBy: 'Ordina', sort_recent: 'Aperte di recente', sort_name: 'Nome A → Z', sort_nameDesc: 'Nome Z → A', sort_order: 'Ordine delle schede',
