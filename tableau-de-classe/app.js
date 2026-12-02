@@ -3724,7 +3724,7 @@ function receiveDlg(pkg, opt) {
    le nom de groupe est demandé ensuite, facultatif : fermer la fenêtre (clic à côté, Échap, Annuler) ne change rien */
 function studentReceive(pkg, opt) {
   let id;
-  try { id = acceptShare(pkg, ''); } catch (e) { document.body.classList.remove('student', 'dock-hidden'); alertBox(T('importErr')); return; }
+  try { id = acceptShare(pkg, ''); } catch (e) { if (!STUDENT_PAGE) document.body.classList.remove('student', 'dock-hidden'); alertBox(T('importErr')); return null; }
   const c = courseById(id); if (opt.src && c) { c.shared.src = opt.src; save(); }
   enterStudent(id);
   openDlg(`<h2>${T('recvTitle')}</h2><p><b>${esc(String(pkg.title || ''))}</b> · ${T('nPages').replace('{n}', (pkg.pages || []).length)}</p>
@@ -3739,6 +3739,15 @@ function studentReceive(pkg, opt) {
     $('#rvOk', body).onclick = done;
     g.onchange = () => { const v = g.value.trim().slice(0, 60), cc = courseById(id); if (v && cc) { cc.shared.group = v; cc.name = `${cc.shared.title} · ${v}`; save(); } }; // gardé même si la fenêtre se ferme autrement
   });
+  return id;
+}
+/* Page élève : importer le fichier .didac envoyé par le prof (copie hors ligne, utilisé par Mon cahier). Promesse : id du cours ou null. */
+async function receiveFile(file) {
+  if (!STUDENT_PAGE || !file) return null;
+  let pkg; try { pkg = JSON.parse(await readTextFile(file)); } catch (e) { pkg = null; }
+  if (!pkg || pkg.app !== 'didac-share' || !Array.isArray(pkg.pages)) { alertBox(T('importErr')); return null; }
+  if (pkg.from === 'eleve') { alertBox(T('fileFromStudent')); return null; }
+  return studentReceive(pkg, {}) || null;
 }
 /* adresse des liens : prof → page élève (eleve/), élève qui renvoie → page prof */
 function shareBase(toProf) {
@@ -3798,6 +3807,7 @@ window.DidacApp = {
   T, esc, cleanHTML, uid, h, $, LS, ICON, pad, todayISO, locale, download, exportPDF, openDlg, closeDlg, confirmBox, openClasses,
   get state() { return S; }, WIDGETS, classById, save, addWidget, iconPicker, exportBoard,
   mountCalc, SciCalc, // calculatrice scientifique réutilisable (Mon cahier)
+  receiveFile, // page élève : importer un fichier .didac du prof
   openSpace, ownSpaces, leaveSpace, get space() { return SPACE; }, STUDENT_TOOLS, // espace créatif de l'élève (Mon cahier)
   imgPicker, cleanImgs, // recherche d'images (flashcards), réutilisée par Mon cahier (eleve/cahier.js)
   addPage(name) { const p = newPage(name); p.pinned = true; save(); renderTabs(); return p.id; },

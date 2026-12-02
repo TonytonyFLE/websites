@@ -328,3 +328,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.36.1 (2.12.2026)
 - Page élève : espace créatif de l’élève (pour Mon cahier). DidacApp.openSpace({id, name}) ouvre (ou crée) le cours « own-id » : barre d’outils limitée (texte, carte mentale, dessin, image, sticker, flashcards, exercice, minuteur, chronomètre, dé, calculatrice, tirage au sort), l’élève ajoute, renomme, déplace et supprime ses pages. Pas de classes, groupes, plan de classe, présences, devoirs ni espace prof.
 - Le mode tient au rechargement (sessionStorage student-space). DidacApp.ownSpaces(), DidacApp.leaveSpace(), DidacApp.space, événement window « didac-space ».
+
+## v1.36.2 (2.12.2026)
+- Page élève : DidacApp.receiveFile(fichier) importe le fichier .didac envoyé par le prof (copie hors ligne, bouton dans Mon cahier). Refuse proprement un renvoi d’élève ou un fichier abîmé.
