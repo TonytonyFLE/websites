@@ -99,6 +99,11 @@ I.en = { space: 'Creative space', spaceHint: 'Your free pages for this subject: 
     unlockT: 'My notebook is locked', unlock: 'Open', pwWrong: 'Wrong password.', forgot: 'Forgot your password?', forgotT: 'The password cannot be recovered. You can restore a backup or erase everything and start again.', wipe: 'Erase everything', wipeQ: 'Erase the whole notebook from this device?',
     backup: 'Back up', restore: 'Restore', backupHint: 'Your notebook is only on this device. Back it up regularly (file).', restoreQ: 'Replace your notebook with this backup?', restored: 'Notebook restored.', badFile: 'Unreadable file.', settings: 'Settings', privacy: 'Your notebook stays on this device: neither your teacher nor Didac can see it.',
     full: 'Storage full: remove photos or make a backup.', toCahier: 'My notebook', imgCredit: 'Image' };
+/* textes du cahier « façon cahier » (v0.7) : remplacent les anciens */
+Object.assign(I.fr, { shelf: "Mes cahiers", hello: "Salut ! 👋", helloSub: "Choisis un cahier, écris, dessine, révise.", nPages: "{n} p.", nCards: "{n} fiches", newBook: "Nouveau cahier", reviewNow: "Réviser maintenant", tPages: "Mes pages", tCards: "Fiches", tNotes: "Brouillon", pagesHint: "Tes pages à toi : texte, dessins, cartes mentales, images, exercices… Crée une page et utilise la barre d’outils en bas.", newPage: "Nouvelle page", pageN: "Page {n}", reloadHint: "Recharge la page pour activer tes pages.", cardsHint: "Crée tes paquets de fiches et révise-les. Les étoiles montrent ce que tu sais déjà.", profHint: "Les leçons que ton prof t’a envoyées. Range-les dans ce cahier.", icon: "Image du cahier", seqs: "Du prof", seqsNone: "Rien reçu pour l’instant. Ouvre le lien que ton prof t’envoie : la leçon apparaîtra ici.", importSeq: "Importer les fiches d’une leçon du prof", importNone: "Aucune liste de fiches dans les leçons du prof.", linkSeq: "Ranger ici", seqLinked: "Leçons du prof dans ce cahier", addFolder: "+ Cahier", noFolder: "Crée ton premier cahier : un par matière, par exemple.", folders: "Mes cahiers", flash: "Fiches", addDeck: "+ Paquet de fiches", folderOf: "Cahier", folderCreate: "Créer le cahier « {n} »", folderLink: "Ranger dans un cahier existant", folderNone: "Pas de cahier", folderQ: "Le cours « {n} » n’a pas encore de cahier.", toCahier: "Mon cahier" });
+Object.assign(I.de, { shelf: "Meine Hefte", hello: "Hallo! 👋", helloSub: "Wähle ein Heft: schreiben, zeichnen, lernen.", nPages: "{n} S.", nCards: "{n} Karten", newBook: "Neues Heft", reviewNow: "Jetzt lernen", tPages: "Meine Seiten", tCards: "Lernkarten", tNotes: "Notizblock", pagesHint: "Deine eigenen Seiten: Text, Zeichnungen, Mindmaps, Bilder, Übungen… Erstelle eine Seite und nutze die Werkzeugleiste unten.", newPage: "Neue Seite", pageN: "Seite {n}", reloadHint: "Lade die Seite neu, um deine Seiten zu aktivieren.", cardsHint: "Erstelle Kartenstapel und lerne sie. Die Sterne zeigen, was du schon kannst.", profHint: "Lektionen, die dir deine Lehrperson geschickt hat. Lege sie in dieses Heft.", icon: "Bild des Hefts", seqs: "Von der Lehrperson", seqsNone: "Noch nichts erhalten. Öffne den Link deiner Lehrperson: Die Lektion erscheint hier.", importSeq: "Karten aus einer Lektion importieren", importNone: "Keine Kartenliste in den Lektionen.", linkSeq: "Hier ablegen", seqLinked: "Lektionen in diesem Heft", addFolder: "+ Heft", noFolder: "Erstelle dein erstes Heft, zum Beispiel eines pro Fach.", folders: "Meine Hefte", flash: "Lernkarten", addDeck: "+ Kartenstapel", folderOf: "Heft", folderCreate: "Heft «{n}» erstellen", folderLink: "In ein bestehendes Heft legen", folderNone: "Kein Heft", folderQ: "Das Fach «{n}» hat noch kein Heft." });
+Object.assign(I.it, { shelf: "I miei quaderni", hello: "Ciao! 👋", helloSub: "Scegli un quaderno: scrivi, disegna, ripassa.", nPages: "{n} pag.", nCards: "{n} carte", newBook: "Nuovo quaderno", reviewNow: "Ripassa ora", tPages: "Le mie pagine", tCards: "Flashcard", tNotes: "Brutta copia", pagesHint: "Le tue pagine: testo, disegni, mappe mentali, immagini, esercizi… Crea una pagina e usa la barra degli strumenti in basso.", newPage: "Nuova pagina", pageN: "Pagina {n}", reloadHint: "Ricarica la pagina per attivare le tue pagine.", cardsHint: "Crea i tuoi mazzi e ripassali. Le stelle mostrano ciò che sai già.", profHint: "Le lezioni che il docente ti ha inviato. Mettile in questo quaderno.", icon: "Immagine del quaderno", seqs: "Dal docente", seqsNone: "Ancora niente. Apri il link del docente: la lezione apparirà qui.", importSeq: "Importa le carte di una lezione", importNone: "Nessuna lista di carte nelle lezioni.", linkSeq: "Metti qui", seqLinked: "Lezioni in questo quaderno", addFolder: "+ Quaderno", noFolder: "Crea il tuo primo quaderno, per esempio uno per materia.", folders: "I miei quaderni", flash: "Flashcard", addDeck: "+ Mazzo", folderOf: "Quaderno", folderCreate: "Crea il quaderno «{n}»", folderLink: "Metti in un quaderno esistente", folderNone: "Nessun quaderno", folderQ: "La materia «{n}» non ha ancora un quaderno." });
+Object.assign(I.en, { shelf: "My notebooks", hello: "Hi! 👋", helloSub: "Pick a notebook: write, draw, review.", nPages: "{n} p.", nCards: "{n} cards", newBook: "New notebook", reviewNow: "Review now", tPages: "My pages", tCards: "Flashcards", tNotes: "Scratchpad", pagesHint: "Your own pages: text, drawings, mind maps, images, exercises… Create a page and use the toolbar at the bottom.", newPage: "New page", pageN: "Page {n}", reloadHint: "Reload the page to enable your pages.", cardsHint: "Make your decks and review them. The stars show what you already know.", profHint: "Lessons your teacher sent you. Keep them in this notebook.", icon: "Notebook picture", seqs: "From my teacher", seqsNone: "Nothing received yet. Open the link your teacher sends you: the lesson will appear here.", importSeq: "Import cards from a lesson", importNone: "No card list in the lessons.", linkSeq: "Keep here", seqLinked: "Lessons in this notebook", addFolder: "+ Notebook", noFolder: "Create your first notebook, for example one per subject.", folders: "My notebooks", flash: "Flashcards", addDeck: "+ Deck", folderOf: "Notebook", folderCreate: "Create the notebook “{n}”", folderLink: "Put in an existing notebook", folderNone: "No notebook", folderQ: "The subject “{n}” has no notebook yet." });
 const lang = () => (A.state && I[A.state.lang]) ? A.state.lang : 'fr';
 const t = (k, v) => { let s = (I[lang()] || I.fr)[k] || I.fr[k] || k; if (v) Object.keys(v).forEach(x => { s = s.replace('{' + x + '}', v[x]); }); return s; };
 
@@ -110,7 +115,7 @@ function clean(d) { // tout ce qui vient d'un fichier ou du stockage est vérifi
   const o = blank(); if (!d || typeof d !== 'object') return o;
   const imgOk = im => im && typeof im.src === 'string' && (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(im.src) && im.src.length < 160000 || /^https:\/\/(static\.arasaac\.org\/pictograms\/\d{1,7}\/\d{1,7}_(300|500)\.png|api\.openverse\.org\/v1\/images\/[0-9a-f-]{36}\/thumb\/)$/.test(im.src))
     ? { src: im.src, by: str(im.by, 160), lic: str(im.lic, 60), link: /^https:\/\/[^\s"<>]+$/.test(im.link || '') ? str(im.link, 400) : '', from: ['arasaac', 'openverse', 'photo'].includes(im.from) ? im.from : 'photo' } : null;
-  o.folders = (Array.isArray(d.folders) ? d.folders : []).slice(0, 200).map(f => ({ id: str(f.id, 40) || uid(), name: str(f.name, 80) || '?', color: COLORS.includes(f.color) ? f.color : 'gelb', archived: !!f.archived, notes: str(f.notes, 100000),
+  o.folders = (Array.isArray(d.folders) ? d.folders : []).slice(0, 200).map(f => ({ id: str(f.id, 40) || uid(), name: str(f.name, 80) || '?', color: COLORS.includes(f.color) ? f.color : 'gelb', archived: !!f.archived, notes: str(f.notes, 100000), icon: /^[a-z0-9-]{1,40}$/.test(f.icon || '') ? f.icon : 'book-reading', spaceUsed: !!f.spaceUsed,
     seqs: (Array.isArray(f.seqs) ? f.seqs : []).slice(0, 100).map(s => str(s, 80)),
     decks: (Array.isArray(f.decks) ? f.decks : []).slice(0, 100).map(k => ({ id: str(k.id, 40) || uid(), name: str(k.name, 80) || '?',
       cards: (Array.isArray(k.cards) ? k.cards : []).slice(0, 2000).map(c => ({ id: str(c.id, 40) || uid(), q: str(c.q, 400), a: str(c.a, 400), img: imgOk(c.img), box: Math.max(0, Math.min(5, +c.box || 0)), due: ISO_RE.test(c.due) ? c.due : '' })) })) }));
@@ -187,43 +192,51 @@ function show(on) { root.hidden = !on; document.body.classList.toggle('chr-on', 
 const go = v => { view = v; render(); root.scrollTop = 0; };
 
 function shell(inner, back) {
-  const nav = [['home', t('home')], ['week', t('week')], ['folders', t('folders')]];
-  const cur = view.v === 'folder' || view.v === 'deck' || view.v === 'play' ? 'folders' : view.v;
+  const nav = [['home', t('shelf'), 'book-reading'], ['week', t('week'), 'blank-calendar']];
+  const cur = view.v === 'week' ? 'week' : 'home';
   return `<div class="chr-in">
-    <nav class="chr-nav" aria-label="${esc(t('title'))}">${nav.map(([k, l]) => `<button type="button" data-go="${k}" aria-current="${cur === k ? 'page' : 'false'}">${esc(l)}</button>`).join('')}
-      <span class="chr-sp"></span>${A.mountCalc ? `<button type="button" class="chr-ic" data-act="calc" aria-label="${esc(A.T('w_calc'))}" title="${esc(A.T('w_calc'))}">🧮</button>` : ''}<button type="button" class="chr-ic" data-act="settings" aria-label="${esc(t('settings'))}" title="${esc(t('settings'))}">⚙</button>${key ? `<button type="button" class="chr-ic" data-act="lock" aria-label="${esc(t('lock'))}" title="${esc(t('lock'))}">🔒</button>` : ''}</nav>
+    <nav class="chr-nav" aria-label="${esc(t('title'))}">${nav.map(([k, l, ic]) => `<button type="button" data-go="${k}" aria-current="${cur === k ? 'page' : 'false'}"><span class="chr-ni">${ICO(ic, cur === k ? 'blanc' : 'couleur')}</span>${esc(l)}</button>`).join('')}
+      <span class="chr-sp"></span>${A.mountCalc ? `<button type="button" class="chr-tool" data-act="calc"><span class="chr-ni">${ICO('computer-pc-desktop')}</span><span class="chr-tl">${esc(A.T('w_calc'))}</span></button>` : ''}<button type="button" class="chr-tool" data-act="settings" aria-label="${esc(t('settings'))}"><span class="chr-ni">⚙</span><span class="chr-tl">${esc(t('settings'))}</span></button>${key ? `<button type="button" class="chr-tool" data-act="lock" aria-label="${esc(t('lock'))}"><span class="chr-ni">🔒</span></button>` : ''}</nav>
     ${back ? `<button type="button" class="chr-back" data-back="1">‹ ${esc(back)}</button>` : ''}
     ${inner}</div>`;
 }
 function render() {
   if (!root || root.hidden) return;
   if (locked) { renderLock(); return; }
-  const V = { home: vHome, week: vWeek, folders: vFolders, folder: vFolder, deck: vDeck, play: vPlay }[view.v] || vHome;
+  const V = { home: vHome, week: vWeek, folders: vHome, folder: vFolder, deck: vDeck, play: vPlay }[view.v] || vHome;
   V();
 }
+const ICO = (n, v) => (A.ICON ? A.ICON(n, v || 'couleur') : '');
+const ICONS = ['book-reading', 'dictionary-language-book', 'brain-cognitive', 'global-learning', 'paint-palette', 'music-note-1', 'computer-pc-desktop', 'lightbulb', 'star-1', 'heart', 'trophy', 'politics-speech', 'news-paper', 'camera-video', 'location-pin-3', 'magnifying-glass', 'user-multiple-group', 'graduation-cap'];
 
 /* --- Langue : même choix que le reste de la page élève (FR / DE / IT / EN) --- */
 const langBar = () => `<div class="seg-s chr-lang" role="group" aria-label="Langue / Sprache / Lingua / Language">${['fr', 'de', 'it', 'en'].map(l => `<button type="button" data-lang2="${l}" aria-pressed="${lang() === l}">${l.toUpperCase()}</button>`).join('')}</div>`;
 function setLang2(l) { const b = document.querySelector('#side [data-lang="' + l + '"]'); if (b) b.click(); }
 window.addEventListener('didac-lang', () => { const b = $('#btnCahier'); if (b) b.textContent = t('toCahier'); if (root) root.setAttribute('aria-label', t('title')); render(); });
 
-/* --- Accueil --- */
+/* --- Accueil : l'étagère de cahiers --- */
+const spaceOf = f => (A.ownSpaces ? A.ownSpaces() : []).find(x => x.id === f.id || x.courseId === 'own-' + f.id);
+const pagesOf = f => { const sp = spaceOf(f); return sp && A.state ? A.state.pages.filter(p => p.course === sp.courseId) : []; };
+const cover = f => { const np = pagesOf(f).length, nc = allCards(f).length, due = dueCount(f);
+  return `<button type="button" class="chr-cover c-${f.color}" data-folder="${esc(f.id)}"><span class="chr-spiral" aria-hidden="true"></span>
+    <span class="chr-label"><span class="chr-cico">${ICO(f.icon || 'book-reading')}</span><b>${esc(f.name)}</b></span>
+    <span class="chr-cstat">${esc(t('nPages', { n: np }))} · ${esc(t('nCards', { n: nc }))}</span>${due ? `<span class="chr-due">${due}</span>` : ''}</button>`; };
 function vHome() {
   const td = iso(new Date()), { hol, items } = dayItems(td);
-  const act = D.folders.filter(f => !f.archived), due = act.reduce((n, f) => n + dueCount(f), 0), S = seqCourses();
+  const act = D.folders.filter(f => !f.archived), arc = D.folders.filter(f => f.archived), due = act.reduce((n, f) => n + dueCount(f), 0), S = seqCourses();
   root.innerHTML = shell(`
-    <h1 class="chr-h1">${esc(t('title'))}</h1>
-    <div class="chr-grid2">
-      <section class="chr-card"><h2>${esc(t('today'))} <small>${esc(fmt(td))}</small></h2>
-        ${hol ? `<p class="chr-hol">${esc(t('holidayNow', { n: hol.name || t('holidays') }))}</p>` : ''}
-        ${items.length ? `<ul class="chr-day">${items.map(itemLi).join('')}</ul>` : `<p class="chr-muted">${esc(t('nothingToday'))}</p>`}</section>
-      <section class="chr-card"><h2>${esc(t('toReview'))}</h2>
-        <p>${esc(t('cardsDue', { n: due }))}</p>
-        <div class="chr-chips">${act.filter(f => dueCount(f)).map(f => `<button type="button" class="chr-chip c-${f.color}" data-folder="${esc(f.id)}">${esc(f.name)} · ${dueCount(f)}</button>`).join('')}</div></section>
-    </div>
-    <section class="chr-card"><h2>${esc(t('folders'))}</h2>${folderTiles(act)}</section>
-    <section class="chr-card"><h2>${esc(t('seqs'))}</h2>
-      ${S.length ? `<div class="chr-chips">${S.map(c => `<button type="button" class="btn btn--ghost btn--s" data-seq="${esc(c.id)}">${esc(seqName(c))}</button>`).join('')}</div>` : `<p class="chr-muted">${esc(t('seqsNone'))}</p>`}</section>
+    <header class="chr-hello"><h1>${esc(t('hello'))}</h1><p>${esc(t('helloSub'))}</p></header>
+    <div class="chr-today">${hol ? `<span class="chr-hol">${esc(t('holidayNow', { n: hol.name || t('holidays') }))}</span>` : ''}
+      <b>${esc(t('today'))}</b>${items.length ? items.map(it => { const f = it.folder && folder(it.folder);
+        return `<button type="button" class="chr-pill ${it.isRdv || it.type === 'autre' ? 'is-rdv' : 'c-' + (f ? f.color : 'gris1')}" ${f ? `data-folder="${esc(f.id)}"` : 'data-go="week"'}>${esc(it.start || '')} ${esc(it.name || (f && f.name) || '')}</button>`; }).join('')
+      : `<span class="chr-muted">${esc(t('nothingToday'))}</span>`}</div>
+    ${due ? `<button type="button" class="chr-postit" data-act="reviewDue"><b>${esc(t('cardsDue', { n: due }))}</b><span>${esc(t('reviewNow'))} →</span></button>` : ''}
+    <h2 class="chr-h2">${esc(t('shelf'))}</h2>
+    <div class="chr-shelf">${act.map(cover).join('')}
+      <button type="button" class="chr-cover chr-cover--new" data-act="addFolder"><span class="chr-plus">+</span><b>${esc(t('newBook'))}</b></button></div>
+    ${!act.length ? `<p class="chr-muted">${esc(t('noFolder'))}</p>` : ''}
+    ${S.length ? `<h2 class="chr-h2">${esc(t('seqs'))}</h2><div class="chr-mail">${S.map(c => `<button type="button" class="chr-letter" data-seq="${esc(c.id)}"><span class="chr-cico">${ICO('mail-send-envelope')}</span><b>${esc(seqName(c))}</b></button>`).join('')}</div>` : ''}
+    ${arc.length ? `<details class="chr-arc"><summary>${esc(t('archived'))} (${arc.length})</summary><div class="chr-shelf">${arc.map(cover).join('')}</div></details>` : ''}
     <p class="chr-muted chr-priv">${esc(t('privacy'))}</p>`);
   wire();
 }
@@ -232,8 +245,6 @@ const itemLi = it => {
   return `<li class="chr-it ${it.isRdv ? 'is-rdv' : it.type === 'autre' ? 'is-autre' : 'c-' + (f ? f.color : 'gris1')}" ${f ? `data-folder="${esc(f.id)}"` : ''}>
     <span class="chr-time">${esc(it.start || '')}${it.end ? '–' + esc(it.end) : ''}</span><b>${esc(it.name || (f && f.name) || '')}</b>${it.room ? `<span class="chr-room">${esc(it.room)}</span>` : ''}${it.isRdv ? `<span class="chr-tag">${esc(t('rdv'))}</span>` : ''}</li>`;
 };
-const folderTiles = L => L.length ? `<div class="chr-tiles">${L.map(f => `<button type="button" class="chr-tile c-${f.color}" data-folder="${esc(f.id)}"><b>${esc(f.name)}</b><span>${esc(t('cards', { n: allCards(f).length }))}${dueCount(f) ? ' · ' + esc(t('review', { n: dueCount(f) })) : ''}</span></button>`).join('')}</div>`
-  : `<p class="chr-muted">${esc(t('noFolder'))}</p>`;
 
 /* --- Horaire --- */
 /* Plages horaires (comme l'emploi du temps du prof) : modifiables, horaires de l'école par défaut.
@@ -373,51 +384,66 @@ function newTtDlg() {
   });
 }
 
-/* --- Dossiers --- */
-function vFolders() {
-  const act = D.folders.filter(f => !f.archived), arc = D.folders.filter(f => f.archived);
-  root.innerHTML = shell(`<h1 class="chr-h1">${esc(t('folders'))}</h1>${folderTiles(act)}
-    <div class="chr-row"><button type="button" class="btn btn--s" data-act="addFolder">${esc(t('addFolder'))}</button></div>
-    ${arc.length ? `<h2 class="chr-h2">${esc(t('archived'))}</h2>${folderTiles(arc)}` : ''}`);
-  wire();
-}
+/* --- Un cahier ouvert : couverture à gauche, intercalaires et pages à droite --- */
+function vFolders() { vHome(); }
 function vFolder() {
-  const f = folder(view.id); if (!f) { go({ v: 'folders' }); return; }
-  const tab = view.tab || (A.openSpace ? 'space' : 'flash'), S = seqCourses(), linked = S.filter(c => f.seqs.includes(c.id));
-  root.innerHTML = shell(`
-    <header class="chr-fh c-${f.color}"><h1>${esc(f.name)}</h1><div class="chr-row">
-      <button type="button" class="btn btn--ghost btn--s" data-act="fEdit">${esc(t('edit'))}</button>
-      <button type="button" class="btn btn--ghost btn--s" data-act="fArch">${esc(f.archived ? t('unarchive') : t('archive'))}</button></div></header>
-    <div class="seg-s chr-tabs" role="tablist">${[['space', t('space')], ['flash', t('flash')], ['notes', t('notes')], ['seqs', t('seqs')]].filter(x => x[0] !== 'space' || A.openSpace).map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-pressed="${tab === k}">${esc(l)}</button>`).join('')}</div>
-    ${tab === 'space' ? spaceTab(f) : tab === 'notes' ? `<textarea class="inp chr-notes" id="chNotes" placeholder="${esc(t('notesPh'))}">${esc(f.notes)}</textarea>`
-    : tab === 'seqs' ? `${linked.length ? `<div class="chr-chips">${linked.map(c => `<span class="chr-chip-w"><button type="button" class="btn btn--ghost btn--s" data-seq="${esc(c.id)}">${esc(seqName(c))}</button><button type="button" class="chr-x" data-unseq="${esc(c.id)}" aria-label="${esc(t('del'))}">✕</button></span>`).join('')}</div>` : `<p class="chr-muted">${esc(S.length ? t('seqLinked') + ' : –' : t('seqsNone'))}</p>`}
-        ${S.filter(c => !f.seqs.includes(c.id)).length ? `<div class="chr-row"><select class="inp" id="chSeqSel">${S.filter(c => !f.seqs.includes(c.id)).map(c => `<option value="${esc(c.id)}">${esc(seqName(c))}</option>`).join('')}</select><button type="button" class="btn btn--s" data-act="linkSeq">${esc(t('linkSeq'))}</button></div>` : ''}`
-    : `${f.decks.length ? `<div class="chr-tiles">${f.decks.map(k => { const n = k.cards.filter(isDue).length; return `<button type="button" class="chr-tile chr-deck" data-deck="${esc(k.id)}"><b>${esc(k.name)}</b><span>${esc(t('cards', { n: k.cards.length }))}${n ? ' · ' + esc(t('review', { n })) : ''}</span></button>`; }).join('')}</div>` : `<p class="chr-muted">${esc(t('noDeck'))}</p>`}
-       <div class="chr-row"><button type="button" class="btn btn--s" data-act="addDeck">${esc(t('addDeck'))}</button><button type="button" class="btn btn--ghost btn--s" data-act="importSeq">${esc(t('importSeq'))}</button></div>`}`, t('folders'));
+  const f = folder(view.id); if (!f) { go({ v: 'home' }); return; }
+  const tab = view.tab || 'pages', S = seqCourses(), linked = S.filter(c => f.seqs.includes(c.id));
+  const TABS = [['pages', t('tPages'), 'pencil'], ['cards', t('tCards'), 'cards'], ['notes', t('tNotes'), 'chat-bubble-square-write'], ['prof', t('seqs'), 'class-lesson']];
+  let body = '';
+  if (tab === 'pages') {
+    const P = pagesOf(f);
+    body = A.openSpace ? `<p class="chr-hint">${esc(t('pagesHint'))}</p><div class="chr-sheets">
+      <button type="button" class="chr-sheet chr-sheet--new" data-act="newPage"><span class="chr-plus">+</span><b>${esc(t('newPage'))}</b></button>
+      ${P.map((p, i) => `<button type="button" class="chr-sheet" data-page="${esc(p.id)}"><b>${esc(p.name || t('pageN', { n: i + 1 }))}</b>
+        <span class="chr-tools">${[...new Set((p.widgets || []).map(w => w.type))].slice(0, 6).map(ty => `<span class="chr-tool-tag">${esc(A.T('w_' + ty))}</span>`).join('')}</span></button>`).join('')}</div>`
+      : `<p class="chr-muted">${esc(t('reloadHint'))}</p>`;
+  } else if (tab === 'cards') {
+    const n = allCards(f).filter(isDue).length;
+    body = `<p class="chr-hint">${esc(t('cardsHint'))}</p><div class="chr-sheets">
+      <button type="button" class="chr-stack chr-stack--new" data-act="addDeck"><span class="chr-plus">+</span><b>${esc(t('addDeck').replace('+ ', ''))}</b></button>
+      ${f.decks.map(k => { const d = k.cards.filter(isDue).length, known = k.cards.filter(c => c.box >= 3).length;
+        return `<button type="button" class="chr-stack" data-deck="${esc(k.id)}"><b>${esc(k.name)}</b><span>${esc(t('cards', { n: k.cards.length }))}</span>
+          <span class="chr-stars" aria-label="${known}/${k.cards.length}">${'★'.repeat(Math.round(5 * known / Math.max(1, k.cards.length)))}${'☆'.repeat(5 - Math.round(5 * known / Math.max(1, k.cards.length)))}</span>${d ? `<span class="chr-due">${d}</span>` : ''}</button>`; }).join('')}</div>
+      <div class="chr-row"><button type="button" class="btn btn--ghost btn--s" data-act="importSeq">${esc(t('importSeq'))}</button></div>`;
+  } else if (tab === 'notes') {
+    body = `<textarea class="chr-paper" id="chNotes" placeholder="${esc(t('notesPh'))}">${esc(f.notes)}</textarea>`;
+  } else {
+    body = `<p class="chr-hint">${esc(t('profHint'))}</p>${linked.length ? `<div class="chr-mail">${linked.map(c => `<span class="chr-letter-w"><button type="button" class="chr-letter" data-seq="${esc(c.id)}"><span class="chr-cico">${ICO('mail-send-envelope')}</span><b>${esc(seqName(c))}</b></button><button type="button" class="chr-x" data-unseq="${esc(c.id)}" aria-label="${esc(t('del'))}">✕</button></span>`).join('')}</div>` : ''}
+      ${S.filter(c => !f.seqs.includes(c.id)).length ? `<div class="chr-row"><select class="inp" id="chSeqSel">${S.filter(c => !f.seqs.includes(c.id)).map(c => `<option value="${esc(c.id)}">${esc(seqName(c))}</option>`).join('')}</select><button type="button" class="btn btn--s" data-act="linkSeq">${esc(t('linkSeq'))}</button></div>` : (linked.length ? '' : `<p class="chr-muted">${esc(t('seqsNone'))}</p>`)}`;
+  }
+  root.innerHTML = shell(`<div class="chr-book">
+    <aside class="chr-left"><div class="chr-band c-${f.color}"><span class="chr-cico">${ICO(f.icon || 'book-reading')}</span><b>${esc(f.name)}</b></div>
+      <div class="chr-dividers" role="tablist">${TABS.map(([k, l, ic], i) => `<button type="button" role="tab" class="chr-div d${i}" data-tab="${k}" aria-selected="${tab === k}"><span class="chr-ni">${ICO(ic)}</span><span>${esc(l)}</span><small>${esc(tabCount(f, k))}</small></button>`).join('')}</div>
+      <span class="chr-bacts"><button type="button" class="chr-mini" data-act="fEdit">✎ ${esc(t('edit'))}</button><button type="button" class="chr-mini" data-act="fArch">${esc(f.archived ? t('unarchive') : t('archive'))}</button></span></aside>
+    <span class="chr-binding" aria-hidden="true"></span>
+    <section class="chr-right"><h2 class="chr-ptitle">${esc((TABS.find(x => x[0] === tab) || [])[1] || '')}</h2>${body}</section></div>`, t('shelf'));
   wire();
   const ta = $('#chNotes', root); if (ta) ta.addEventListener('input', () => { f.notes = ta.value.slice(0, 100000); save(); });
 }
-/* Espace créatif : pages libres de l'élève avec une partie des outils du tableau (DidacApp.openSpace) */
-function spaceTab(f) {
-  const sp = (A.ownSpaces ? A.ownSpaces() : []).find(x => x.id === f.id || x.courseId === 'own-' + f.id);
-  return `<section class="chr-card chr-space"><h2>${esc(t('space'))}</h2><p>${esc(t('spaceHint'))}</p>
-    ${sp ? `<p class="chr-muted">${esc(t('spacePages', { n: sp.pages }))}</p>` : ''}
-    <div class="chr-row"><button type="button" class="btn" data-act="openSpace">${esc(sp ? t('spaceOpen') : t('spaceNew'))}</button></div>
-    <p class="chr-muted">${esc(t('spaceBack'))}</p></section>`;
+const tabCount = (f, k) => k === 'pages' ? String(pagesOf(f).length) : k === 'cards' ? String(allCards(f).length) : k === 'prof' ? String(seqCourses().filter(c => f.seqs.includes(c.id)).length) : '';
+function openPage(f, pageId) {
+  if (!A.openSpace || !A.openSpace({ id: f.id, name: f.name })) return;
+  if (pageId) A.goPage(pageId);
+  else { const P = pagesOf(f); const blankFirst = P.length === 1 && !(P[0].widgets || []).length && !f.spaceUsed;
+    if (!blankFirst) { const id = A.addPage(''); A.goPage(id); } f.spaceUsed = true; save(); }
+  show(false);
 }
 function folderDlg(f) {
   const isNew = !f;
   A.openDlg(`<h2>${esc(isNew ? t('addFolder').replace('+ ', '') : t('edit'))}</h2>
     <label class="field"><span>${esc(t('name'))}</span><input class="inp" id="cfName" maxlength="80" value="${esc(f ? f.name : '')}"></label>
+    <p class="lbl-s">${esc(t('icon'))}</p><div class="chr-icons">${ICONS.map(n => `<button type="button" class="chr-icb" data-ic="${n}" aria-pressed="${(f && f.icon || 'book-reading') === n}" aria-label="${n}">${ICO(n)}</button>`).join('')}</div>
     <p class="lbl-s">${esc(t('color'))}</p><div class="chr-colors">${COLORS.map(c => `<button type="button" class="chr-sw c-${c}" data-c="${c}" aria-pressed="${(f ? f.color : '') === c}" aria-label="${c}"></button>`).join('')}</div>
     <div class="row row--end">${isNew ? '' : `<button class="btn btn--ghost" id="cfDel">${esc(t('del'))}</button>`}<button class="btn btn--ghost" data-act="closeDlg">${esc(t('cancel'))}</button><button class="btn" id="cfOk">${esc(t('save'))}</button></div>`, body => {
-    let col = f ? f.color : '';
+    let col = f ? f.color : '', ic = f ? f.icon || 'book-reading' : 'book-reading';
+    body.querySelectorAll('[data-ic]').forEach(x => x.onclick = () => { ic = x.dataset.ic; body.querySelectorAll('[data-ic]').forEach(y => y.setAttribute('aria-pressed', y === x)); });
     body.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { col = x.dataset.c; body.querySelectorAll('[data-c]').forEach(y => y.setAttribute('aria-pressed', y === x)); });
     if (!isNew) $('#cfDel', body).onclick = () => A.confirmBox(esc(t('delQ', { n: f.name })), t('del')).then(ok => { if (!ok) return;
-      D.folders = D.folders.filter(x => x !== f); D.tts.forEach(tt => tt.blocks.forEach(b => { if (b.folder === f.id) b.folder = ''; })); save(); go({ v: 'folders' }); });
+      D.folders = D.folders.filter(x => x !== f); D.tts.forEach(tt => tt.blocks.forEach(b => { if (b.folder === f.id) b.folder = ''; })); save(); go({ v: 'home' }); });
     $('#cfOk', body).onclick = () => { const n = $('#cfName', body).value.trim(); if (!n) return;
-      if (isNew) { const nf = newFolder(n); if (col) nf.color = col; save(); A.closeDlg(); go({ v: 'folder', id: nf.id }); }
-      else { f.name = n; if (col) f.color = col; save(); A.closeDlg(); render(); } };
+      if (isNew) { const nf = newFolder(n); if (col) nf.color = col; nf.icon = ic; save(); A.closeDlg(); go({ v: 'folder', id: nf.id }); }
+      else { f.name = n; if (col) f.color = col; f.icon = ic; save(); A.closeDlg(); render(); } };
     $('#cfName', body).focus();
   });
 }
@@ -585,11 +611,12 @@ function wire() {
     if (d.lang2) { setLang2(d.lang2); return; }
     if (d.addat) { const [dy, sl] = d.addat.split('-').map(Number); blockDlg(null, { day: dy, slot: sl }); return; }
     if (d.dpick) { dayPick = +d.dpick; render(); return; }
-    if (d.back) { if (view.v === 'play') { P = null; go({ v: 'deck', id: view.id, deck: view.deck }); } else if (view.v === 'deck') go({ v: 'folder', id: view.id }); else go({ v: 'folders' }); return; }
+    if (d.back) { if (view.v === 'play') { P = null; go({ v: 'deck', id: view.id, deck: view.deck }); } else if (view.v === 'deck') go({ v: 'folder', id: view.id, tab: 'cards' }); else go({ v: 'home' }); return; }
     if (d.seq) { openSeq(d.seq); return; }
     if (d.edit) { const tt = ttAt(iso(weekStart)); if (d.kind === 'rdv') rdvDlg(D.rdv.find(r => r.id === d.edit)); else { const b = tt.blocks.find(b => b.id === d.edit) || D.tts.flatMap(z => z.blocks).find(b => b.id === d.edit); if (b) blockDlg(b); } return; }
     if (d.folder) { go({ v: 'folder', id: d.folder }); return; }
     if (d.tab) { view.tab = d.tab; render(); return; }
+    if (d.page) { openPage(folder(view.id), d.page); return; }
     if (d.deck) { go({ v: 'deck', id: view.id, deck: d.deck }); return; }
     if (d.card) { const k = folder(view.id).decks.find(z => z.id === view.deck); cardDlg(k, k.cards.find(c => c.id === d.card)); return; }
     if (d.unseq) { const f = folder(view.id); f.seqs = f.seqs.filter(s => s !== d.unseq); save(); render(); return; }
@@ -606,13 +633,14 @@ function wire() {
       case 'newTt': newTtDlg(); break;
       case 'addFolder': folderDlg(null); break;
       case 'fEdit': folderDlg(f); break;
-      case 'openSpace': if (A.openSpace && A.openSpace({ id: f.id, name: f.name })) show(false); break;
+      case 'newPage': openPage(f, null); break;
+      case 'reviewDue': { const L = D.folders.filter(x => !x.archived && dueCount(x)); const ff = L[0]; if (!ff) break; const kk = ff.decks.find(z => z.cards.some(isDue)); view = { v: 'deck', id: ff.id, deck: kk.id }; startPlay(kk, false); break; }
       case 'fArch': f.archived = !f.archived; save(); render(); break;
       case 'linkSeq': { const s = $('#chSeqSel', root).value; if (s && !f.seqs.includes(s)) f.seqs.push(s); save(); render(); break; }
       case 'addDeck': nameDlg(t('addDeck').replace('+ ', ''), '', n => { const nk = { id: uid(), name: n, cards: [] }; f.decks.push(nk); save(); go({ v: 'deck', id: f.id, deck: nk.id }); }); break;
       case 'importSeq': importDlg(f); break;
       case 'dRen': nameDlg(t('rename'), k.name, n => { k.name = n; save(); render(); }); break;
-      case 'dDel': A.confirmBox(esc(t('delQ', { n: k.name })), t('del')).then(ok => { if (ok) { f.decks = f.decks.filter(z => z !== k); save(); go({ v: 'folder', id: f.id }); } }); break;
+      case 'dDel': A.confirmBox(esc(t('delQ', { n: k.name })), t('del')).then(ok => { if (ok) { f.decks = f.decks.filter(z => z !== k); save(); go({ v: 'folder', id: f.id, tab: 'cards' }); } }); break;
       case 'addCard': cardDlg(k, null); break;
       case 'play': startPlay(k, false); break;
       case 'playAll': startPlay(k, true); break;
