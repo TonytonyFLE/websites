@@ -543,7 +543,8 @@ const WIDGETS = {
         }
         st.pos = Math.min(st.pos, L.length - 1);
         const c = C[L[st.pos]], front = st.mode === 'rv' && st.reverse ? c.b || c.f : c.f, back = st.mode === 'rv' && st.reverse ? c.f : c.b;
-        const rv = st.mode === 'rv' && back, im = st.showImg !== false ? imgOf(c.f) : null, onFront = !(st.mode === 'rv' && st.reverse && c.b);
+        // image : côté réponse par défaut (st.imgSide 'a'), ou côté question ('q') ; st.showImg === false = masquée
+        const rv = st.mode === 'rv' && back, im = st.showImg !== false ? imgOf(c.f) : null, onFront = !rv || st.imgSide === 'q';
         const pic = im ? `<img class="fc-img" src="${esc(im.src)}" alt="" referrerpolicy="no-referrer" draggable="false">${im.by || im.lic ? `<small class="fc-cr">${esc([im.by, im.lic].filter(Boolean).join(' · '))}</small>` : ''}` : '';
         b.innerHTML = `<div class="fc-wrap"><button class="fc ${st.flipped && rv ? 'is-flipped' : ''}" data-act="flip" aria-label="${rv ? T('flashFlip') : ''}" ${rv ? '' : 'tabindex="-1"'}>
             <span class="fc-face fc-front ${pic && onFront ? 'has-img' : ''}">${onFront ? pic : ''}<span>${esc(front)}</span></span>${rv ? `<span class="fc-face fc-back ${pic && !onFront ? 'has-img' : ''}">${onFront ? '' : pic}<span>${esc(back)}</span></span>` : ''}</button></div>
@@ -552,7 +553,8 @@ const WIDGETS = {
             <button class="btn btn--ghost btn--s" data-act="next" aria-label="${T('next')}" ${st.pos < L.length - 1 ? '' : 'disabled'}>→</button>
             ${rv ? `<button class="btn btn--s" data-act="flip">${T('flashFlip')}</button>` : ''}
             <button class="btn btn--ghost btn--s" data-act="known" title="${T('flashKnownHint')}">✓ ${T('flashKnown')}</button>
-            ${imgs().length ? `<button class="btn btn--s ${st.showImg !== false ? '' : 'btn--ghost'}" data-act="imgTog" aria-pressed="${st.showImg !== false}" title="${T('fcImgTogHint')}">${T('fcImages')}</button>` : ''}
+            ${st.mode === 'rv' ? `<button class="btn btn--ghost btn--s" data-act="rev" title="${T('flashReverse')}">⇄ ${st.reverse ? T('fcStartFront') : T('fcStartBack')}</button>` : ''}
+            ${imgs().length ? `<button class="btn btn--s ${st.showImg !== false ? '' : 'btn--ghost'}" data-act="imgTog" title="${T('fcImgTogHint')}">${T('fcImages')} : ${st.showImg === false ? T('fcImgOff') : st.mode !== 'rv' ? T('fcImgOn') : st.imgSide === 'q' ? T('fcImgQ') : T('fcImgA')}</button>` : ''}
             <span style="flex:1"></span>
             <button class="btn btn--ghost btn--s full-only" data-act="again">${T('shuffle')}</button><button class="btn btn--ghost btn--s full-only" data-act="edit">${T('editList')}</button></div>`;
       }
@@ -580,7 +582,10 @@ const WIDGETS = {
         const a = e.target.closest('[data-act]'); if (!a) return;
         const act = a.dataset.act, L = left();
         if (act === 'imgMgr') { imgMgr(); return; }
-        if (act === 'imgTog') { st.showImg = st.showImg === false; save(); render(); return; }
+        if (act === 'imgTog') { // réponse → question → masquées → réponse
+          if (st.showImg === false) { st.showImg = true; st.imgSide = 'a'; } else if (st.mode === 'rv' && st.imgSide !== 'q') st.imgSide = 'q'; else st.showImg = false;
+          save(); render(); return; }
+        if (act === 'rev') { st.reverse = !st.reverse; st.flipped = false; save(); render(); return; }
         if (act === 'csvTpl') { download(T('csvFlashFile') + '.csv', '\ufeff' + T('csvFlashSample'), 'text/csv;charset=utf-8'); return; }
         if (act === 'lsSave') { askName(T('listSave'), '', n => { const l = { id: uid(), name: n, text: st.text, created: Date.now() }; S.lists.push(l); st.listId = l.id; st.text = ''; save(); render(); toast(T('listSaved').replace('{n}', esc(n))); }); return; }
         if (act === 'lsRen') { askName(T('rename'), L0().name, n => { L0().name = n; save(); render(); }); return; }

@@ -313,4 +313,8 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.35.2 (2.12.2026) : images, langues ARASAAC + Openverse
 - ARASAAC : choix de la langue du mot (Toutes par défaut = FR+DE+IT+EN en parallèle, sans doublons ; ou une seule).
-- Openverse : page_size=20 (l’ccès sans clé refuse plus de 20 → « recherche impossible »). Le message d’rreur montre maintenant le code.
+- Openverse : page_size=20 (l’accès sans clé refuse plus de 20 → « recherche impossible »). Le message d’erreur montre maintenant le code.
+
+## v1.35.3 (2.12.2026) : flashcards, image côté réponse + retourner toutes les cartes
+- Image affichée par défaut sur la face RÉPONSE (st.imgSide 'a'), au choix sur la question ('q') ou masquée : bouton « Images : avec la réponse / avec la question / masquées » (clic = suivant).
+- Bouton « ⇄ Commencer par le verso / par le recto » dans la barre de révision (st.reverse, déjà dans Modifier mais peu visible).
