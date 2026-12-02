@@ -490,11 +490,24 @@ const WIDGETS = {
       // images des cartes : avec la liste (partagée par les outils) ou dans l'outil ; clé = recto de la carte
       const imgs = () => { const o = L0() || st; if (!Array.isArray(o.imgs)) o.imgs = []; return o.imgs; };
       const imgOf = k => imgs().find(x => x.k === k) || null;
+      // fenêtre « Images » : une ligne par carte ; + Image / Changer ouvre la recherche, puis on revient ici
+      function imgMgr() {
+        const C = cards(); if (!C.length) { alertBox(T('fcImgNoCards')); return; }
+        openDlg(`<h2>${T('fcImages')}</h2><p class="lbl-s" style="margin-top:0">${T('fcImgMgrHint')}</p><div class="fc-il">${C.slice(0, 200).map((c, i) => { const im = imgOf(c.f); return `<div class="fc-ir">${im ? `<img class="fc-ith" src="${esc(im.src)}" alt="" referrerpolicy="no-referrer">` : '<span class="fc-ith fc-ith--none"></span>'}<span class="fc-it">${esc(c.f)}${c.b ? ` <span class="lbl-s">· ${esc(c.b)}</span>` : ''}</span>
+            <button class="btn btn--ghost btn--s" data-img="${i}">${im ? T('fcImgChange') : '+ ' + T('fcImgAdd')}</button>${im ? `<button class="btn btn--ghost btn--s" data-img-del="${i}" aria-label="${T('delete')}">×</button>` : ''}</div>`; }).join('')}</div>
+          <div class="row row--end"><button class="btn" data-act="closeDlg">${T('close')}</button></div>`, body => {
+          body.querySelectorAll('img.fc-ith').forEach(i => i.onerror = () => i.replaceWith(Object.assign(document.createElement('span'), { className: 'fc-ith fc-ith--none' })));
+          body.onclick = e => {
+            const ib = e.target.closest('[data-img]'); if (ib) { const c = C[+ib.dataset.img]; if (c) imgPicker(c.f, im => { setImg(c.f, im); imgMgr(); }, imgMgr); return; }
+            const idl = e.target.closest('[data-img-del]'); if (idl) { const c = C[+idl.dataset.imgDel]; if (c) { setImg(c.f, null); imgMgr(); } }
+          };
+        });
+      }
       const setImg = (k, im) => { const a = imgs(), i = a.findIndex(x => x.k === k); if (i >= 0) a.splice(i, 1); if (im) a.push(Object.assign({ k }, im)); save(); render(); };
       const listBar = () => `<div class="ctl fc-lists"><select class="inp" data-role="listId" aria-label="${T('myLists')}"><option value="">${T('listHere')}</option>${S.lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
         ${L0() ? `<button class="btn btn--ghost btn--s" data-act="lsRen">${T('rename')}</button><button class="btn btn--ghost btn--s" data-act="lsDel">${T('delete')}</button><span class="lbl-s">${T('listShared')}</span>`
           : `<button class="btn btn--ghost btn--s" data-act="lsSave" ${st.text.trim() ? '' : 'disabled'}>${T('listSave')}</button>`}
-        <span class="fc-csv"><label class="btn btn--s" title="${T('csvFlashHint')}">${T('flashCsvBtn')}<input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden data-role="csv"></label>
+        <span class="fc-csv"><button class="btn btn--s" data-act="imgMgr" title="${T('fcImgMgrHint')}">${T('fcImages')} (${cards().filter(c => imgOf(c.f)).length}/${cards().length})</button><label class="btn btn--s" title="${T('csvFlashHint')}">${T('flashCsvBtn')}<input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden data-role="csv"></label>
         <button class="btn btn--ghost btn--s" data-act="csvTpl" title="${T('csvFlashTplHint')}">${T('csvTemplate')}</button></span></div>`;
       function askName(title, val, done) {
         openDlg(`<h2>${title}</h2><label class="field"><span>${T('listName')}</span><input class="inp" id="lsName" value="${esc(val)}" placeholder="${T('listNamePh')}"></label>
@@ -518,10 +531,7 @@ const WIDGETS = {
               <button data-mode="recto" aria-pressed="${st.mode === 'recto'}">${T('flashRecto')}</button><button data-mode="rv" aria-pressed="${st.mode === 'rv'}">${T('flashRV')}</button></div>
               <label class="chk"><input type="checkbox" data-role="shuffle" ${st.shuffle ? 'checked' : ''}> ${T('shuffle')}</label>
               ${st.mode === 'rv' ? `<label class="chk"><input type="checkbox" data-role="reverse" ${st.reverse ? 'checked' : ''}> ${T('flashReverse')}</label>` : ''}
-              <span style="flex:1"></span><button class="btn" data-act="start" ${C.length ? '' : 'disabled'}>${T('flashStart')} (${C.length})</button></div>
-            ${C.length ? `<details class="fc-imgs" ${st.imgOpen ? 'open' : ''}><summary>${T('fcImages')} (${C.filter(c => imgOf(c.f)).length} / ${C.length})</summary>
-              <div class="fc-il">${C.slice(0, 150).map((c, i) => { const im = imgOf(c.f); return `<div class="fc-ir">${im ? `<img class="fc-ith" src="${esc(im.src)}" alt="" referrerpolicy="no-referrer">` : '<span class="fc-ith fc-ith--none"></span>'}<span class="fc-it">${esc(c.f)}</span>
-                <button class="btn btn--ghost btn--s" data-img="${i}">${im ? T('fcImgChange') : '+ ' + T('fcImgAdd')}</button>${im ? `<button class="btn btn--ghost btn--s" data-img-del="${i}" aria-label="${T('delete')}">×</button>` : ''}</div>`; }).join('')}</div></details>` : ''}`;
+              <span style="flex:1"></span><button class="btn" data-act="start" ${C.length ? '' : 'disabled'}>${T('flashStart')} (${C.length})</button></div>`;
           return;
         }
         if (st.order.length !== C.length) deal();
@@ -567,11 +577,9 @@ const WIDGETS = {
       });
       b.addEventListener('click', e => {
         const md = e.target.closest('[data-mode]'); if (md) { st.mode = md.dataset.mode; save(); render(); return; }
-        const ib = e.target.closest('[data-img]'); if (ib) { const c = cards()[+ib.dataset.img]; if (c) imgPicker(c.f, im => setImg(c.f, im)); return; }
-        const idl = e.target.closest('[data-img-del]'); if (idl) { const c = cards()[+idl.dataset.imgDel]; if (c) setImg(c.f, null); return; }
-        const sm = e.target.closest('.fc-imgs > summary'); if (sm) { setTimeout(() => { st.imgOpen = sm.parentElement.open; save(); }, 0); return; }
         const a = e.target.closest('[data-act]'); if (!a) return;
         const act = a.dataset.act, L = left();
+        if (act === 'imgMgr') { imgMgr(); return; }
         if (act === 'imgTog') { st.showImg = st.showImg === false; save(); render(); return; }
         if (act === 'csvTpl') { download(T('csvFlashFile') + '.csv', '\ufeff' + T('csvFlashSample'), 'text/csv;charset=utf-8'); return; }
         if (act === 'lsSave') { askName(T('listSave'), '', n => { const l = { id: uid(), name: n, text: st.text, created: Date.now() }; S.lists.push(l); st.listId = l.id; st.text = ''; save(); render(); toast(T('listSaved').replace('{n}', esc(n))); }); return; }
@@ -3438,15 +3446,15 @@ function shrinkPhoto(file) {
       cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); res(cv.toDataURL('image/jpeg', .8)); };
     im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; im.src = u; });
 }
-function imgPicker(q0, done) {
+function imgPicker(q0, done, back) {
   let src = 'arasaac', res = [];
   openDlg(`<h2>${T('fcImgTitle')}</h2>
     <form class="row ip-f"><input class="inp" id="ipQ" type="search" value="${esc(q0)}" enterkeyhint="search" aria-label="${T('search')}"><button class="btn">${T('search')}</button></form>
     <div class="seg-s ip-src" role="group"><button type="button" data-src="arasaac" aria-pressed="true">${T('fcImgPicto')}</button><button type="button" data-src="openverse" aria-pressed="false">${T('fcImgPhoto')}</button></div>
     <div class="ip-grid" id="ipGrid" aria-live="polite"></div>
     <p class="lbl-s" id="ipLic"></p>
-    <div class="row row--end"><label class="btn btn--ghost">${T('fcImgOwn')}<input type="file" accept="image/*" hidden id="ipFile"></label><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button></div>`, body => {
-    const grid = $('#ipGrid', body), q = $('#ipQ', body);
+    <div class="row row--end"><label class="btn btn--ghost">${T('fcImgOwn')}<input type="file" accept="image/*" hidden id="ipFile"></label><button class="btn btn--ghost" ${back ? 'id="ipBack"' : 'data-act="closeDlg"'}>${back ? T('back') : T('cancel')}</button></div>`, body => {
+    const grid = $('#ipGrid', body), q = $('#ipQ', body); if (back) $('#ipBack', body).onclick = back;
     const licTxt = () => { $('#ipLic', body).textContent = src === 'arasaac' ? T('fcImgLicA') : T('fcImgLicO'); };
     const run = async () => {
       const v = q.value.trim(); if (!v) return; grid.innerHTML = `<p class="lbl-s">…</p>`;

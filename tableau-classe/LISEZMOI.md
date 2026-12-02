@@ -307,3 +307,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - Révision : image sur la face du recto, auteur · licence en petit ; bouton « Images » pour afficher/masquer (st.showImg). Image injoignable (hors ligne) : simplement cachée.
 - Partage : images gardées (listes et outils).
 - Seul le mot recherché part vers ARASAAC / Openverse ; l’affichage charge les images depuis ces sites.
+
+## v1.35.1 (2.12.2026) : bouton Images en haut
+- Flashcards › Modifier : bouton « Images (n/m) » dans la barre du haut (à côté d’Importer un CSV), visible même quand l’outil est petit. Il ouvre une fenêtre avec une ligne par carte (recto · verso) ; après le choix d’une image, retour à cette fenêtre (« Retour » dans la recherche).
