@@ -127,3 +127,12 @@ body.chr-on .stu-nav, body.chr-on #stuNone { display: none !important; }
 .chr-add { border: 0; background: transparent; }
 .chr-add:hover, .chr-add:focus-visible { background: var(--d-gris1); }
 .chr-brk { background: var(--d-gris1); color: var(--d-noir); padding: 6px; border-top: 1px solid var(--d-gris1); }
+/* langue dans le bandeau : langue active seule, liste au clic */
+.chr-lw { position: relative; display: inline-flex; }
+.chr-lbtn { padding: 6px 12px; }
+.chr-lmenu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 1000; background: var(--d-blanc); border: 2px solid var(--d-rot); border-radius: var(--d-radius-s); padding: 4px; display: flex; flex-direction: column; min-width: 150px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.chr-lmenu[hidden] { display: none; }
+.chr-lmenu button { appearance: none; border: 0; background: none; font: inherit; color: var(--d-noir); text-align: left; padding: 8px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.chr-lmenu button:hover, .chr-lmenu button:focus-visible { background: var(--d-gris1); }
+.chr-lmenu button[aria-checked="true"] { font-weight: 700; color: var(--d-rot); }
+body.student .seg-side { display: none; }

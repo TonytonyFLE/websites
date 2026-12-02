@@ -167,6 +167,19 @@ function mount() {
   // bouton « Mon cahier » dans le bandeau (visible aussi dans une séquence)
   const b = h(`<button type="button" class="top-btn chr-topbtn" id="btnCahier">${esc(t('toCahier'))}</button>`);
   const ta = $('.top-actions'); if (ta) ta.prepend(b); b.onclick = () => show(true);
+  // langue : seulement la langue active dans le bandeau ; un clic ouvre la liste
+  const lb = h(`<div class="chr-lw"><button type="button" class="top-btn chr-lbtn" id="btnLang" aria-haspopup="true" aria-expanded="false"></button><div class="chr-lmenu" id="langMenu" role="menu" hidden></div></div>`);
+  if (ta) ta.prepend(lb);
+  const NAMES = { fr: 'Français', de: 'Deutsch', it: 'Italiano', en: 'English' };
+  const paintLang = () => { $('#btnLang').innerHTML = `${lang().toUpperCase()} <span aria-hidden="true">▾</span>`; $('#btnLang').setAttribute('aria-label', NAMES[lang()]);
+    $('#langMenu').innerHTML = ['fr', 'de', 'it', 'en'].map(l => `<button type="button" role="menuitemradio" aria-checked="${l === lang()}" data-l="${l}">${l.toUpperCase()} · ${NAMES[l]}</button>`).join(''); };
+  const closeM = () => { $('#langMenu').hidden = true; $('#btnLang').setAttribute('aria-expanded', 'false'); };
+  paintLang();
+  $('#btnLang').onclick = e => { e.stopPropagation(); const m = $('#langMenu'); m.hidden = !m.hidden; $('#btnLang').setAttribute('aria-expanded', String(!m.hidden)); };
+  $('#langMenu').onclick = e => { const x = e.target.closest('[data-l]'); if (!x) return; closeM(); setLang2(x.dataset.l); };
+  document.addEventListener('click', e => { if (!e.target.closest('.chr-lw')) closeM(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeM(); });
+  window.addEventListener('didac-lang', paintLang);
   ['click', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
   setInterval(() => { if (key && !locked && Date.now() - lastAct > LOCK_MIN * 60000) doLock(); }, 30000);
 }
@@ -211,7 +224,7 @@ function vHome() {
     <section class="chr-card"><h2>${esc(t('folders'))}</h2>${folderTiles(act)}</section>
     <section class="chr-card"><h2>${esc(t('seqs'))}</h2>
       ${S.length ? `<div class="chr-chips">${S.map(c => `<button type="button" class="btn btn--ghost btn--s" data-seq="${esc(c.id)}">${esc(seqName(c))}</button>`).join('')}</div>` : `<p class="chr-muted">${esc(t('seqsNone'))}</p>`}</section>
-    <p class="chr-muted chr-priv">${esc(t('privacy'))}</p>${langBar()}`);
+    <p class="chr-muted chr-priv">${esc(t('privacy'))}</p>`);
   wire();
 }
 const itemLi = it => {
