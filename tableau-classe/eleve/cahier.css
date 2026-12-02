@@ -254,3 +254,4 @@ body.student .seg-side { display: none; }
   .chr-label b { font-size: 15px; }
   .chr-cico { width: 28px; height: 28px; }
 }
+.chr-h2row { justify-content: space-between; } .chr-h2row .chr-h2 { margin: 0; }
