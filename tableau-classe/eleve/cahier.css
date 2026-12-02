@@ -255,3 +255,16 @@ body.student .seg-side { display: none; }
   .chr-cico { width: 28px; height: 28px; }
 }
 .chr-h2row { justify-content: space-between; } .chr-h2row .chr-h2 { margin: 0; }
+/* modèles de pages */
+.chr-tpls { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px; margin: 10px 0; }
+.chr-tpl { appearance: none; border: 0; background: none; font: inherit; color: var(--d-noir); display: flex; flex-direction: column; gap: 6px; cursor: pointer; text-align: center; padding: 0; }
+.chr-tpl b { font-size: 14px; }
+.chr-tplp { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,.2); background-color: var(--d-blanc); overflow: hidden; transition: transform .12s ease; }
+.chr-tpl:hover .chr-tplp, .chr-tpl:focus-visible .chr-tplp { transform: translateY(-3px); box-shadow: 0 0 0 3px var(--d-rot); }
+.bg-lignes { background: linear-gradient(90deg, transparent 10px, rgba(232,80,122,.45) 10px 11px, transparent 11px), repeating-linear-gradient(var(--d-blanc) 0 9px, #bfe0ee 9px 10px); }
+.bg-carreaux { background: linear-gradient(90deg, transparent 10px, rgba(232,80,122,.45) 10px 11px, transparent 11px), repeating-linear-gradient(90deg, transparent 0 5px, #cfe7f1 5px 6px), repeating-linear-gradient(var(--d-blanc) 0 5px, #cfe7f1 5px 6px); }
+.bg-seyes { background: linear-gradient(90deg, transparent 10px, rgba(232,80,122,.45) 10px 11px, transparent 11px), repeating-linear-gradient(90deg, transparent 0 15px, #a9d3e6 15px 16px), repeating-linear-gradient(transparent 0 3px, #e1f0f6 3px 4px), repeating-linear-gradient(var(--d-blanc) 0 15px, #a9d3e6 15px 16px); }
+.bg-points { background: radial-gradient(circle, #a9d3e6 1px, transparent 1.5px) 0 0 / 8px 8px, var(--d-blanc); }
+.bg-blanc { background: var(--d-blanc); }
+.chr-tplp .tw { position: absolute; border-radius: 3px; border: 1.5px solid rgba(0,0,0,.25); }
+.tw-text { background: var(--d-blau); } .tw-image { background: var(--d-gris1); } .tw-flash, .tw-mind { background: var(--d-gelb); } .tw-draw { background: var(--d-orange); } .tw-timer { background: var(--d-pink); }
