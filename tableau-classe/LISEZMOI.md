@@ -293,3 +293,7 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - Le tableau remettait toujours son défilement à 0 (sécurité contre les sauts au focus) : désactivé en mode téléphone, la colonne défile enfin.
 - Vrai téléphone : le doigt sur la barre de titre fait défiler au lieu de déplacer l’outil (déplacement seulement dans l’aperçu Téléphone).
 - Minuteur : chiffres toujours sur une ligne (ne passent plus à la ligne avec les flèches).
+
+## v1.34.4 (2.12.2026) : téléphone, bouton ⤢ et carte mentale
+- Vue téléphone (prof) : bouton ⤢ dans la barre de titre de chaque outil. Activé : contour pointillé, l’outil se déplace au doigt par sa barre de titre et une grande poignée noire ⤢ (46 px) en bas à droite le redimensionne. Un toucher ailleurs le désactive. Sans ⤢, le doigt fait défiler. Caché pour les élèves.
+- Carte mentale en vue téléphone : la carte garde les proportions de la page ordinateur et est réduite d’un bloc (zoom) au lieu d’être écrasée en largeur ; hauteur auto adaptée.

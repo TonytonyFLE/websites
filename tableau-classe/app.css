@@ -1220,3 +1220,11 @@ body.phone-prev .board { justify-self: center; width: min(100%, 414px); border-i
 body:not(.phone-prev) .board.phone .w-head, body:not(.phone-prev) .board.phone .w-resize { touch-action: pan-y; }
 /* minuteur : les chiffres restent sur une ligne */
 .timer-disp { white-space: nowrap; }
+/* téléphone : bouton ⤡ pour déplacer / redimensionner un outil au doigt */
+.w-mv { display: none; }
+.board.phone .w-mv { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; font-size: 18px; }
+body.student .w-mv, body.ro .w-mv { display: none !important; }
+.w.is-mv { outline: 3px dashed var(--d-noir); outline-offset: 3px; }
+.board.phone .w.is-mv .w-head, .board.phone .w.is-mv .w-resize { touch-action: none !important; }
+.board.phone .w.is-mv .w-resize { width: 46px; height: 46px; background: var(--d-noir); border-radius: 12px 0 10px 0; opacity: .85; }
+.board.phone .w.is-mv .w-resize::after { content: '⤢'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--d-blanc); font-size: 24px; background: none; border: 0; }

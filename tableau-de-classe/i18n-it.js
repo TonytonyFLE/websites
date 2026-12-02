@@ -98,6 +98,7 @@ window.DIDAC_I18N.it = {
   stuNoneTitle: 'Apri il link del tuo corso', stuNoneText: 'Usa il link che ti ha mandato il/la docente per aprire il corso.', stuMyCourses: 'I tuoi corsi',
   colWidthHint: 'Trascina il bordo destro di un gruppo per allargare le colonne (doppio clic: adatta al nome più lungo)',
   phoneView: 'Telefono', phoneHint: 'Anteprima telefono: disporre gli strumenti per lo schermo del telefono (stessi strumenti, disposizione a parte)', phoneReset: 'Disposizione auto', phoneResetHint: 'Tornare alla disposizione automatica (strumenti impilati) per il telefono', phoneResetQ: 'Ripristinare la disposizione automatica del telefono per questa pagina? La pagina del computer non cambia.',
+  moveResize: 'Sposta / ridimensiona (col dito)',
   pagesTitle: 'Pagine', pinnedPages: '★ Fissate', otherPages: 'Altre pagine', filterPages: 'Filtra le pagine…', toggleSide: 'Mostra / nascondi il pannello delle pagine', hideSide: 'Nascondi il pannello delle pagine',
   allPages: 'Tutte le pagine', pinTab: 'Fissa in cima al pannello', unpinTab: 'Non fissare più', nTools: '{n} strumento/i', openedOn: 'aperta il', noPageFound: 'Nessuna pagina trovata.',
   pageSearchPh: 'Cerca una pagina (nome, data, contenuto)…', sortBy: 'Ordina', sort_recent: 'Aperte di recente', sort_name: 'Nome A → Z', sort_nameDesc: 'Nome Z → A', sort_order: 'Ordine delle schede',
