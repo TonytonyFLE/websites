@@ -2366,7 +2366,7 @@ function exportPDF(html, title) {
    PAGES ET WIDGETS À L'ÉCRAN
    ===================================================================== */
 const board = $('#board');
-board.addEventListener('scroll', () => { board.scrollTop = 0; board.scrollLeft = 0; });
+board.addEventListener('scroll', () => { if (!PH) board.scrollTop = 0; board.scrollLeft = 0; }); // téléphone : la colonne défile vers le bas
 const mounted = new Map(); // id → { el, cleanup }
 const page = () => S.pages[S.current] || S.pages[0];
 const pageName = (p, i) => p.name || `${T('page')} ${S.pages.filter((x, j) => j <= i && x.course === p.course).length || i + 1}`;
@@ -2989,6 +2989,7 @@ function mountWidget(wd) {
 function dragify(handle, move, getStart) {
   handle.addEventListener('pointerdown', e => {
     if (e.target.closest('button') || e.button !== 0) return;
+    if (PH && !PHONE_PREV && e.pointerType === 'touch') return; // vrai téléphone : glisser le doigt fait défiler la page, pas bouger l'outil
     e.preventDefault();
     const sx = e.clientX, sy = e.clientY, start = getStart();
     handle.setPointerCapture(e.pointerId);

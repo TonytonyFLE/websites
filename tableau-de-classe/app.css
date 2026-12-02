@@ -1210,6 +1210,10 @@ body.phone-prev .board { justify-self: center; width: min(100%, 414px); border-i
 .timer-disp:hover { background: transparent; }
 .timer-disp .tv { border-radius: 6px; }
 .timer-disp:hover .tv { background: rgba(0,0,0,.06); }
+/* téléphone : le doigt sur la barre de titre fait défiler (les outils ne se déplacent qu'en aperçu) */
+body:not(.phone-prev) .board.phone .w-head, body:not(.phone-prev) .board.phone .w-resize { touch-action: pan-y; }
+/* minuteur : les chiffres restent sur une ligne */
+.timer-disp { white-space: nowrap; }
 
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
