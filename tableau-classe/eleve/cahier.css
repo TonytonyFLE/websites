@@ -99,3 +99,4 @@ body.chr-on .stu-nav, body.chr-on #stuNone { display: none !important; }
   .chr-topbtn { padding: 6px 10px; }
 }
 .chr-lang { align-self: center; margin-top: 4px; }
+.chr-calc { display: flex; flex-direction: column; height: min(70vh, 560px); min-height: 380px; }

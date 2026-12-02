@@ -119,6 +119,7 @@ function clean(d) { // tout ce qui vient d'un fichier ou du stockage est vérifi
   if (tts.length) o.tts = tts.sort((a, b) => a.from < b.from ? -1 : 1);
   o.rdv = (Array.isArray(d.rdv) ? d.rdv : []).slice(0, 1000).filter(r => ISO_RE.test(r.date)).map(r => ({ id: str(r.id, 40) || uid(), date: r.date, start: TIME_RE.test(r.start) ? r.start : '', end: TIME_RE.test(r.end) ? r.end : '', name: str(r.name, 120) }));
   o.hol = (Array.isArray(d.hol) ? d.hol : []).slice(0, 100).filter(x => ISO_RE.test(x.from) && ISO_RE.test(x.to)).map(x => ({ id: str(x.id, 40) || uid(), name: str(x.name, 80), from: x.from, to: x.to }));
+  if (d.calc && typeof d.calc === 'object') o.calc = { expr: str(d.calc.expr, 400), deg: d.calc.deg !== false, hist: (Array.isArray(d.calc.hist) ? d.calc.hist : []).slice(-100).filter(x => x && typeof x === 'object').map(x => ({ e: str(x.e, 400), r: str(x.r, 200), v: typeof x.v === 'number' && isFinite(x.v) ? x.v : undefined })) };
   o.imgSide = ['a', 'q', 'off'].includes(d.imgSide) ? d.imgSide : 'a'; o.reverse = !!d.reverse;
   return o;
 }
@@ -174,7 +175,7 @@ function shell(inner, back) {
   const cur = view.v === 'folder' || view.v === 'deck' || view.v === 'play' ? 'folders' : view.v;
   return `<div class="chr-in">
     <nav class="chr-nav" aria-label="${esc(t('title'))}">${nav.map(([k, l]) => `<button type="button" data-go="${k}" aria-current="${cur === k ? 'page' : 'false'}">${esc(l)}</button>`).join('')}
-      <span class="chr-sp"></span><button type="button" class="chr-ic" data-act="settings" aria-label="${esc(t('settings'))}" title="${esc(t('settings'))}">⚙</button>${key ? `<button type="button" class="chr-ic" data-act="lock" aria-label="${esc(t('lock'))}" title="${esc(t('lock'))}">🔒</button>` : ''}</nav>
+      <span class="chr-sp"></span>${A.mountCalc ? `<button type="button" class="chr-ic" data-act="calc" aria-label="${esc(A.T('w_calc'))}" title="${esc(A.T('w_calc'))}">🧮</button>` : ''}<button type="button" class="chr-ic" data-act="settings" aria-label="${esc(t('settings'))}" title="${esc(t('settings'))}">⚙</button>${key ? `<button type="button" class="chr-ic" data-act="lock" aria-label="${esc(t('lock'))}" title="${esc(t('lock'))}">🔒</button>` : ''}</nav>
     ${back ? `<button type="button" class="chr-back" data-back="1">‹ ${esc(back)}</button>` : ''}
     ${inner}</div>`;
 }
@@ -432,6 +433,15 @@ function answer(k, ok) {
   P.flipped = false; save(); render();
 }
 
+/* --- Calculatrice (celle du tableau, historique gardé dans le cahier) --- */
+function calcDlg() {
+  if (!A.mountCalc) return;
+  if (!D.calc || typeof D.calc !== 'object') D.calc = { expr: '', hist: [], deg: true };
+  A.openDlg(`<h2>${esc(A.T('w_calc'))}</h2><div class="chr-calc" id="chCalc"></div><div class="row row--end"><button class="btn" data-act="closeDlg">${esc(t('close'))}</button></div>`, body => {
+    A.mountCalc($('#chCalc', body), D.calc, save); const ci = $('.sc-in', body); if (ci) setTimeout(() => ci.focus(), 30);
+  }, true);
+}
+
 /* --- Verrou, réglages, sauvegarde --- */
 function renderLock() {
   root.innerHTML = `<div class="chr-in"><div class="chr-card chr-lock"><h1 class="chr-h1">🔒 ${esc(t('unlockT'))}</h1>
@@ -515,6 +525,7 @@ function wire() {
     const f = view.id && folder(view.id), k = f && f.decks.find(z => z.id === view.deck);
     switch (d.act) {
       case 'settings': settingsDlg(); break;
+      case 'calc': calcDlg(); break;
       case 'lock': doLock(); break;
       case 'addBlock': blockDlg(null); break;
       case 'addRdv': rdvDlg(null); break;
