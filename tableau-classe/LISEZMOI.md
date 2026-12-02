@@ -324,3 +324,7 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - Historique des derniers calculs (30) : cliquer une ligne remet le calcul dans la saisie ; × efface l’historique. Large : historique à droite ; étroit : en dessous.
 - Vue allégée : pavé simple 4 colonnes. Textes en FR/DE/EN/IT.
 - Réutilisable ailleurs : DidacApp.mountCalc(boîte, état, enregistrer) et DidacApp.SciCalc.
+
+## v1.36.1 (2.12.2026)
+- Page élève : espace créatif de l’élève (pour Mon cahier). DidacApp.openSpace({id, name}) ouvre (ou crée) le cours « own-id » : barre d’outils limitée (texte, carte mentale, dessin, image, sticker, flashcards, exercice, minuteur, chronomètre, dé, calculatrice, tirage au sort), l’élève ajoute, renomme, déplace et supprime ses pages. Pas de classes, groupes, plan de classe, présences, devoirs ni espace prof.
+- Le mode tient au rechargement (sessionStorage student-space). DidacApp.ownSpaces(), DidacApp.leaveSpace(), DidacApp.space, événement window « didac-space ».

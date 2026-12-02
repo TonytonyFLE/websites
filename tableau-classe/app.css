@@ -1281,3 +1281,12 @@ body.student .w-mv, body.ro .w-mv { display: none !important; }
 .ip-lang { margin: 0 0 8px; align-items: center; gap: 4px; }
 .ip-lang .lbl-s { margin-right: 4px; }
 .ip-lang[hidden] { display: none; }
+
+/* ---------- Espace créatif de l'élève (page élève, Mon cahier) ---------- */
+body.student.space .dock { display: flex !important; }
+body.student.space #dockShow:not([hidden]) { display: inline-flex !important; }
+body.student.space #sideAdd { display: inline-flex !important; }
+body.student.space .w-head .w-x, body.student.space .w-head .w-col { display: inline-flex !important; }
+body.student.space .w-resize { display: block !important; }
+body.student.space .board.phone .w-mv { display: inline-flex !important; }
+body.student.space .dock .tool--all, body.student.space .dock .phpick { display: none !important; }

@@ -100,6 +100,8 @@ const AudioDB = (() => {
 })();
 let HOME = !STUDENT_PAGE; // le site s'ouvre sur l'accueil (jamais sur la page élève)
 let STUDENT = null; // mode élève : id du cours ouvert seul (voir enterStudent)
+let SPACE = null; // page élève : espace créatif de l'élève (cours own-…, voir openSpace)
+const STUDENT_TOOLS = ['text', 'mind', 'draw', 'image', 'sticker', 'flash', 'exo', 'timer', 'stopwatch', 'dice', 'calc', 'random'];
 /* mode élève : barre « ‹ Précédente · Page 3 / 7 · Suivante › » en bas de l'écran */
 function updStuNav() {
   let n = document.getElementById('stuNav');
@@ -111,7 +113,7 @@ function updStuNav() {
     n.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b || b.disabled) return; const cc = STUDENT || (S.pages[S.current] || {}).course, LL = S.pages.map((p, i) => i).filter(i => S.pages[i].course === cc), kk = LL.indexOf(S.current), j = LL[kk + +b.dataset.go];
       if (j !== undefined) { S.current = j; save(); renderBoard(); renderTabs(); } });
   }
-  n.className = 'stu-nav' + (STUDENT ? '' : ' stu-nav--prof'); n.setAttribute('aria-label', T('pagesTitle'));
+  n.className = 'stu-nav' + (STUDENT && !SPACE ? '' : ' stu-nav--prof'); n.setAttribute('aria-label', T('pagesTitle'));
   n.innerHTML = `<button class="btn btn--ghost" data-go="-1" ${k <= 0 ? 'disabled' : ''}>‹ ${T('prevPage')}</button>
     <span class="stu-n">${T('page')} ${k + 1} / ${L.length}</span>
     <button class="btn" data-go="1" ${k < 0 || k >= L.length - 1 ? 'disabled' : ''}>${T('nextPage')} ›</button>`;
@@ -2907,11 +2909,11 @@ function editCourse(id) {
 }
 $('#side').addEventListener('click', e => {
   const t = e.target.closest('[data-i]');
-  if (t) { const i = +t.dataset.i; if (i === S.current) { if (!STUDENT) pageMenu(i); } else { S.current = i; save(); renderBoard(); renderTabs(); setSide(true); } return; }
+  if (t) { const i = +t.dataset.i; if (i === S.current) { if (SPACE) spaceMenu(i); else if (!STUDENT) pageMenu(i); } else { S.current = i; save(); renderBoard(); renderTabs(); setSide(true); } return; }
   const pn = e.target.closest('[data-pin]'); if (pn) { const p = S.pages[+pn.dataset.pin]; p.pinned = !isPinned(p); save(); renderTabs(); return; }
   if (e.target.closest('[data-act=catalog]')) { openCatalog(); return; }
   if (e.target.closest('[data-act=share]')) { setSide(true); shareDlg(); return; }
-  if (e.target.closest('[data-act=addPage]')) { newPage(); S.current = S.pages.length - 1; $('#sideQ').value = ''; save(); renderBoard(); renderTabs(); }
+  if (e.target.closest('[data-act=addPage]')) { newPage(); S.current = S.pages.length - 1; $('#sideQ').value = ''; save(); renderBoard(); renderTabs(); if (SPACE) spaceEvt(); }
 });
 const fold = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function pageText(p) {
@@ -3156,6 +3158,7 @@ function remount(wd) {
   mountWidget(wd);
 }
 function addWidget(type, state) {
+  if (SPACE && !STUDENT_TOOLS.includes(type)) return;
   const def = WIDGETS[type], p = page(), v = viewBox(), r = PH && p.ref ? { width: p.ref.w, height: p.ref.h } : { width: v.W, height: v.H };
   const n = p.widgets.length;
   const wd = { id: uid(), type, w: def.w, h: def.h, x: Math.max(8, (r.width - def.w) / 2 + (n % 6) * 28 - 70), y: Math.max(8, (r.height - def.h) / 2 + (n % 6) * 28 - 70), z: ++S.z, state: Object.assign(def.init(), state || {}) };
@@ -3177,7 +3180,7 @@ const BGS = [['blanc', '#FFFFFF'], ['gris1', '#DADADA'], ['rot', '#88004A'], ['g
 const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'poll', 'plan', 'homework']],
   ['act', ['flash', 'exo', 'goose', 'dice']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'sticker', 'draw', 'rec', 'calc']]];
 const DEFAULT_FAV = ['clock', 'timer', 'random', 'groups', 'flash', 'exo', 'text', 'image'];
-const favs = () => (Array.isArray(S.favTools) ? S.favTools : DEFAULT_FAV).filter(k => WIDGETS[k]);
+const favs = () => SPACE ? STUDENT_TOOLS.filter(k => WIDGETS[k]) : (Array.isArray(S.favTools) ? S.favTools : DEFAULT_FAV).filter(k => WIDGETS[k]);
 const toolVis = k => { const d = WIDGETS[k]; return d.icon ? ICON(d.icon) : `<span class="glyph" aria-hidden="true">${d.glyph}</span>`; };
 const ALL_SVG = '<svg viewBox="0 0 20 20" width="32" height="32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><path d="M14.5 11.5v6M11.5 14.5h6" stroke-linecap="round"/></svg>';
 function openTools() {
@@ -3220,7 +3223,7 @@ function renderDock() {
 /* Barre d'outils masquable : plus de place pour le tableau ; un petit bouton la fait revenir */
 const DOCK_SVG = up => `<svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${up ? 'M4 13l6-6 6 6' : 'M4 7l6 6 6-6'}"/></svg>`;
 function applyDock() {
-  document.body.classList.toggle('dock-hidden', !!S.dockHidden || !!STUDENT);
+  document.body.classList.toggle('dock-hidden', !!S.dockHidden || (!!STUDENT && !SPACE));
   let b = $('#dockShow');
   if (!b) { b = document.createElement('button'); b.id = 'dockShow'; b.className = 'dock-show'; b.onclick = () => { S.dockHidden = false; save(); applyDock(); }; document.body.appendChild(b); }
   b.innerHTML = `${DOCK_SVG(true)}<span>${T('showDock')}</span>`; b.title = T('showDock'); b.hidden = !S.dockHidden;
@@ -3760,6 +3763,7 @@ async function checkShareHash() {
 function enterStudent(courseId) {
   if (!STUDENT_PAGE || !courseById(courseId)) return;
   const n = $('#stuNone'); if (n) n.remove();
+  if (SPACE) leaveSpace(true);
   STUDENT = courseId; S.lastStudent = courseId; save(); try { sessionStorage.setItem('student-course', courseId); } catch (e) { }
   document.body.classList.add('student', 'dock-hidden');
   if ($('#btnProf').getAttribute('aria-pressed') === 'true') $('#btnProf').click();
@@ -3794,6 +3798,7 @@ window.DidacApp = {
   T, esc, cleanHTML, uid, h, $, LS, ICON, pad, todayISO, locale, download, exportPDF, openDlg, closeDlg, confirmBox, openClasses,
   get state() { return S; }, WIDGETS, classById, save, addWidget, iconPicker, exportBoard,
   mountCalc, SciCalc, // calculatrice scientifique réutilisable (Mon cahier)
+  openSpace, ownSpaces, leaveSpace, get space() { return SPACE; }, STUDENT_TOOLS, // espace créatif de l'élève (Mon cahier)
   imgPicker, cleanImgs, // recherche d'images (flashcards), réutilisée par Mon cahier (eleve/cahier.js)
   addPage(name) { const p = newPage(name); p.pinned = true; save(); renderTabs(); return p.id; },
   goPage(id) { const i = S.pages.findIndex(p => p.id === id); if (i < 0) return; S.current = i; HOME = false; applyHome(); save(); renderTabs(); renderBoard(); },
@@ -3826,6 +3831,55 @@ window.addEventListener('storage', e => {
 document.addEventListener('focusout', () => { if (remoteRaw !== null) setTimeout(() => { if (!busyTyping()) applyRemote(); }, 0); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && remoteRaw !== null) applyRemote(); });
 dlg.addEventListener('close', () => { if (remoteRaw !== null) setTimeout(() => { if (!busyTyping()) applyRemote(); }, 0); });
+/* ---------- Espace créatif de l'élève (page élève, utilisé par Mon cahier) ----------
+   Un cours « own-<id> » (own:true) que l'élève remplit lui-même : barre d'outils limitée à STUDENT_TOOLS,
+   pages qu'il ajoute, renomme et supprime ; rien du prof (classes, groupes, plan de classe, présences, devoirs, espace prof).
+   Le mode tient au rechargement (sessionStorage 'student-space'). Événement window 'didac-space' à chaque changement. */
+const spaceEvt = () => window.dispatchEvent(new CustomEvent('didac-space', { detail: { open: SPACE, spaces: ownSpaces() } }));
+function ownSpaces() { return S.courses.filter(c => c.own).map(c => ({ id: String(c.id).replace(/^own-/, ''), courseId: c.id, name: c.name || '', pages: S.pages.filter(p => p.course === c.id).length, open: SPACE === c.id })); }
+function openSpace(o) {
+  if (!STUDENT_PAGE) return null;
+  o = o || {}; const raw = String(o.id || '').replace(/[^\w-]/g, '').slice(0, 60); if (!raw) return null;
+  const cid = 'own-' + raw; let c = courseById(cid);
+  if (!c) { c = { id: cid, name: String(o.name || '').slice(0, 80), color: 'rot', own: true, created: Date.now() }; S.courses.push(c); }
+  else if (o.name && !c.name) c.name = String(o.name).slice(0, 80);
+  if (!S.pages.some(p => p.course === cid)) newPage('', cid);
+  const n = $('#stuNone'); if (n) n.remove();
+  SPACE = cid; STUDENT = cid; try { sessionStorage.setItem('student-space', cid); sessionStorage.removeItem('student-course'); } catch (e) { }
+  document.body.classList.add('student', 'space'); closeDlg();
+  openCourse(cid); setSide(true); applyDock(); renderDock(); updStuNav(); spaceEvt();
+  return cid;
+}
+function leaveSpace(quiet) {
+  if (!SPACE) return;
+  SPACE = null; STUDENT = null; try { sessionStorage.removeItem('student-space'); } catch (e) { }
+  document.body.classList.remove('space'); applyDock(); renderDock(); updStuNav();
+  if (!quiet) { stuNone(); spaceEvt(); }
+}
+function spaceMenu(i) {
+  const p = S.pages[i]; if (!p || p.course !== SPACE) return;
+  const L = S.pages.map((q, j) => j).filter(j => S.pages[j].course === SPACE), k = L.indexOf(i);
+  openDlg(`<h2>${T('pageSettings')}</h2>
+    <label class="field"><span>${T('pageName')}</span><input class="inp" id="pgName" maxlength="80" value="${esc(p.name)}" placeholder="${esc(pageName(p, i))}"></label>
+    <div class="row">
+      <button class="btn btn--ghost btn--s" data-m="up" ${k <= 0 ? 'disabled' : ''}>↑ ${T('moveUp')}</button>
+      <button class="btn btn--ghost btn--s" data-m="down" ${k >= L.length - 1 ? 'disabled' : ''}>↓ ${T('moveDown')}</button>
+      <button class="btn btn--ghost btn--s" data-m="clear" ${p.widgets.length ? '' : 'disabled'}>${T('clearPage')}</button>
+      <button class="btn btn--black btn--s" data-m="del" ${L.length < 2 ? 'disabled' : ''}>${T('deletePage')}</button>
+    </div>
+    <div class="row row--end"><button class="btn" data-m="ok">${T('ok')}</button></div>`, body => {
+    const inp = $('#pgName', body); inp.focus(); inp.select();
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-m=ok]', body).click(); } };
+    body.onclick = async e => {
+      const b = e.target.closest('[data-m]'); if (!b) return;
+      p.name = inp.value.trim().slice(0, 80); const m = b.dataset.m;
+      if (m === 'up' || m === 'down') { const j = L[k + (m === 'up' ? -1 : 1)]; if (j !== undefined) { [S.pages[i], S.pages[j]] = [S.pages[j], S.pages[i]]; S.current = j; } }
+      if (m === 'clear') { closeDlg(); if (await confirmBox(T('clearPageQ'))) p.widgets = []; }
+      if (m === 'del') { closeDlg(); if (await confirmBox(T('deletePageQ').replace('{p}', esc(pageName(p, i))), T('deletePage'))) { S.pages.splice(i, 1); const R = S.pages.map((q, j) => j).filter(j => S.pages[j].course === SPACE); S.current = R[Math.max(0, Math.min(k, R.length - 1))] ?? 0; } }
+      closeDlg(); save(); renderTabs(); renderBoard(); spaceEvt();
+    };
+  });
+}
 /* Page élève : au rechargement, on rouvre le cours de l'onglet ; sinon le dernier cours reçu ; sinon un mot d'accueil */
 function stuNone() {
   if (!STUDENT_PAGE || STUDENT || $('#stuNone')) return;
@@ -3842,9 +3896,10 @@ if (STUDENT_PAGE) {
   const P = new URLSearchParams(location.search);
   if (P.has('cours')) checkCourseParam();
   else if (/^#share=/.test(location.hash)) checkShareHash();
-  else { let id = null; try { id = sessionStorage.getItem('student-course'); } catch (e) { }
-    if (!(id && courseById(id))) { const c = S.courses.find(c => c.id === S.lastStudent) ; id = c ? c.id : null; }
-    if (id && courseById(id)) enterStudent(id); else stuNone(); }
+  else { let id = null, sp = null; try { id = sessionStorage.getItem('student-course'); sp = sessionStorage.getItem('student-space'); } catch (e) { }
+    if (sp && courseById(sp) && courseById(sp).own) { openSpace({ id: sp.replace(/^own-/, '') }); id = 'space'; } else
+    { if (!(id && courseById(id))) { const c = S.courses.find(c => c.id === S.lastStudent && !c.own) ; id = c ? c.id : null; }
+    if (id && courseById(id)) enterStudent(id); else stuNone(); } }
   window.addEventListener('hashchange', checkShareHash);
 } else {
   try { sessionStorage.removeItem('student-course'); } catch (e) { }
