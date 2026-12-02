@@ -2817,9 +2817,40 @@ function unmountAll() { mounted.forEach(m => { try { m.cleanup && m.cleanup(); }
    Sur un écran plus grand (télé, projecteur) ou plus petit, toute la page est agrandie ou réduite
    d'un seul bloc (zoom CSS), sans jamais modifier les positions enregistrées. */
 let ZS = 1;
+/* ---------- Mise en page téléphone ----------
+   Mêmes outils que la page ordinateur, mais une 2e disposition (wd.m = {x,y,w,h}) dans une colonne de 390 px
+   qui défile vers le bas. Sans disposition enregistrée, les outils sont empilés automatiquement (ordre de la page).
+   Le prof règle la disposition dans l'aperçu téléphone (bouton de la barre d'outils) ; sur un vrai téléphone
+   (tableau de moins de 600 px de large), elle s'applique toute seule. Ajouter/supprimer un outil vaut pour les deux. */
+const PH_W = 390;
+let PHONE_PREV = false, PH = false, PHL = new Map();
+function phoneMode() { if (PHONE_PREV) return true; const r = board.getBoundingClientRect(); return r.width >= 50 && r.width < 600; }
+function phoneLayout(p) {
+  const out = new Map(); let bottom = 8;
+  p.widgets.forEach(wd => { if (wd.m) { out.set(wd.id, wd.m); bottom = Math.max(bottom, wd.m.y + wd.m.h + 10); } });
+  p.widgets.filter(wd => !wd.m).sort((a, b) => (a.y - b.y) || (a.x - b.x)).forEach(wd => {
+    const h = Math.round(Math.max(150, Math.min(560, wd.h * Math.max(.6, Math.min(1, (PH_W - 16) / wd.w))))); out.set(wd.id, { x: 8, y: bottom, w: PH_W - 16, h }); bottom += h + 10;
+  });
+  return out;
+}
+function phClamp(b) { b.w = Math.round(Math.min(PH_W, Math.max(120, b.w))); b.h = Math.round(Math.max(90, b.h)); b.x = Math.round(Math.min(Math.max(0, b.x), PH_W - b.w)); b.y = Math.round(Math.max(0, b.y)); }
+function phFix(p) { p = p || page(); p.widgets.forEach(wd => { if (!wd.m) { const b = PHL.get(wd.id); if (b) wd.m = { x: b.x, y: b.y, w: b.w, h: b.h }; } }); }
+function boxOf(wd) {
+  if (!PH) return fit(wd);
+  if (!PHL.has(wd.id)) PHL = phoneLayout(page());
+  return Object.assign({ z: wd.z }, PHL.get(wd.id));
+}
+function phSpacer() {
+  let sp = $('.ph-sp', board); if (!PH) { if (sp) sp.remove(); return; }
+  if (!sp) { sp = document.createElement('div'); sp.className = 'ph-sp'; board.appendChild(sp); }
+  let bottom = 0; page().widgets.forEach(wd => { const b = PH && wd.m ? wd.m : PHL.get(wd.id); if (b) bottom = Math.max(bottom, b.y + b.h); });
+  sp.style.top = Math.round((bottom + 110) * ZS) + 'px';
+}
 function applyScale() {
   const p = page(), r = board.getBoundingClientRect();
   if (r.width < 50 || r.height < 50) return ZS; // tableau caché : ne rien changer
+  PH = phoneMode(); board.classList.toggle('phone', PH);
+  if (PH) { ZS = Math.max(.5, Math.min(2.5, board.clientWidth / PH_W)); board.style.setProperty('--z', ZS); return ZS; }
   if (!p.ref || !(p.ref.w > 50) || !(p.ref.h > 50)) { p.ref = { w: Math.round(r.width), h: Math.round(r.height) }; save(); }
   ZS = p.noScale ? 1 : Math.max(.3, Math.min(4, Math.min(r.width / p.ref.w, r.height / p.ref.h)));
   board.style.setProperty('--z', ZS);
@@ -2874,7 +2905,8 @@ function renderBoard() {
   S.recent = [p.id, ...(S.recent || []).filter(id => id !== p.id && S.pages.some(x => x.id === id))].slice(0, 4);
   board.dataset.bg = p.bg || 'blanc'; board.classList.toggle('glass', !!p.glass);
   board.style.backgroundImage = p.bg === 'image' && p.bgImg ? `url("${p.bgImg}")` : '';
-  p.widgets.forEach(wd => mountWidget(wd));
+  PHL = PH ? phoneLayout(p) : new Map();
+  p.widgets.forEach(wd => mountWidget(wd)); phSpacer();
   glassTune(); updStuNav();
   $('#empty').hidden = p.widgets.length > 0;
   renderDock(); applyRO();
@@ -2905,7 +2937,7 @@ function mountWidget(wd) {
   const el = h(`<section class="w" data-id="${wd.id}" data-type="${wd.type}" aria-label="${T('w_' + wd.type)}">
     <div class="w-head"><span class="w-title">${T('w_' + wd.type)}</span>${def.big ? `<button class="w-opt w-max" data-act="max" aria-pressed="${!!wd.max}" title="${T('maximize')}">${wd.max ? T('reduce') : T('maximize')}</button>` : ''}${def.compact ? `<button class="w-opt" data-act="compact" aria-pressed="${!!wd.state.compact}">${wd.state.compact ? T('fullView') : T('lightView')}</button>` : ''}<button class="w-col" data-act="wcol" title="${T('wColor')}" aria-label="${T('wColor')}" aria-expanded="false"></button><span class="w-cols" role="group" aria-label="${T('wColor')}">${WCOLS.map(c => `<button class="sw" data-wc="${c}" style="background:var(--d-${c})" aria-label="${T('bg_' + c)}" aria-pressed="${(wd.color || 'blanc') === c}"></button>`).join('')}</span><button class="w-x" title="${T('close')}" aria-label="${T('close')}">×</button></div>
     <div class="w-body"></div><div class="w-resize" title="${T('resize')}"></div></section>`);
-  board.appendChild(el); placeEl(el, fit(wd));
+  board.appendChild(el); placeEl(el, boxOf(wd));
   const body = $('.w-body', el);
   const ctx = { el };
   el.classList.toggle('is-compact', !!wd.state.compact);
@@ -2929,8 +2961,10 @@ function mountWidget(wd) {
   el.addEventListener('pointerdown', () => { if ((wd.z || 0) < S.z) { wd.z = ++S.z; el.style.zIndex = wd.z; save(); } }, true);
   $('.w-x', el).onclick = () => removeWidget(wd.id);
   body.addEventListener('click', e => { if (e.target.closest('[data-act=openClasses]')) openClasses(); });
-  dragify($('.w-head', el), (dx, dy, start) => { if (wd.max) return; wd.x = start.x + dx; wd.y = start.y + dy; clampBox(wd); placeEl(el, wd); }, () => { const f = fit(wd); return { x: f.x, y: f.y }; });
-  dragify($('.w-resize', el), (dx, dy, start) => { if (wd.max) return; wd.w = start.w + dx; wd.h = start.h + dy; clampBox(wd); placeEl(el, wd); }, () => { const f = fit(wd); return { w: f.w, h: f.h }; });
+  // en mode téléphone, on déplace/redimensionne la disposition téléphone (wd.m) ; la page ordinateur ne bouge pas
+  const phStart = () => { phFix(); PHL = phoneLayout(page()); return wd.m; };
+  dragify($('.w-head', el), (dx, dy, start) => { if (wd.max) return; if (PH) { wd.m.x = start.x + dx; wd.m.y = start.y + dy; phClamp(wd.m); placeEl(el, Object.assign({ z: wd.z }, wd.m)); phSpacer(); return; } wd.x = start.x + dx; wd.y = start.y + dy; clampBox(wd); placeEl(el, wd); }, () => { if (PH) { const m = phStart(); return { x: m.x, y: m.y }; } const f = fit(wd); return { x: f.x, y: f.y }; });
+  dragify($('.w-resize', el), (dx, dy, start) => { if (wd.max) return; if (PH) { wd.m.w = start.w + dx; wd.m.h = start.h + dy; phClamp(wd.m); placeEl(el, Object.assign({ z: wd.z }, wd.m)); phSpacer(); return; } wd.w = start.w + dx; wd.h = start.h + dy; clampBox(wd); placeEl(el, wd); }, () => { if (PH) { const m = phStart(); return { w: m.w, h: m.h }; } const f = fit(wd); return { w: f.w, h: f.h }; });
 }
 function dragify(handle, move, getStart) {
   handle.addEventListener('pointerdown', e => {
@@ -2948,14 +2982,16 @@ function remount(wd) {
   mountWidget(wd);
 }
 function addWidget(type, state) {
-  const def = WIDGETS[type], p = page(), v = viewBox(), r = { width: v.W, height: v.H };
+  const def = WIDGETS[type], p = page(), v = viewBox(), r = PH && p.ref ? { width: p.ref.w, height: p.ref.h } : { width: v.W, height: v.H };
   const n = p.widgets.length;
   const wd = { id: uid(), type, w: def.w, h: def.h, x: Math.max(8, (r.width - def.w) / 2 + (n % 6) * 28 - 70), y: Math.max(8, (r.height - def.h) / 2 + (n % 6) * 28 - 70), z: ++S.z, state: Object.assign(def.init(), state || {}) };
   withCatColor(wd); p.widgets.push(wd); save(); mountWidget(wd); $('#empty').hidden = true;
+  if (PH) { phSpacer(); const m = mounted.get(wd.id); if (m) m.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } // téléphone : ajouté en bas de la colonne
 }
 function removeWidget(id) {
   const p = page(); p.widgets = p.widgets.filter(w => w.id !== id);
   const m = mounted.get(id); if (m) { try { m.cleanup && m.cleanup(); } catch (e) { } m.el.remove(); mounted.delete(id); }
+  PHL.delete(id); phSpacer();
   $('#empty').hidden = p.widgets.length > 0; save();
 }
 
@@ -2993,13 +3029,15 @@ function openTools() {
     };
   }, true);
 }
+const PHONE_SVG = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="1.5" width="10" height="17" rx="2.2"/><path d="M9 15.5h2" stroke-linecap="round"/></svg>';
 function renderDock() {
   const p = page();
   $('#dock').innerHTML = `<button class="tool tool--hide" data-act="hideDock" title="${T('hideDock')}">${DOCK_SVG(false)}<span>${T('hideDockShort')}</span></button><span class="dock-sep"></span>` + favs().map(k => `<button class="tool" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>`).join('')
     + `<button class="tool tool--all" data-act="allTools" title="${T('allToolsHint')}">${ALL_SVG}<span>${T('allTools')}</span></button>` + `<span class="sp"></span><span class="dock-sep"></span>
     <div class="bgpick" role="group" aria-label="${T('background')}"><span class="lbl-s">${T('background')}</span>${BGS.map(([k, c]) => `<button class="sw" style="background:${c}" data-bg="${k}" aria-pressed="${p.bg === k}" aria-label="${T('bg_' + k)}" title="${T('bg_' + k)}"></button>`).join('')}
     <label class="btn btn--s btn--ghost" title="${T('bgImageHint')}" ${p.bg === 'image' ? 'style="background:var(--d-gris1)"' : ''}>${T('bg_image')}<input type="file" accept="image/*" hidden data-role="bgimg"></label>
-    <button class="btn btn--s ${p.glass ? '' : 'btn--ghost'} glass-btn" data-act="glass" aria-pressed="${!!p.glass}" title="${T('glassHint')}">${T('glass')}</button></div>`;
+    <button class="btn btn--s ${p.glass ? '' : 'btn--ghost'} glass-btn" data-act="glass" aria-pressed="${!!p.glass}" title="${T('glassHint')}">${T('glass')}</button></div>
+    <span class="dock-sep"></span><div class="phpick"><button class="btn btn--s ${PHONE_PREV ? '' : 'btn--ghost'}" data-act="phone" aria-pressed="${PHONE_PREV}" title="${T('phoneHint')}">${PHONE_SVG}<span>${T('phoneView')}</span></button>${PHONE_PREV && p.widgets.some(w => w.m) ? `<button class="btn btn--s btn--ghost" data-act="phoneReset" title="${T('phoneResetHint')}">${T('phoneReset')}</button>` : ''}</div>`;
 }
 /* Barre d'outils masquable : plus de place pour le tableau ; un petit bouton la fait revenir */
 const DOCK_SVG = up => `<svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${up ? 'M4 13l6-6 6 6' : 'M4 7l6 6 6-6'}"/></svg>`;
@@ -3013,6 +3051,8 @@ $('#dock').addEventListener('click', e => {
   const a = e.target.closest('[data-add]'); if (a) { addWidget(a.dataset.add); return; }
   if (e.target.closest('[data-act=hideDock]')) { S.dockHidden = true; save(); applyDock(); return; }
   if (e.target.closest('[data-act=allTools]')) { openTools(); return; }
+  if (e.target.closest('[data-act=phone]')) { PHONE_PREV = !PHONE_PREV; document.body.classList.toggle('phone-prev', PHONE_PREV); renderBoard(); return; }
+  if (e.target.closest('[data-act=phoneReset]')) { confirmBox(T('phoneResetQ'), T('phoneReset')).then(ok => { if (!ok) return; page().widgets.forEach(w => { delete w.m; }); save(); renderBoard(); }); return; }
   if (e.target.closest('[data-act=glass]')) { const p = page(); p.glass = !p.glass; if (!p.glass) delete p.glass; board.classList.toggle('glass', !!p.glass); save(); renderDock(); glassTune(); return; }
   const bg = e.target.closest('[data-bg]'); if (bg) { const p = page(); p.bg = bg.dataset.bg; delete p.bgImg; board.dataset.bg = p.bg; board.style.backgroundImage = ''; save(); renderDock(); glassTune(); }
 });
@@ -3275,7 +3315,7 @@ if (!window.DIDAC_I18N[S.lang]) setLang(S.lang);
 $('#btnClasses').onclick = () => openClasses();
 $('#btnFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); };
 document.addEventListener('fullscreenchange', applyStatic);
-let rzT; new ResizeObserver(() => { clearTimeout(rzT); rzT = setTimeout(() => { applyScale(); page().widgets.forEach(wd => { const m = mounted.get(wd.id); if (m) placeEl(m.el, fit(wd)); }); glassTune(); }, 150); }).observe(board);
+let rzT; new ResizeObserver(() => { clearTimeout(rzT); rzT = setTimeout(() => { if (HOME) return; if (phoneMode() !== PH) { renderBoard(); return; } applyScale(); page().widgets.forEach(wd => { const m = mounted.get(wd.id); if (m) placeEl(m.el, boxOf(wd)); }); phSpacer(); glassTune(); }, 150); }).observe(board);
 
 
 /* =====================================================================
@@ -3353,7 +3393,7 @@ function buildShare(pageIdx, meta) {
       const st = JSON.parse(JSON.stringify(w.state || {}));
       if (st.listId) listIds.add(st.listId); if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) listIds.add(t.listId); });
       if (meta.from === 'prof') { Object.assign(st, reset[w.type] || {}); if (w.type === 'exo') { st.locked = true; if (meta.noCorr) st.noCorr = true; } if (w.type === 'seats') return null; }
-      return { type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, z: w.z, color: w.color, state: st };
+      return { type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, z: w.z, color: w.color, m: w.m, state: st };
     }).filter(Boolean)
   }));
   const lists = [...listIds].map(listById).filter(Boolean).map(l => ({ id: l.id, name: l.name, text: l.text }));
@@ -3378,7 +3418,8 @@ function acceptShare(pkg, group) {
       const st = cleanState(w.type, w.state); if (st.listId) st.listId = listMap[st.listId] || ''; if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) t.listId = listMap[t.listId] || ''; });
       if (fromStudent && w.type === 'exo') { st.locked = false; st.noCorr = false; }
       const n = v => Number.isFinite(+v) ? Math.round(+v) : 0;
-      return Object.assign({ id: uid(), type: w.type, x: n(w.x), y: n(w.y), w: Math.max(180, n(w.w)), h: Math.max(120, n(w.h)), z: ++S.z, state: st }, WCOLS.includes(w.color) && w.color !== 'blanc' ? { color: w.color } : {});
+      const m = w.m && typeof w.m === 'object' ? { x: n(w.m.x), y: n(w.m.y), w: n(w.m.w), h: n(w.m.h) } : null; if (m) phClamp(m);
+      return Object.assign({ id: uid(), type: w.type, x: n(w.x), y: n(w.y), w: Math.max(180, n(w.w)), h: Math.max(120, n(w.h)), z: ++S.z, state: st }, WCOLS.includes(w.color) && w.color !== 'blanc' ? { color: w.color } : {}, m ? { m } : {});
     });
     if (first < 0) first = S.pages.length - 1;
   });

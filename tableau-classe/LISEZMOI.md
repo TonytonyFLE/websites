@@ -276,3 +276,9 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.33.2 (1.12.2026) : Groupes, largeur des colonnes
 - Poignée au bord droit de chaque groupe : glisser pour élargir/rétrécir toutes les colonnes (state.colW, gardé). Double-clic : ajuste au nom le plus long. Avec une largeur réglée, les noms restent sur une ligne.
+
+## v1.34.0 (2.12.2026) : mise en page téléphone
+- Chaque outil peut avoir une 2e disposition wd.m {x,y,w,h} dans une colonne de 390 px qui défile. Sans disposition enregistrée : outils empilés automatiquement (ordre haut→bas, gauche→droite).
+- Bouton « Téléphone » dans la barre d’outils : aperçu (cadre de téléphone) ; déplacer/redimensionner y modifie seulement la disposition téléphone. « Disposition auto » la remet à zéro.
+- Mêmes outils dans les deux vues : ajouter en aperçu téléphone ajoute aussi à la page ordinateur (placement habituel), et inversement (en bas de la colonne téléphone).
+- Sur un vrai téléphone (tableau < 600 px de large), la disposition téléphone s’applique toute seule. Gardée dans les partages et liens de cours.

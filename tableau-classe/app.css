@@ -1188,3 +1188,10 @@ body.student #emptyTpl, body.student #empty { display: none !important; }
 .grp:hover .grp-rz::after, body.is-rz-col .grp-rz::after { opacity: .45; }
 @media (hover: none) { .grp-rz::after { opacity: .3; } }
 body.is-rz-col, body.is-rz-col * { cursor: col-resize !important; user-select: none; }
+
+/* ---------- Mise en page téléphone ---------- */
+.board.phone { overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.ph-sp { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }
+body.phone-prev .board { justify-self: center; width: min(100%, 414px); border-inline: 12px solid #222; border-radius: 0; box-shadow: 0 0 0 1px rgba(0,0,0,.2), 0 10px 40px rgba(0,0,0,.25); }
+.phpick { display: flex; gap: 6px; align-items: center; }
+.phpick .btn { display: inline-flex; gap: 5px; align-items: center; }
