@@ -300,3 +300,10 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.34.5 (2.12.2026) : téléphone, les outils s’écartent
 - Disposition téléphone : redimensionner décale d’autant tous les outils en dessous (vers le bas en agrandissant, vers le haut en réduisant, écarts gardés). Déplacer un outil pousse vers le bas ceux qu’il recouvrirait. Calculé en direct pendant le geste, à partir des positions du début du geste.
+
+## v1.35.0 (2.12.2026) : images dans les flashcards
+- Flashcards › Modifier : section « Images » (une ligne par carte) : + Image ouvre une recherche par mot (recto prérempli) dans ARASAAC (pictos, langue du site, CC BY-NC-SA, à faire valider par Didac) ou Openverse (photos libres, mature=false). Grille d’aperçus, clic = choisi. « Photo de l’appareil… » : copie réduite 320 px JPEG.
+- Format : liste l.imgs ou outil st.imgs = [{k: recto, src, by, lic, link, from: arasaac|openverse|photo}]. Banques = LIEN (https://static.arasaac.org/pictograms/ID/ID_300.png ou https://api.openverse.org/v1/images/UUID/thumb/), photo = data:image/jpeg. Nettoyé à la réception (cleanImgs : seuls ces deux types de liens et data:image < 160 Ko).
+- Révision : image sur la face du recto, auteur · licence en petit ; bouton « Images » pour afficher/masquer (st.showImg). Image injoignable (hors ligne) : simplement cachée.
+- Partage : images gardées (listes et outils).
+- Seul le mot recherché part vers ARASAAC / Openverse ; l’affichage charge les images depuis ces sites.

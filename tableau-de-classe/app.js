@@ -487,6 +487,10 @@ const WIDGETS = {
       const L0 = () => listById(st.listId);
       const txt = () => L0() ? L0().text : st.text;
       const cards = () => listCards(txt());
+      // images des cartes : avec la liste (partagée par les outils) ou dans l'outil ; clé = recto de la carte
+      const imgs = () => { const o = L0() || st; if (!Array.isArray(o.imgs)) o.imgs = []; return o.imgs; };
+      const imgOf = k => imgs().find(x => x.k === k) || null;
+      const setImg = (k, im) => { const a = imgs(), i = a.findIndex(x => x.k === k); if (i >= 0) a.splice(i, 1); if (im) a.push(Object.assign({ k }, im)); save(); render(); };
       const listBar = () => `<div class="ctl fc-lists"><select class="inp" data-role="listId" aria-label="${T('myLists')}"><option value="">${T('listHere')}</option>${S.lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
         ${L0() ? `<button class="btn btn--ghost btn--s" data-act="lsRen">${T('rename')}</button><button class="btn btn--ghost btn--s" data-act="lsDel">${T('delete')}</button><span class="lbl-s">${T('listShared')}</span>`
           : `<button class="btn btn--ghost btn--s" data-act="lsSave" ${st.text.trim() ? '' : 'disabled'}>${T('listSave')}</button>`}
@@ -514,7 +518,10 @@ const WIDGETS = {
               <button data-mode="recto" aria-pressed="${st.mode === 'recto'}">${T('flashRecto')}</button><button data-mode="rv" aria-pressed="${st.mode === 'rv'}">${T('flashRV')}</button></div>
               <label class="chk"><input type="checkbox" data-role="shuffle" ${st.shuffle ? 'checked' : ''}> ${T('shuffle')}</label>
               ${st.mode === 'rv' ? `<label class="chk"><input type="checkbox" data-role="reverse" ${st.reverse ? 'checked' : ''}> ${T('flashReverse')}</label>` : ''}
-              <span style="flex:1"></span><button class="btn" data-act="start" ${C.length ? '' : 'disabled'}>${T('flashStart')} (${C.length})</button></div>`;
+              <span style="flex:1"></span><button class="btn" data-act="start" ${C.length ? '' : 'disabled'}>${T('flashStart')} (${C.length})</button></div>
+            ${C.length ? `<details class="fc-imgs" ${st.imgOpen ? 'open' : ''}><summary>${T('fcImages')} (${C.filter(c => imgOf(c.f)).length} / ${C.length})</summary>
+              <div class="fc-il">${C.slice(0, 150).map((c, i) => { const im = imgOf(c.f); return `<div class="fc-ir">${im ? `<img class="fc-ith" src="${esc(im.src)}" alt="" referrerpolicy="no-referrer">` : '<span class="fc-ith fc-ith--none"></span>'}<span class="fc-it">${esc(c.f)}</span>
+                <button class="btn btn--ghost btn--s" data-img="${i}">${im ? T('fcImgChange') : '+ ' + T('fcImgAdd')}</button>${im ? `<button class="btn btn--ghost btn--s" data-img-del="${i}" aria-label="${T('delete')}">×</button>` : ''}</div>`; }).join('')}</div></details>` : ''}`;
           return;
         }
         if (st.order.length !== C.length) deal();
@@ -526,17 +533,20 @@ const WIDGETS = {
         }
         st.pos = Math.min(st.pos, L.length - 1);
         const c = C[L[st.pos]], front = st.mode === 'rv' && st.reverse ? c.b || c.f : c.f, back = st.mode === 'rv' && st.reverse ? c.f : c.b;
-        const rv = st.mode === 'rv' && back;
+        const rv = st.mode === 'rv' && back, im = st.showImg !== false ? imgOf(c.f) : null, onFront = !(st.mode === 'rv' && st.reverse && c.b);
+        const pic = im ? `<img class="fc-img" src="${esc(im.src)}" alt="" referrerpolicy="no-referrer" draggable="false">${im.by || im.lic ? `<small class="fc-cr">${esc([im.by, im.lic].filter(Boolean).join(' · '))}</small>` : ''}` : '';
         b.innerHTML = `<div class="fc-wrap"><button class="fc ${st.flipped && rv ? 'is-flipped' : ''}" data-act="flip" aria-label="${rv ? T('flashFlip') : ''}" ${rv ? '' : 'tabindex="-1"'}>
-            <span class="fc-face fc-front"><span>${esc(front)}</span></span>${rv ? `<span class="fc-face fc-back"><span>${esc(back)}</span></span>` : ''}</button></div>
+            <span class="fc-face fc-front ${pic && onFront ? 'has-img' : ''}">${onFront ? pic : ''}<span>${esc(front)}</span></span>${rv ? `<span class="fc-face fc-back ${pic && !onFront ? 'has-img' : ''}">${onFront ? '' : pic}<span>${esc(back)}</span></span>` : ''}</button></div>
           <div class="ctl"><button class="btn btn--ghost btn--s" data-act="prev" aria-label="${T('prev')}" ${st.pos ? '' : 'disabled'}>←</button>
             <span class="lbl-s fc-count">${st.pos + 1} / ${L.length}${st.known.length ? ` · ✓ ${st.known.length}` : ''}</span>
             <button class="btn btn--ghost btn--s" data-act="next" aria-label="${T('next')}" ${st.pos < L.length - 1 ? '' : 'disabled'}>→</button>
             ${rv ? `<button class="btn btn--s" data-act="flip">${T('flashFlip')}</button>` : ''}
             <button class="btn btn--ghost btn--s" data-act="known" title="${T('flashKnownHint')}">✓ ${T('flashKnown')}</button>
+            ${imgs().length ? `<button class="btn btn--s ${st.showImg !== false ? '' : 'btn--ghost'}" data-act="imgTog" aria-pressed="${st.showImg !== false}" title="${T('fcImgTogHint')}">${T('fcImages')}</button>` : ''}
             <span style="flex:1"></span>
             <button class="btn btn--ghost btn--s full-only" data-act="again">${T('shuffle')}</button><button class="btn btn--ghost btn--s full-only" data-act="edit">${T('editList')}</button></div>`;
       }
+      new MutationObserver(() => b.querySelectorAll('img.fc-img, img.fc-ith').forEach(i => { if (!i.onerror) i.onerror = () => { const n = i.nextElementSibling; if (n && n.classList.contains('fc-cr')) n.remove(); i.remove(); }; })).observe(b, { childList: true, subtree: true });
       b.addEventListener('input', e => { if (e.target.dataset.role === 'text') { if (L0()) L0().text = e.target.value; else { st.text = e.target.value; const sv = $('[data-act=lsSave]', b); if (sv) sv.disabled = !st.text.trim(); } save(); const s = $('[data-act=start]', b); if (s) { const n = cards().length; s.disabled = !n; s.textContent = `${T('flashStart')} (${n})`; } } });
       b.addEventListener('change', e => {
         const r = e.target.dataset.role;
@@ -557,8 +567,12 @@ const WIDGETS = {
       });
       b.addEventListener('click', e => {
         const md = e.target.closest('[data-mode]'); if (md) { st.mode = md.dataset.mode; save(); render(); return; }
+        const ib = e.target.closest('[data-img]'); if (ib) { const c = cards()[+ib.dataset.img]; if (c) imgPicker(c.f, im => setImg(c.f, im)); return; }
+        const idl = e.target.closest('[data-img-del]'); if (idl) { const c = cards()[+idl.dataset.imgDel]; if (c) setImg(c.f, null); return; }
+        const sm = e.target.closest('.fc-imgs > summary'); if (sm) { setTimeout(() => { st.imgOpen = sm.parentElement.open; save(); }, 0); return; }
         const a = e.target.closest('[data-act]'); if (!a) return;
         const act = a.dataset.act, L = left();
+        if (act === 'imgTog') { st.showImg = st.showImg === false; save(); render(); return; }
         if (act === 'csvTpl') { download(T('csvFlashFile') + '.csv', '\ufeff' + T('csvFlashSample'), 'text/csv;charset=utf-8'); return; }
         if (act === 'lsSave') { askName(T('listSave'), '', n => { const l = { id: uid(), name: n, text: st.text, created: Date.now() }; S.lists.push(l); st.listId = l.id; st.text = ''; save(); render(); toast(T('listSaved').replace('{n}', esc(n))); }); return; }
         if (act === 'lsRen') { askName(T('rename'), L0().name, n => { L0().name = n; save(); render(); }); return; }
@@ -3397,6 +3411,56 @@ async function unpackShare(code) {
 }
 const SHARE_LINK_MAX = 8000; // au-delà, Teams / e-mail coupent souvent les liens → fichier conseillé
 const DATA_IMG = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/;
+/* ---------- Images des flashcards ----------
+   Format (dans la liste l.imgs ou l'outil st.imgs) : [{ k: recto de la carte, src, by: auteur, lic: licence, link: page source, from: 'arasaac'|'openverse'|'photo' }]
+   Banques : on garde un LIEN (stockage et liens de partage légers). Photo de l'appareil : copie réduite (320 px, JPEG).
+   Seul le mot-clé recherché part vers ARASAAC / Openverse ; contenus sensibles exclus (Openverse mature=false). */
+const IMG_REMOTE = /^https:\/\/(static\.arasaac\.org\/pictograms\/\d{1,7}\/\d{1,7}_(300|500)\.png|api\.openverse\.org\/v1\/images\/[0-9a-f-]{36}\/thumb\/)$/;
+function cleanImgs(a) {
+  return (Array.isArray(a) ? a : []).slice(0, 300).map(x => x && typeof x.k === 'string' && typeof x.src === 'string' && (IMG_REMOTE.test(x.src) || (DATA_IMG.test(x.src) && x.src.length < 160000))
+    ? { k: x.k.slice(0, 200), src: x.src, by: String(x.by || '').slice(0, 160), lic: String(x.lic || '').slice(0, 60), link: /^https:\/\/[^\s"<>]+$/.test(x.link || '') ? String(x.link).slice(0, 400) : '', from: ['arasaac', 'openverse', 'photo'].includes(x.from) ? x.from : 'photo' } : null).filter(Boolean);
+}
+const IMG_SRC = {
+  arasaac: async q => {
+    const lang = ['fr', 'de', 'it', 'en'].includes(S.lang) ? S.lang : 'fr';
+    const r = await fetch(`https://api.arasaac.org/v1/pictograms/${lang}/search/${encodeURIComponent(q)}`); if (r.status === 404) return []; if (!r.ok) throw new Error(r.status);
+    return (await r.json()).slice(0, 36).filter(p => Number.isInteger(p._id)).map(p => ({ src: `https://static.arasaac.org/pictograms/${p._id}/${p._id}_300.png`, by: 'Sergio Palao / ARASAAC (Gobierno de Aragón)', lic: 'CC BY-NC-SA 4.0', link: `https://arasaac.org/pictograms/${lang}/${p._id}`, from: 'arasaac', alt: ((p.keywords || [])[0] || {}).keyword || '' }));
+  },
+  openverse: async q => {
+    const r = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=30&mature=false`); if (!r.ok) throw new Error(r.status);
+    const lic = x => { const l = String(x.license || '').toLowerCase(); return l === 'cc0' ? 'CC0' : l === 'pdm' ? 'Public Domain' : ('CC ' + l.toUpperCase() + ' ' + (x.license_version || '')).trim(); };
+    return ((await r.json()).results || []).filter(x => /^[0-9a-f-]{36}$/.test(x.id || '')).map(x => ({ src: `https://api.openverse.org/v1/images/${x.id}/thumb/`, by: String(x.creator || '').slice(0, 120), lic: lic(x), link: String(x.foreign_landing_url || ''), from: 'openverse', alt: String(x.title || '') }));
+  }
+};
+function shrinkPhoto(file) {
+  return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, 320 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); res(cv.toDataURL('image/jpeg', .8)); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; im.src = u; });
+}
+function imgPicker(q0, done) {
+  let src = 'arasaac', res = [];
+  openDlg(`<h2>${T('fcImgTitle')}</h2>
+    <form class="row ip-f"><input class="inp" id="ipQ" type="search" value="${esc(q0)}" enterkeyhint="search" aria-label="${T('search')}"><button class="btn">${T('search')}</button></form>
+    <div class="seg-s ip-src" role="group"><button type="button" data-src="arasaac" aria-pressed="true">${T('fcImgPicto')}</button><button type="button" data-src="openverse" aria-pressed="false">${T('fcImgPhoto')}</button></div>
+    <div class="ip-grid" id="ipGrid" aria-live="polite"></div>
+    <p class="lbl-s" id="ipLic"></p>
+    <div class="row row--end"><label class="btn btn--ghost">${T('fcImgOwn')}<input type="file" accept="image/*" hidden id="ipFile"></label><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button></div>`, body => {
+    const grid = $('#ipGrid', body), q = $('#ipQ', body);
+    const licTxt = () => { $('#ipLic', body).textContent = src === 'arasaac' ? T('fcImgLicA') : T('fcImgLicO'); };
+    const run = async () => {
+      const v = q.value.trim(); if (!v) return; grid.innerHTML = `<p class="lbl-s">…</p>`;
+      try { res = await IMG_SRC[src](v.slice(0, 80)); } catch (e) { grid.innerHTML = `<p class="lbl-s">${T('fcImgErr')}</p>`; return; }
+      grid.innerHTML = res.length ? res.map((r, i) => `<button type="button" class="ip-it" data-i="${i}" title="${esc([r.alt, r.by, r.lic].filter(Boolean).join(' · '))}"><img src="${esc(r.src)}" alt="${esc(r.alt)}" loading="lazy" referrerpolicy="no-referrer"></button>`).join('') : `<p class="lbl-s">${T('fcImgNone')}</p>`;
+      grid.querySelectorAll('img').forEach(i => i.onerror = () => i.parentElement.remove());
+    };
+    $('.ip-f', body).onsubmit = e => { e.preventDefault(); run(); };
+    body.querySelectorAll('[data-src]').forEach(bt => bt.onclick = () => { src = bt.dataset.src; body.querySelectorAll('[data-src]').forEach(x => x.setAttribute('aria-pressed', x === bt)); licTxt(); run(); });
+    grid.onclick = e => { const it = e.target.closest('[data-i]'); if (!it) return; const r = res[+it.dataset.i]; closeDlg(); const c = cleanImgs([Object.assign({ k: '_' }, r)])[0]; if (c) { delete c.k; done(c); } };
+    $('#ipFile', body).onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const d = await shrinkPhoto(f); closeDlg(); done({ src: d, by: '', lic: '', link: '', from: 'photo' }); } catch (err) { alertBox(T('importErr')); } };
+    licTxt(); q.focus(); if (q.value.trim()) run();
+  });
+}
 const SHARE_BGS = ['blanc', 'gris1', 'rot', 'gelb', 'orange', 'blau', 'gruen', 'pink', 'aurore', 'lagune', 'image'];
 const FREE_KEYS = new Set(['vals', 'text', 'title', 'label', 'q', 'list', 'name', 'n', 'url', 't', 'f', 'b', 'msg', 'labels', 'names', 'items', 'cls', 'topic']);
 // nettoie l'état d'un outil reçu par lien : nombres → nombres, textes libres gardés (toujours affichés échappés), le reste limité à des mots simples
@@ -3420,6 +3484,7 @@ function cleanState(type, st) {
   if (type === 'embed') { out.url = embedUrlOf(st && st.url); out.src = embedSrc(out.url); }
   if (type === 'random' && out.classId !== '__list') { out.classId = '__list'; out.drawn = []; }
   if (type === 'groups') { out.groups = []; }
+  if (type === 'flash') { const im = cleanImgs(st && st.imgs); if (im.length) out.imgs = im; else delete out.imgs; }
   if (type === 'exo') { out.texts = {}; out.pick = false; Object.keys(out).forEach(k => { if (/^v_|^qcm$/.test(k)) delete out[k]; }); }
   return out;
 }
@@ -3455,7 +3520,7 @@ function buildShare(pageIdx, meta) {
       return { type: w.type, x: w.x, y: w.y, w: w.w, h: w.h, z: w.z, color: w.color, m: w.m, state: st };
     }).filter(Boolean)
   }));
-  const lists = [...listIds].map(listById).filter(Boolean).map(l => ({ id: l.id, name: l.name, text: l.text }));
+  const lists = [...listIds].map(listById).filter(Boolean).map(l => Object.assign({ id: l.id, name: l.name, text: l.text }, l.imgs && l.imgs.length ? { imgs: l.imgs } : {}));
   return Object.assign({ app: 'didac-share', v: 1, at: Date.now(), pages, lists }, meta);
 }
 // réception : crée un cours avec sa propre copie des pages
@@ -3463,7 +3528,7 @@ function acceptShare(pkg, group) {
   if (!pkg || pkg.app !== 'didac-share' || !Array.isArray(pkg.pages) || !pkg.pages.length) throw new Error('format');
   const fromStudent = pkg.from === 'eleve', title = String(pkg.title || T('sharedActivity')).slice(0, 120);
   const listMap = {};
-  (pkg.lists || []).slice(0, 50).forEach(l => { if (!l || typeof l.text !== 'string') return; const nl = { id: uid(), name: String(l.name || '').slice(0, 120) || T('flashCards'), text: l.text.slice(0, 50000), created: Date.now() }; S.lists.push(nl); listMap[l.id] = nl.id; });
+  (pkg.lists || []).slice(0, 50).forEach(l => { if (!l || typeof l.text !== 'string') return; const nl = { id: uid(), name: String(l.name || '').slice(0, 120) || T('flashCards'), text: l.text.slice(0, 50000), created: Date.now() }; const im = cleanImgs(l.imgs); if (im.length) nl.imgs = im; S.lists.push(nl); listMap[l.id] = nl.id; });
   const c = { id: uid(), name: fromStudent ? `${title} · ${String(pkg.group || '?').slice(0, 60)}` : group ? `${title} · ${group}` : title, color: fromStudent ? 'orange' : 'blau', created: Date.now(),
     shared: { title, group: fromStudent ? String(pkg.group || '').slice(0, 60) : group, ro: !fromStudent && !!pkg.ro, from: fromStudent ? 'eleve' : 'prof', at: Date.now() } };
   S.courses.push(c);
