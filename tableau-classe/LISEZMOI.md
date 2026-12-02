@@ -282,3 +282,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - Bouton « Téléphone » dans la barre d’outils : aperçu (cadre de téléphone) ; déplacer/redimensionner y modifie seulement la disposition téléphone. « Disposition auto » la remet à zéro.
 - Mêmes outils dans les deux vues : ajouter en aperçu téléphone ajoute aussi à la page ordinateur (placement habituel), et inversement (en bas de la colonne téléphone).
 - Sur un vrai téléphone (tableau < 600 px de large), la disposition téléphone s’applique toute seule. Gardée dans les partages et liens de cours.
+
+## v1.34.1 (2.12.2026) : fond regroupé
+- Barre d’outils : un seul bouton rond « Fond » (couleur actuelle) ouvre une petite fenêtre avec les couleurs, les dégradés et Image. Verre et Téléphone restent à côté.

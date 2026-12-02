@@ -3029,13 +3029,16 @@ function openTools() {
     };
   }, true);
 }
+document.addEventListener('pointerdown', e => { const pop = $('#bgPop'); if (pop && !pop.hidden && !e.target.closest('#bgPop, [data-act=bgpop]')) { pop.hidden = true; const b = $('[data-act=bgpop]'); if (b) b.setAttribute('aria-expanded', 'false'); } });
+document.addEventListener('keydown', e => { const pop = $('#bgPop'); if (e.key === 'Escape' && pop && !pop.hidden) { pop.hidden = true; const b = $('[data-act=bgpop]'); if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); } } });
 const PHONE_SVG = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="1.5" width="10" height="17" rx="2.2"/><path d="M9 15.5h2" stroke-linecap="round"/></svg>';
 function renderDock() {
   const p = page();
   $('#dock').innerHTML = `<button class="tool tool--hide" data-act="hideDock" title="${T('hideDock')}">${DOCK_SVG(false)}<span>${T('hideDockShort')}</span></button><span class="dock-sep"></span>` + favs().map(k => `<button class="tool" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>`).join('')
     + `<button class="tool tool--all" data-act="allTools" title="${T('allToolsHint')}">${ALL_SVG}<span>${T('allTools')}</span></button>` + `<span class="sp"></span><span class="dock-sep"></span>
-    <div class="bgpick" role="group" aria-label="${T('background')}"><span class="lbl-s">${T('background')}</span>${BGS.map(([k, c]) => `<button class="sw" style="background:${c}" data-bg="${k}" aria-pressed="${p.bg === k}" aria-label="${T('bg_' + k)}" title="${T('bg_' + k)}"></button>`).join('')}
-    <label class="btn btn--s btn--ghost" title="${T('bgImageHint')}" ${p.bg === 'image' ? 'style="background:var(--d-gris1)"' : ''}>${T('bg_image')}<input type="file" accept="image/*" hidden data-role="bgimg"></label>
+    <div class="bgpick"><button type="button" class="bg-cur" data-act="bgpop" aria-expanded="false" aria-controls="bgPop" title="${T('background')}"><span class="bg-dot" style="background:${p.bg === 'image' ? 'linear-gradient(135deg, #29B8D8, #8CC63F 50%, #F5C300)' : ((BGS.find(b => b[0] === p.bg) || BGS[0])[1])}"></span><span class="lbl-s">${T('background')}</span></button>
+    <div class="bg-pop" id="bgPop" role="group" aria-label="${T('background')}" hidden>${BGS.map(([k, c]) => `<button class="sw" style="background:${c}" data-bg="${k}" aria-pressed="${p.bg === k}" aria-label="${T('bg_' + k)}" title="${T('bg_' + k)}"></button>`).join('')}
+    <label class="btn btn--s btn--ghost" title="${T('bgImageHint')}" ${p.bg === 'image' ? 'style="background:var(--d-gris1)"' : ''}>${T('bg_image')}<input type="file" accept="image/*" hidden data-role="bgimg"></label></div>
     <button class="btn btn--s ${p.glass ? '' : 'btn--ghost'} glass-btn" data-act="glass" aria-pressed="${!!p.glass}" title="${T('glassHint')}">${T('glass')}</button></div>
     <span class="dock-sep"></span><div class="phpick"><button class="btn btn--s ${PHONE_PREV ? '' : 'btn--ghost'}" data-act="phone" aria-pressed="${PHONE_PREV}" title="${T('phoneHint')}">${PHONE_SVG}<span>${T('phoneView')}</span></button>${PHONE_PREV && p.widgets.some(w => w.m) ? `<button class="btn btn--s btn--ghost" data-act="phoneReset" title="${T('phoneResetHint')}">${T('phoneReset')}</button>` : ''}</div>`;
 }
@@ -3051,6 +3054,9 @@ $('#dock').addEventListener('click', e => {
   const a = e.target.closest('[data-add]'); if (a) { addWidget(a.dataset.add); return; }
   if (e.target.closest('[data-act=hideDock]')) { S.dockHidden = true; save(); applyDock(); return; }
   if (e.target.closest('[data-act=allTools]')) { openTools(); return; }
+  const bp = e.target.closest('[data-act=bgpop]');
+  if (bp) { const pop = $('#bgPop'), on = pop.hidden; pop.hidden = !on; bp.setAttribute('aria-expanded', on);
+    if (on) { const r = bp.getBoundingClientRect(); pop.style.bottom = Math.round(innerHeight - r.top + 8) + 'px'; pop.style.left = Math.round(Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8))) + 'px'; } return; }
   if (e.target.closest('[data-act=phone]')) { PHONE_PREV = !PHONE_PREV; document.body.classList.toggle('phone-prev', PHONE_PREV); renderBoard(); return; }
   if (e.target.closest('[data-act=phoneReset]')) { confirmBox(T('phoneResetQ'), T('phoneReset')).then(ok => { if (!ok) return; page().widgets.forEach(w => { delete w.m; }); save(); renderBoard(); }); return; }
   if (e.target.closest('[data-act=glass]')) { const p = page(); p.glass = !p.glass; if (!p.glass) delete p.glass; board.classList.toggle('glass', !!p.glass); save(); renderDock(); glassTune(); return; }
