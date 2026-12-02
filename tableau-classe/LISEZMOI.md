@@ -336,3 +336,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - Fonds « trame de cahier » (bouton Fond) : lignes, petits carreaux 5 mm, grands carreaux Seyès, papier pointé, avec marge rose. Aussi dans les partages et les modèles.
 - « Cahier ouvert » (bouton Fond) : double page avec spirale au milieu sur grand écran ; une seule page sous 760 px et en vue téléphone.
 - DidacApp.addPage(nom, { bg, book, widgets: [{ type, box: [x, y, w, h] en fractions 0-1, state }] }) crée un modèle de page dans le cours courant et l’ouvre (types limités à STUDENT_TOOLS dans l’espace élève). DidacApp.TRAME_BGS.
+
+## v1.38.0 (2.12.2026)
+- Nouvel outil Pomodoro (famille Temps, rose) : 25 min de travail, 5 min de pause, grande pause de 15 min après 4 cycles ; durées et cycles réglables (⚙), tomates du cycle + total, Passer, Remettre, son en fin de phase. FR/DE/EN/IT. Aussi dans l’espace élève (STUDENT_TOOLS).

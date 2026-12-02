@@ -106,6 +106,7 @@ window.DIDAC_I18N.en = {
   calcDeg: 'Degrees (DEG)', calcRad: 'Radians (RAD)', calcExpr: 'Calculation', calcHist: 'Recent calculations', calcHistClear: 'Clear history', calcReuse: 'Reuse this calculation', calcErr: 'Error: check your calculation.',
   fileFromStudent: 'This file was sent back by a student: only the teacher can open it (teacher page).',
   bg_lignes: 'Lined paper', bg_carreaux: 'Squared paper (5 mm)', bg_seyes: 'French ruled (Seyès)', bg_points: 'Dot grid', bookView: 'Open notebook', bookHint: 'Double page with a spiral in the middle on large screens (one page on phones)',
+  w_pomodoro: 'Pomodoro', pomo_work: 'Work', pomo_short: 'Break', pomo_long: 'Long break', pomoWork: 'Work (min)', pomoShort: 'Break (min)', pomoLong: 'Long break (min)', pomoEvery: 'Long break after … rounds', pomoSound: 'Sound at the end of each phase', pomoDone: '{n} pomodoro(s) done', pomoSkip: 'Skip', pomoSkipHint: 'Go to the next phase', pomoSettings: 'Pomodoro settings',
   pagesTitle: 'Pages', pinnedPages: '★ Pinned', otherPages: 'Other pages', filterPages: 'Filter pages…', toggleSide: 'Show / hide the pages panel', hideSide: 'Hide the pages panel',
   allPages: 'All pages', pinTab: 'Pin to the top of the panel', unpinTab: 'Unpin', nTools: '{n} tool(s)', openedOn: 'opened on', noPageFound: 'No page found.',
   pageSearchPh: 'Search for a page (name, date, content)…', sortBy: 'Sort', sort_recent: 'Recently opened', sort_name: 'Name A → Z', sort_nameDesc: 'Name Z → A', sort_order: 'Tab order',

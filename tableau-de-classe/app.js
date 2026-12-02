@@ -101,7 +101,7 @@ const AudioDB = (() => {
 let HOME = !STUDENT_PAGE; // le site s'ouvre sur l'accueil (jamais sur la page élève)
 let STUDENT = null; // mode élève : id du cours ouvert seul (voir enterStudent)
 let SPACE = null; // page élève : espace créatif de l'élève (cours own-…, voir openSpace)
-const STUDENT_TOOLS = ['text', 'mind', 'draw', 'image', 'sticker', 'flash', 'exo', 'timer', 'stopwatch', 'dice', 'calc', 'random'];
+const STUDENT_TOOLS = ['text', 'mind', 'draw', 'image', 'sticker', 'flash', 'exo', 'timer', 'stopwatch', 'pomodoro', 'dice', 'calc', 'random'];
 /* mode élève : barre « ‹ Précédente · Page 3 / 7 · Suivante › » en bas de l'écran */
 function updStuNav() {
   let n = document.getElementById('stuNav');
@@ -421,6 +421,55 @@ const WIDGETS = {
         save(); upd();
       });
       renderLaps(); upd(); tickers.add(upd); return () => tickers.delete(upd);
+    }
+  },
+
+  /* ----- Pomodoro : travail / pause, grande pause après N cycles ----- */
+  pomodoro: {
+    glyph: '25', w: 420, h: 340, init: () => ({ work: 25, short: 5, long: 15, every: 4, phase: 'work', endAt: null, remaining: 1500, done: 0, sound: true, edit: false }),
+    mount(b, wd) {
+      const st = wd.state, PH = ['work', 'short', 'long'];
+      const lim = (v, a, z, d) => { v = Math.round(+v); return Number.isFinite(v) ? Math.max(a, Math.min(z, v)) : d; };
+      const durOf = ph => 60 * (st[ph] || 1);
+      st.work = lim(st.work, 1, 120, 25); st.short = lim(st.short, 1, 60, 5); st.long = lim(st.long, 1, 90, 15); st.every = lim(st.every, 1, 12, 4); st.done = lim(st.done, 0, 9999, 0);
+      if (!PH.includes(st.phase)) st.phase = 'work'; if (!Number.isFinite(+st.remaining)) st.remaining = durOf(st.phase);
+      const left = () => st.endAt ? Math.max(0, Math.ceil((st.endAt - Date.now()) / 1000)) : st.remaining;
+      function next(skip) {
+        if (st.phase === 'work') { if (!skip) st.done++; st.phase = !skip && st.done % st.every === 0 ? 'long' : 'short'; } else st.phase = 'work';
+        st.remaining = durOf(st.phase); if (st.endAt) st.endAt = Date.now() + st.remaining * 1000; save(); render();
+      }
+      function render() {
+        if (st.edit) {
+          b.innerHTML = `<div class="pomo-edit">${[['work', 'pomoWork', 120], ['short', 'pomoShort', 60], ['long', 'pomoLong', 90], ['every', 'pomoEvery', 12]].map(([k, l, z]) => `<label class="field"><span>${T(l)}</span><input class="inp" type="number" inputmode="numeric" min="1" max="${z}" data-k="${k}" value="${st[k]}"></label>`).join('')}
+            <label class="chk"><input type="checkbox" data-k="sound" ${st.sound ? 'checked' : ''}> ${T('pomoSound')}</label></div>
+            <div class="ctl"><button class="btn" data-act="ok">${T('ok')}</button></div>`; return;
+        }
+        const cyc = st.every, inSet = st.phase === 'long' && st.done ? cyc : st.done % cyc, lab = T('pomoDone').replace('{n}', st.done);
+        b.innerHTML = `<div class="pomo pomo--${st.phase}"><div class="pomo-ph">${T('pomo_' + st.phase)}</div>
+          <div class="big"><div class="digits pomo-disp"></div></div>
+          <div class="pomo-tom" title="${lab}" aria-label="${lab}">${Array.from({ length: cyc }, (_, i) => `<span class="${i < inSet ? 'on' : ''}">${i < inSet ? '🍅' : ''}</span>`).join('')}<b>${st.done}</b></div></div>
+          <div class="ctl"><button class="btn" data-act="go"></button><button class="btn btn--ghost" data-act="skip" title="${T('pomoSkipHint')}">${T('pomoSkip')} ⏭</button><button class="btn btn--ghost" data-act="reset">${T('reset')}</button><button class="btn btn--ghost" data-act="edit" title="${T('pomoSettings')}" aria-label="${T('pomoSettings')}">⚙</button></div>`;
+        upd();
+      }
+      function upd() {
+        if (st.edit) return;
+        if (st.endAt && Date.now() >= st.endAt) { if (st.sound) beep(st.phase === 'work' ? 3 : 2); next(false); return; }
+        const d = b.querySelector('.pomo-disp'), g = b.querySelector('[data-act=go]'); if (!d) return;
+        const l = left(); setDigits(d, `${pad(Math.floor(l / 60))}:${pad(l % 60)}`); g.textContent = st.endAt ? T('pause') : T('start');
+      }
+      b.addEventListener('click', e => {
+        const a = e.target.closest('[data-act]'); if (!a) return; const act = a.dataset.act;
+        if (act === 'go') { if (st.endAt) { st.remaining = left(); st.endAt = null; } else st.endAt = Date.now() + left() * 1000; }
+        if (act === 'skip') { next(true); return; }
+        if (act === 'reset') { st.endAt = null; st.phase = 'work'; st.done = 0; st.remaining = durOf('work'); }
+        if (act === 'edit') st.edit = true;
+        if (act === 'ok') {
+          b.querySelectorAll('[data-k]').forEach(i => { const k = i.dataset.k; if (k === 'sound') st.sound = i.checked; else st[k] = lim(i.value, 1, { work: 120, short: 60, long: 90, every: 12 }[k], st[k]); });
+          st.edit = false; if (!st.endAt) st.remaining = durOf(st.phase);
+        }
+        save(); render();
+      });
+      render(); tickers.add(upd); return () => tickers.delete(upd);
     }
   },
 
@@ -2247,13 +2296,13 @@ const WIDGETS = {
   }
 };
 /* Code couleur des outils (validé par Tony le 01.12.2026) : chaque nouvel outil prend la couleur de sa famille */
-const CAT_COLOR = { clock: 'pink', timer: 'pink', stopwatch: 'pink', countdown: 'pink', schedule: 'pink',
+const CAT_COLOR = { clock: 'pink', timer: 'pink', stopwatch: 'pink', pomodoro: 'pink', countdown: 'pink', schedule: 'pink',
   roster: 'gruen', random: 'gruen', groups: 'gruen', seats: 'gruen', homework: 'gruen', plan: 'gruen',
   exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb',
   text: 'blau', mind: 'blau', image: 'blau', pdf: 'blau', embed: 'blau',
   work: 'orange', light: 'orange', rec: 'orange', calc: 'orange', draw: 'orange' };
 const withCatColor = wd => { if (!wd.color && CAT_COLOR[wd.type]) wd.color = CAT_COLOR[wd.type]; return wd; };
-const ORDER = ['clock', 'timer', 'schedule', 'stopwatch', 'random', 'flash', 'exo', 'groups', 'seats', 'dice', 'goose', 'countdown', 'plan', 'homework', 'work', 'light', 'poll', 'rec', 'text', 'sticker', 'image', 'pdf', 'embed', 'calc', 'draw'];
+const ORDER = ['clock', 'timer', 'schedule', 'stopwatch', 'pomodoro', 'random', 'flash', 'exo', 'groups', 'seats', 'dice', 'goose', 'countdown', 'plan', 'homework', 'work', 'light', 'poll', 'rec', 'text', 'sticker', 'image', 'pdf', 'embed', 'calc', 'draw'];
 
 /* ---------- Choix d'une icône (planning, stickers) ---------- */
 function iconPicker(current, onPick) {
@@ -3183,7 +3232,7 @@ const BGS = [['blanc', '#FFFFFF'], ['gris1', '#DADADA'], ['rot', '#88004A'], ['g
   ['points', 'linear-gradient(90deg, transparent 6px, rgba(232,80,122,.5) 6px 7px, transparent 7px), radial-gradient(circle, #8fc9e0 1px, transparent 1.3px) 0 0 / 6px 6px, #fff']];
 const TRAME_BGS = ['lignes', 'carreaux', 'seyes', 'points'];
 /* Outils rangés en familles ; la barre du bas montre seulement les favoris + « Tous les outils » */
-const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'poll', 'plan', 'homework']],
+const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'pomodoro', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'poll', 'plan', 'homework']],
   ['act', ['flash', 'exo', 'goose', 'dice']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'sticker', 'draw', 'rec', 'calc']]];
 const DEFAULT_FAV = ['clock', 'timer', 'random', 'groups', 'flash', 'exo', 'text', 'image'];
 const favs = () => SPACE ? STUDENT_TOOLS.filter(k => WIDGETS[k]) : (Array.isArray(S.favTools) ? S.favTools : DEFAULT_FAV).filter(k => WIDGETS[k]);
@@ -3369,7 +3418,7 @@ function saveAsTemplate(i) {
     const ok = () => {
       const name = inp.value.trim() || pageName(p, i);
       // l'état des widgets est copié, sauf les résultats du moment (tirages, votes, chronos en cours)
-      const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, flash: { pos: 0, known: [], flipped: false } };
+      const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, pomodoro: { endAt: null }, flash: { pos: 0, known: [], flipped: false } };
       const widgets = p.widgets.map(w => [w.type, +(w.x / W).toFixed(3), +(w.y / H).toFixed(3), +(w.w / W).toFixed(3), +(w.h / H).toFixed(3), Object.assign(JSON.parse(JSON.stringify(w.state || {})), reset[w.type] || {})]);
       S.templates = S.templates || []; S.templates.push({ id: uid(), name, bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, glass: p.glass || undefined, book: p.book || undefined, widgets, created: Date.now() });
       if (!save(true)) { S.templates.pop(); alertBox(T('storageFull')); return; }
@@ -3635,7 +3684,7 @@ function cleanRich(html) {
 }
 // paquet : pages + listes utilisées ; côté prof on remet à zéro les résultats du moment
 function buildShare(pageIdx, meta) {
-  const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [], running: false }, flash: { pos: 0, known: [], flipped: false, order: [] }, exo: { play: null, view: 'play' }, goose: { teams: [], view: 'setup', winner: null, card: null, decks: {}, deck: [] } };
+  const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [], running: false }, pomodoro: { endAt: null }, flash: { pos: 0, known: [], flipped: false, order: [] }, exo: { play: null, view: 'play' }, goose: { teams: [], view: 'setup', winner: null, card: null, decks: {}, deck: [] } };
   const listIds = new Set(), pages = pageIdx.map(i => S.pages[i]).map(p => ({
     name: p.name || pageName(p, S.pages.indexOf(p)), bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, ref: p.ref, glass: p.glass ? true : undefined, book: p.book ? true : undefined,
     widgets: p.widgets.filter(w => WIDGETS[w.type] && w.type !== 'rec').map(w => {
