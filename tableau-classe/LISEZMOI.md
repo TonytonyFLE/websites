@@ -285,3 +285,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.34.1 (2.12.2026) : fond regroupé
 - Barre d’outils : un seul bouton rond « Fond » (couleur actuelle) ouvre une petite fenêtre avec les couleurs, les dégradés et Image. Verre et Téléphone restent à côté.
+
+## v1.34.2 (2.12.2026) : minuteur, flèches par chiffre
+- Au survol du minuteur, petite flèche ▲ au-dessus et ▼ au-dessous de chaque chiffre : dizaine de minutes ±10 min, minutes ±1 min, dizaine de secondes ±10 s, secondes ±1 s (aussi pendant que le minuteur tourne). Toujours visibles (atténuées) sur écran tactile. Clic sur un chiffre : comme avant (régler / démarrer en vue allégée).

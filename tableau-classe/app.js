@@ -257,14 +257,33 @@ const WIDGETS = {
           main.innerHTML = `<div><div class="digits timer-disp">00:00</div><div class="done-msg">${T('timeUp')}</div></div>`;
           if (st.compact) main.firstElementChild.onclick = () => setDur(st.dur);
         } else {
-          main.innerHTML = `<button class="digits timer-disp" style="border:0;background:transparent;--nch:${fmtHMS(Math.ceil(l)).length}" title="${st.compact ? T('clickToStart') : T('clickToEdit')}">${fmtHMS(Math.ceil(l))}</button>`;
-          $('.timer-disp', main).onclick = st.compact ? toggle : edit;
+          const txt = fmtHMS(Math.ceil(l));
+          main.innerHTML = `<div class="digits timer-disp" role="button" tabindex="0" style="--nch:${txt.length}" title="${st.compact ? T('clickToStart') : T('clickToEdit')}">${dispHTML(txt)}</div>`;
+          const d = $('.timer-disp', main), act = st.compact ? toggle : edit;
+          d.onclick = e => { if (!e.target.closest('.ta')) act(); };
+          d.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === d) { e.preventDefault(); act(); } };
         }
+      }
+      /* chiffres un par un, avec une petite flèche ▲ au-dessus et ▼ au-dessous (au survol) :
+         ▲ sur la dizaine des minutes = +10 min, ▼ sur les secondes = −1 s, etc. */
+      function dispHTML(txt) {
+        const steps = [1, 10, 60, 600, 3600, 36000]; let k = [...txt].filter(c => /\d/.test(c)).length;
+        return [...txt].map(c => { if (!/\d/.test(c)) return `<span class="tc">${c}</span>`; const st2 = steps[Math.min(--k, 5)];
+          return `<span class="td"><button type="button" class="ta ta--up" data-step="${st2}" tabindex="-1" aria-label="+${st2} s">▲</button><span class="tv">${c}</span><button type="button" class="ta ta--dn" data-step="-${st2}" tabindex="-1" aria-label="−${st2} s">▼</button></span>`; }).join('');
+      }
+      function setDisp(d, txt) {
+        const tv = d.querySelectorAll('.tv'), digits = [...txt].filter(c => /\d/.test(c));
+        if (tv.length !== digits.length || d.textContent.replace(/[▲▼]/g, '').length !== txt.length) { d.innerHTML = dispHTML(txt); d.style.setProperty('--nch', txt.length); return; }
+        tv.forEach((x, i) => { if (x.textContent !== digits[i]) x.textContent = digits[i]; });
+      }
+      function bump(sec) {
+        if (st.endAt) { st.endAt = Math.max(Date.now(), Math.min(Date.now() + 86399000, st.endAt + sec * 1000)); st.dur = Math.max(st.dur, left()); save(); upd(); return; }
+        editing = false; setDur(Math.min(86399, Math.max(0, (st.remaining > 0 ? st.remaining : st.dur) + sec)));
       }
       function upd() {
         const l = left();
         if (st.endAt && l <= 0) { st.endAt = null; st.remaining = 0; save(); ctx.el.classList.add('is-done'); if (!rang) { rang = true; beep(); } renderMain(); }
-        if (!editing) { const d = $('.timer-disp', main); if (d && st.endAt) setDigits(d, fmtHMS(Math.ceil(l))); }
+        if (!editing) { const d = $('.timer-disp', main); if (d && st.endAt && d.querySelector('.tv')) setDisp(d, fmtHMS(Math.ceil(l))); }
         ring.setAttribute('stroke-dasharray', `${st.dur ? Math.min(100, l / st.dur * 100) : 0} 100`);
         go.textContent = st.endAt ? T('pause') : T('start');
       }
@@ -284,6 +303,7 @@ const WIDGETS = {
         f.onsubmit = e => { e.preventDefault(); const [m, s] = [...f.querySelectorAll('input')].map(i => parseInt(i.value || 0, 10)); editing = false; setDur(m * 60 + s); };
       }
       b.addEventListener('click', e => {
+        const ta = e.target.closest('.ta'); if (ta) { e.stopPropagation(); bump(+ta.dataset.step); return; }
         const m = e.target.closest('[data-m]'); if (m) { editing = false; setDur(+m.dataset.m * 60); return; }
         const a = e.target.closest('[data-act]'); if (!a) return;
         if (a.dataset.act === 'go') toggle();

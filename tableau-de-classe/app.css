@@ -1198,6 +1198,19 @@ body.phone-prev .board { justify-self: center; width: min(100%, 414px); border-i
 .bg-pop[hidden] { display: none; }
 .bg-pop .sw { width: 30px; height: 30px; }
 
+/* ---------- Minuteur : flèches ▲ ▼ par chiffre (au survol) ---------- */
+.timer-disp .td { position: relative; display: inline-block; }
+.timer-disp .tc { display: inline-block; }
+.timer-disp .ta { position: absolute; left: 50%; transform: translateX(-50%); border: 0; background: none; color: var(--d-rot); font-size: .26em; line-height: 1; padding: .15em .3em; cursor: pointer; opacity: 0; transition: opacity .15s; font-family: inherit; }
+.timer-disp .ta--up { bottom: 100%; }
+.timer-disp .ta--dn { top: 100%; }
+.w[data-type="timer"]:hover .ta, .timer-disp:focus-within .ta { opacity: .85; }
+.timer-disp .ta:hover { opacity: 1 !important; transform: translateX(-50%) scale(1.25); }
+@media (hover: none) { .timer-disp .ta { opacity: .55; } }
+.timer-disp:hover { background: transparent; }
+.timer-disp .tv { border-radius: 6px; }
+.timer-disp:hover .tv { background: rgba(0,0,0,.06); }
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */
