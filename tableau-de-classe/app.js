@@ -200,7 +200,7 @@ const DIDAC_SLOTS = [['08:40', '09:20'], ['09:25', '10:05'], ['10:20', '11:00'],
 const WIDGETS = {
   /* ----- Horloge ----- */
   clock: {
-    icon: 'alarm-clock', w: 420, h: 300, init: () => ({ sec: true, mode: 'both' }),
+    icon: 'alarm-clock', w: 420, h: 300, sets: true, init: () => ({ sec: true, mode: 'both' }),
     mount(b, wd, ctx) {
       const st = wd.state; st.mode = st.mode || 'digital';
       const ticks = Array.from({ length: 60 }, (_, i) => { const a = i * 6 * Math.PI / 180, big = i % 5 === 0, r1 = big ? 40 : 43; return `<line x1="${50 + r1 * Math.sin(a)}" y1="${50 - r1 * Math.cos(a)}" x2="${50 + 46 * Math.sin(a)}" y2="${50 - 46 * Math.cos(a)}" stroke="${big ? '#000' : '#B2B2B2'}" stroke-width="${big ? 1.6 : .7}"/>`; }).join('');
@@ -212,7 +212,7 @@ const WIDGETS = {
           <line data-s x1="50" y1="56" x2="50" y2="12" stroke="#88004A" stroke-width="1" stroke-linecap="round"/>
           <circle cx="50" cy="50" r="2.4" fill="#88004A"/></svg>
           <div class="clock-dig"><div class="digits clock-time"></div><div class="clock-date"></div></div></div>
-        <div class="ctl"><select class="inp" data-role="mode" aria-label="${T('display')}">${['digital', 'analog', 'both'].map(m => `<option value="${m}" ${st.mode === m ? 'selected' : ''}>${T('clk_' + m)}</option>`).join('')}</select>
+        <div class="ctl w-set"><select class="inp" data-role="mode" aria-label="${T('display')}">${['digital', 'analog', 'both'].map(m => `<option value="${m}" ${st.mode === m ? 'selected' : ''}>${T('clk_' + m)}</option>`).join('')}</select>
           <label class="chk"><input type="checkbox" data-role="sec" ${st.sec ? 'checked' : ''}> ${T('showSeconds')}</label></div>`;
       const tm = $('.clock-time', b), dt = $('.clock-date', b), wrap = $('.clock-wrap', b);
       const hH = $('[data-h]', b), hM = $('[data-m]', b), hS = $('[data-s]', b);
@@ -236,18 +236,18 @@ const WIDGETS = {
 
   /* ----- Minuteur ----- */
   timer: {
-    glyph: '5:00', w: 420, h: 300, compact: true, init: () => ({ dur: 300, remaining: 300, endAt: null, compact: false }),
+    glyph: '5:00', w: 420, h: 300, compact: true, sets: true, init: () => ({ dur: 300, remaining: 300, endAt: null, compact: false }),
     mount(b, wd, ctx) {
       const st = wd.state;
       b.innerHTML = `<div class="timer-row"><svg class="timer-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#DADADA" stroke-width="10"/><circle class="ring" cx="50" cy="50" r="42" fill="none" stroke="#88004A" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 50 50)"/></svg><div class="big" data-role="main"></div></div>
-        <div class="ctl full-only">
+        <div class="ctl full-only w-set">
           ${[1, 2, 5, 10, 15].map(m => `<button class="btn btn--s btn--ghost" data-m="${m}">${m} min</button>`).join('')}
         </div>
         <div class="ctl full-only" style="padding-top:0">
-          <button class="btn btn--ghost" data-act="minus" aria-label="−1 min">−1</button>
+          <button class="btn btn--ghost w-set" data-act="minus" aria-label="−1 min">−1</button>
           <button class="btn" data-act="go"></button>
           <button class="btn btn--ghost" data-act="reset">${T('reset')}</button>
-          <button class="btn btn--ghost" data-act="plus" aria-label="+1 min">+1</button>
+          <button class="btn btn--ghost w-set" data-act="plus" aria-label="+1 min">+1</button>
         </div>`;
       const main = $('[data-role=main]', b), ring = $('.ring', b), go = $('[data-act=go]', b);
       let editing = false, rang = false;
@@ -324,7 +324,7 @@ const WIDGETS = {
 
   /* ----- Horaire auto : enchaînement cours → pause → cours, calé sur l'heure ----- */
   schedule: {
-    icon: 'arrow-roadmap', w: 460, h: 380, compact: true, init: () => ({ mode: 'mine', sound: true, picked: [], compact: false }),
+    icon: 'arrow-roadmap', w: 460, h: 380, compact: true, sets: true, init: () => ({ mode: 'mine', sound: true, picked: [], compact: false }),
     mount(b, wd, ctx) {
       const st = wd.state; let lastKey = null;
       const toMin = hm => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
@@ -376,10 +376,10 @@ const WIDGETS = {
               ${state === 'run' || state === 'before' ? `<div class="digits sch-left"></div>` : ''}
               ${next ? `<div class="sch-next">${T('nextUp')} ${esc(next.type === 'pause' ? next.label : next.label)} · ${hhmm(next.s)}${next.room ? ' · ' + T('room') + ' ' + esc(next.room) : ''}</div>` : ''}</div></div></div>
             <ol class="sch-list full-only">${segs.map((sg, k) => `<li class="${k === cur ? 'is-cur' : ''} ${sg.type === 'pause' ? 'is-p' : ''} ${sg.e <= nowM ? 'is-past' : ''}"><span>${hhmm(sg.s)}–${hhmm(sg.e)}</span><span>${esc(sg.label)}</span></li>`).join('')}</ol>
-            <div class="ctl full-only"><select class="inp" data-role="mode" aria-label="${T('display')}"><option value="mine" ${st.mode === 'mine' ? 'selected' : ''}>${T('schMine')}</option><option value="all" ${st.mode === 'all' ? 'selected' : ''}>${T('schAll')}</option><option value="pick" ${st.mode === 'pick' ? 'selected' : ''}>${T('schPick')}</option></select>
+            <div class="ctl full-only w-set"><select class="inp" data-role="mode" aria-label="${T('display')}"><option value="mine" ${st.mode === 'mine' ? 'selected' : ''}>${T('schMine')}</option><option value="all" ${st.mode === 'all' ? 'selected' : ''}>${T('schAll')}</option><option value="pick" ${st.mode === 'pick' ? 'selected' : ''}>${T('schPick')}</option></select>
               <label class="chk"><input type="checkbox" data-role="sound" ${st.sound ? 'checked' : ''}> ${T('sound')}</label></div>
-            ${st.mode === 'mine' && !Object.keys((S.schedule || {}).cells || {}).length ? `<div class="hint full-only">${T('schHint')}</div>` : ''}
-            ${st.mode === 'pick' ? `<div class="sch-pick full-only" role="group" aria-label="${T('schPick')}"><span class="lbl-s">${T('schPickHint')}</span>${(S.schedule || { slots: DIDAC_SLOTS }).slots.map((sl, i) => sl.brk ? '' : `<button class="sch-slot" data-slot="${i}" aria-pressed="${(st.picked || []).includes(i)}">${sl.s}–${sl.e}</button>`).join('')}</div>` : ''}`;
+            ${st.mode === 'mine' && !Object.keys((S.schedule || {}).cells || {}).length ? `<div class="hint full-only w-set">${T('schHint')}</div>` : ''}
+            ${st.mode === 'pick' ? `<div class="sch-pick full-only w-set" role="group" aria-label="${T('schPick')}"><span class="lbl-s">${T('schPickHint')}</span>${(S.schedule || { slots: DIDAC_SLOTS }).slots.map((sl, i) => sl.brk ? '' : `<button class="sch-slot" data-slot="${i}" aria-pressed="${(st.picked || []).includes(i)}">${sl.s}–${sl.e}</button>`).join('')}</div>` : ''}`;
         }
         const lf = $('.sch-left', b); if (lf) setDigits(lf, fmtT(left));
         const ring = $('.ring', b); if (ring) ring.setAttribute('stroke-dasharray', `${pct} 100`);
@@ -426,8 +426,8 @@ const WIDGETS = {
 
   /* ----- Pomodoro : travail / pause, grande pause après N cycles ----- */
   pomodoro: {
-    glyph: '25', w: 420, h: 340, init: () => ({ work: 25, short: 5, long: 15, every: 4, phase: 'work', endAt: null, remaining: 1500, done: 0, sound: true, edit: false }),
-    mount(b, wd) {
+    glyph: '25', w: 420, h: 340, sets: true, init: () => ({ work: 25, short: 5, long: 15, every: 4, phase: 'work', endAt: null, remaining: 1500, done: 0, sound: true, edit: false }),
+    mount(b, wd, ctx) {
       const st = wd.state, PH = ['work', 'short', 'long'];
       const lim = (v, a, z, d) => { v = Math.round(+v); return Number.isFinite(v) ? Math.max(a, Math.min(z, v)) : d; };
       const durOf = ph => 60 * (st[ph] || 1);
@@ -448,7 +448,7 @@ const WIDGETS = {
         b.innerHTML = `<div class="pomo pomo--${st.phase}"><div class="pomo-ph">${T('pomo_' + st.phase)}</div>
           <div class="big"><div class="digits pomo-disp"></div></div>
           <div class="pomo-tom" title="${lab}" aria-label="${lab}">${Array.from({ length: cyc }, (_, i) => `<span class="${i < inSet ? 'on' : ''}">${i < inSet ? '🍅' : ''}</span>`).join('')}<b>${st.done}</b></div></div>
-          <div class="ctl"><button class="btn" data-act="go"></button><button class="btn btn--ghost" data-act="skip" title="${T('pomoSkipHint')}" aria-label="${T('pomoSkip')}"><span class="pomo-l">${T('pomoSkip')} </span>⏭︎</button><button class="btn btn--ghost" data-act="reset" title="${T('reset')}" aria-label="${T('reset')}"><span class="pomo-i" aria-hidden="true">↺︎</span><span class="pomo-l">${T('reset')}</span></button><button class="btn btn--ghost" data-act="edit" title="${T('pomoSettings')}" aria-label="${T('pomoSettings')}">⚙︎</button></div>`;
+          <div class="ctl"><button class="btn" data-act="go"></button><button class="btn btn--ghost" data-act="skip" title="${T('pomoSkipHint')}" aria-label="${T('pomoSkip')}"><span class="pomo-l">${T('pomoSkip')} </span>⏭︎</button><button class="btn btn--ghost" data-act="reset" title="${T('reset')}" aria-label="${T('reset')}"><span class="pomo-i" aria-hidden="true">↺︎</span><span class="pomo-l">${T('reset')}</span></button></div>`;
         upd();
       }
       function upd() {
@@ -462,20 +462,21 @@ const WIDGETS = {
         if (act === 'go') { if (st.endAt) { st.remaining = left(); st.endAt = null; } else st.endAt = Date.now() + left() * 1000; }
         if (act === 'skip') { next(true); return; }
         if (act === 'reset') { st.endAt = null; st.phase = 'work'; st.done = 0; st.remaining = durOf('work'); }
-        if (act === 'edit') st.edit = true;
+        if (act === 'edit') st.edit = !st.edit;
         if (act === 'ok') {
           b.querySelectorAll('[data-k]').forEach(i => { const k = i.dataset.k; if (k === 'sound') st.sound = i.checked; else st[k] = lim(i.value, 1, { work: 120, short: 60, long: 90, every: 12 }[k], st[k]); });
           st.edit = false; if (!st.endAt) st.remaining = durOf(st.phase);
         }
         save(); render();
       });
+      ctx.onSets = () => { if (st.edit) { const ok = b.querySelector('[data-act=ok]'); if (ok) { ok.click(); return; } } st.edit = true; save(); render(); };
       render(); tickers.add(upd); return () => tickers.delete(upd);
     }
   },
 
   /* ----- Nom au hasard ----- */
   random: {
-    icon: 'user-single-neutral-male', w: 460, h: 320, init: () => ({ classId: null, noRepeat: true, drawn: [], last: null, view: 'draw', list: '' }),
+    icon: 'user-single-neutral-male', w: 460, h: 320, sets: true, init: () => ({ classId: null, noRepeat: true, drawn: [], last: null, view: 'draw', list: '' }),
     mount(b, wd) {
       const st = wd.state; if (st.list === undefined) st.list = '';
       const isList = () => st.classId === '__list';
@@ -498,7 +499,7 @@ const WIDGETS = {
           return;
         }
         if (!isList() && st.view === 'presence') { b.innerHTML = `${head}<div class="hint" style="padding-top:4px">${T('presenceHint')}</div><div class="panel-sub">${presenceChips(classById(st.classId))}</div>`; return; }
-        b.innerHTML = `${head}<div class="big"><div><div class="rn-name">${lastS ? esc(lastS.name) : '?'}</div>
+        b.innerHTML = `${head.replace('class="ctl"', 'class="ctl w-set"')}<div class="big"><div><div class="rn-name">${lastS ? esc(lastS.name) : '?'}</div>
             <div class="rn-count">${st.noRepeat ? T(isList() ? 'remainingItems' : 'remaining').replace('{n}', pool.length) : T(isList() ? 'nItems' : 'presentCount').replace('{n}', all.length)}</div></div></div>
           <div class="ctl"><button class="btn" data-act="draw" ${all.length ? '' : 'disabled'}>${pool.length || !st.noRepeat ? T('draw') : T('restart')}</button>
             ${st.noRepeat ? `<button class="btn btn--ghost" data-act="restart">${T('restart')}</button>` : ''}</div>`;
@@ -660,7 +661,7 @@ const WIDGETS = {
 
   /* ----- Groupes (avec glisser-déposer des noms) ----- */
   groups: {
-    icon: 'user-multiple-group', w: 620, h: 400, init: () => ({ classId: null, mode: 'count', n: 4, groups: [], view: 'groups' }),
+    icon: 'user-multiple-group', w: 620, h: 400, sets: true, init: () => ({ classId: null, mode: 'count', n: 4, groups: [], view: 'groups' }),
     mount(b, wd) {
       const st = wd.state;
       if (!classById(st.classId) && S.classes[0]) st.classId = S.classes[0].id;
@@ -668,11 +669,11 @@ const WIDGETS = {
         const cls = classById(st.classId);
         if (!cls) { b.innerHTML = `<div class="big"><div><p>${T('noClassHint')}</p><button class="btn" data-act="openClasses">${T('createClass')}</button></div></div>`; return; }
         const names = id => (cls.students.find(s => s.id === id) || {}).name;
-        b.innerHTML = `<div class="ctl">${classSelect(st.classId)}
+        b.innerHTML = `<div class="ctl"><span class="w-set w-set--in">${classSelect(st.classId)}
             <select class="inp" data-role="mode"><option value="count" ${st.mode === 'count' ? 'selected' : ''}>${T('nbGroups')}</option><option value="size" ${st.mode === 'size' ? 'selected' : ''}>${T('perGroup')}</option></select>
-            <input class="inp" type="number" min="1" max="40" value="${st.n}" data-role="n" style="width:4.5em" aria-label="n">
+            <input class="inp" type="number" min="1" max="40" value="${st.n}" data-role="n" style="width:4.5em" aria-label="n"></span>
             <button class="btn" data-act="make">${T('makeGroups')}</button>
-            <button class="btn btn--s btn--ghost" data-act="view">${st.view === 'groups' ? T('presence') : T('back')}</button></div>
+            <button class="btn btn--s btn--ghost${st.view === 'groups' ? ' w-set' : ''}" data-act="view">${st.view === 'groups' ? T('presence') : T('back')}</button></div>
           ${st.view === 'groups' ? (st.groups.length ? `<div class="hint" style="padding:0 10px">${T('dragHint')}</div><div class="grp-grid${st.colW ? ' grp-grid--w' : ''}"${st.colW ? ` style="--gcw:${+st.colW}px"` : ''}>${st.groups.map((g, i) => { const L = g.filter(id => names(id)); return `<div class="grp" data-g="${i}"><span class="grp-rz" data-rz="1" title="${T('colWidthHint')}" aria-hidden="true"></span><h4><span>${T('group')} ${i + 1}</span>${L.length > 1 ? `<button type="button" class="gshuf" data-shuf="${i}" title="${T('shuffle')}" aria-label="${T('shuffle')} · ${T('group')} ${i + 1}">⤨</button>` : ''}</h4><ol>${L.map((id, k) => `<li class="gname" data-id="${esc(id)}"><span class="gn-n">${k + 1}.</span><span class="gn-t">${esc(names(id))}</span><span class="gn-mv"><button type="button" data-mv="-1" title="${T('moveUp')}" aria-label="${T('moveUp')}" ${k ? '' : 'disabled'}>↑</button><button type="button" data-mv="1" title="${T('moveDown')}" aria-label="${T('moveDown')}" ${k < L.length - 1 ? '' : 'disabled'}>↓</button></span></li>`).join('')}</ol></div>`; }).join('')}</div>`
             : `<div class="big"><p class="lbl-s">${T('groupsHint')}</p></div>`)
           : `<div class="hint" style="padding-top:4px">${T('presenceHint')}</div><div class="panel-sub">${presenceChips(cls)}</div>`}`;
@@ -763,7 +764,7 @@ const WIDGETS = {
 
   /* ----- Dés : d4, d6, d8, d10, d12, d20, pièce ----- */
   dice: {
-    icon: 'dices-entertainment-gaming-dices', w: 420, h: 320, init: () => ({ kind: 'd6', count: 1, values: [6] }),
+    icon: 'dices-entertainment-gaming-dices', w: 420, h: 320, sets: true, init: () => ({ kind: 'd6', count: 1, values: [6] }),
     mount(b, wd) {
       const st = wd.state; st.kind = st.kind || 'd6';
       const KINDS = { d4: 4, d6: 6, d8: 8, d10: 10, d12: 12, d20: 20, coin: 2 };
@@ -779,8 +780,8 @@ const WIDGETS = {
       function render(anim) {
         const sum = st.values.reduce((a, c) => a + c, 0);
         b.innerHTML = `<div class="big"><div><div class="dice-row" data-n="${st.values.length}">${st.values.map(face).join('')}</div>${st.count > 1 && st.kind !== 'coin' ? `<div class="dice-sum">${T('total')} : ${sum}</div>` : ''}</div></div>
-          <div class="ctl"><select class="inp" data-role="kind" aria-label="${T('diceType')}">${Object.keys(KINDS).map(k => `<option value="${k}" ${k === st.kind ? 'selected' : ''}>${k === 'coin' ? T('coin') : k.toUpperCase().replace('D', T('dieShort'))}</option>`).join('')}</select>
-          <select class="inp" data-role="count" aria-label="${T('dice')}">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === st.count ? 'selected' : ''}>${n}</option>`).join('')}</select>
+          <div class="ctl"><span class="w-set w-set--in"><select class="inp" data-role="kind" aria-label="${T('diceType')}">${Object.keys(KINDS).map(k => `<option value="${k}" ${k === st.kind ? 'selected' : ''}>${k === 'coin' ? T('coin') : k.toUpperCase().replace('D', T('dieShort'))}</option>`).join('')}</select>
+          <select class="inp" data-role="count" aria-label="${T('dice')}">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === st.count ? 'selected' : ''}>${n}</option>`).join('')}</select></span>
           <button class="btn" data-act="roll">${st.kind === 'coin' ? T('flip') : T('roll')}</button></div>`;
         if (anim) b.querySelectorAll('.die').forEach(d => d.classList.add('is-roll'));
       }
@@ -797,9 +798,10 @@ const WIDGETS = {
 
   /* ----- Compte à rebours (manuel ou évènement de l'espace prof) ----- */
   countdown: {
-    icon: 'blank-calendar', w: 520, h: 280, init: () => ({ title: '', target: '', daysOnly: false, eventId: null }),
-    mount(b, wd) {
+    icon: 'blank-calendar', w: 520, h: 280, sets: true, init: () => ({ title: '', target: '', daysOnly: false, eventId: null }),
+    mount(b, wd, ctx) {
       const st = wd.state; let editing = !st.target && !st.eventId;
+      ctx.onSets = () => { if (editing && !(st.target || st.eventId)) return; editing = !editing; render(); };
       const evOf = () => st.eventId ? (S.events || []).find(e => e.id === st.eventId) : null;
       const cur = () => { const e = evOf(); return e ? { title: e.title, target: e.date } : { title: st.title, target: st.target }; };
       function render() {
@@ -824,9 +826,7 @@ const WIDGETS = {
           return;
         }
         const c = cur();
-        b.innerHTML = `<div class="big"><div><div class="cd-title">${esc(c.title || T('countdown'))}</div><div class="cd-units"></div><div class="lbl-s" data-role="when" style="margin-top:.4em"></div></div></div>
-          <div class="ctl"><button class="btn btn--s btn--ghost" data-act="edit">${T('edit')}</button></div>`;
-        $('[data-act=edit]', b).onclick = () => { editing = true; render(); };
+        b.innerHTML = `<div class="big"><div><div class="cd-title">${esc(c.title || T('countdown'))}</div><div class="cd-units"></div><div class="lbl-s cd-when" data-role="when"></div></div></div>`;
         upd();
       }
       function upd() {
@@ -1072,7 +1072,7 @@ const WIDGETS = {
 
   /* ----- Plan de classe : on clique un élève puis une place (marche aussi au doigt sur l'écran tactile) ----- */
   seats: {
-    icon: 'class-lesson', w: 640, h: 460, init: () => ({ classId: null, plans: {}, edit: false }),
+    icon: 'class-lesson', w: 640, h: 460, sets: true, init: () => ({ classId: null, plans: {}, edit: false }),
     mount(b, wd) {
       const st = wd.state; st.plans = st.plans || {};
       if (!classById(st.classId)) st.classId = S.classes[0] ? S.classes[0].id : null;
@@ -1089,13 +1089,13 @@ const WIDGETS = {
           const s = byId(P.seat[i]);
           return `<button class="st-desk ${s ? 'is-full' : ''} ${s && isAbsent(cls.id, s.id) ? 'is-abs' : ''} ${s && sel === s.id ? 'is-sel' : ''}" data-desk="${i}">${s ? esc(s.name) : ''}</button>`;
         };
-        b.innerHTML = `<div class="ctl"><select class="inp" data-role="cls" aria-label="${T('class')}">${S.classes.map(c => `<option value="${c.id}" ${c.id === st.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+        b.innerHTML = `<div class="ctl"><select class="inp w-set" data-role="cls" aria-label="${T('class')}">${S.classes.map(c => `<option value="${c.id}" ${c.id === st.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
             <button class="btn btn--s" data-act="shuffle">${T('seatRandom')}</button>
-            <button class="btn btn--ghost btn--s" data-act="clear">${T('seatClear')}</button>
+            <button class="btn btn--ghost btn--s w-set" data-act="clear">${T('seatClear')}</button>
             <span style="flex:1"></span>
-            <span class="full-only st-size"><label class="lbl-s">${T('seatRows')} <input class="inp st-n" type="number" min="1" max="10" data-role="rows" value="${P.rows}"></label>
+            <span class="full-only st-size w-set"><label class="lbl-s">${T('seatRows')} <input class="inp st-n" type="number" min="1" max="10" data-role="rows" value="${P.rows}"></label>
             <label class="lbl-s">${T('seatCols')} <input class="inp st-n" type="number" min="1" max="12" data-role="cols" value="${P.cols}"></label></span>
-            <button class="btn btn--ghost btn--s full-only" data-act="edit" aria-pressed="${st.edit}">${T('seatEdit')}</button></div>
+            <button class="btn btn--ghost btn--s full-only${st.edit ? '' : ' w-set'}" data-act="edit" aria-pressed="${st.edit}">${T('seatEdit')}</button></div>
           <div class="st-room"><div class="st-front">${T('seatFront')}</div>
             <div class="st-grid" style="grid-template-columns:repeat(${P.cols},1fr);grid-template-rows:repeat(${P.rows},1fr)">${Array.from({ length: N }, (_, i) => desk(i)).join('')}</div></div>
           <div class="st-bench full-only" data-bench="1">${bench.length ? bench.map(s => `<button class="chip ${sel === s.id ? 'is-sel' : ''} ${isAbsent(cls.id, s.id) ? 'is-abs' : ''}" data-sid="${s.id}">${esc(s.name)}</button>`).join('') : `<span class="lbl-s">${st.edit ? T('seatEditHint') : T('seatAllPlaced')}</span>`}</div>`;
@@ -2009,7 +2009,7 @@ const WIDGETS = {
 
   /* ----- Liste de classe : toute la classe sur la page (absents, cases à cocher) ----- */
   roster: {
-    glyph: '☰', w: 560, h: 420, init: () => ({ classId: null, mode: 'abs', label: '', checked: {} }),
+    glyph: '☰', w: 560, h: 420, sets: true, init: () => ({ classId: null, mode: 'abs', label: '', checked: {} }),
     mount(b, wd) {
       const st = wd.state; if (!st.checked || typeof st.checked !== 'object') st.checked = {};
       function render() {
@@ -2018,7 +2018,7 @@ const WIDGETS = {
         if (!cls) { b.innerHTML = `<div class="ctl">${classSelect(null)}</div>`; return; }
         const L = [...cls.students].sort((a, c) => a.name.localeCompare(c.name, locale())), ck = st.checked[cls.id] || [];
         const nAbs = L.filter(s => isAbsent(cls.id, s.id)).length, nCk = L.filter(s => ck.includes(s.id)).length;
-        b.innerHTML = `<div class="ctl rs-bar">${classSelect(cls.id)}<div class="seg-s" role="group">${['abs', 'check'].map(m => `<button data-mode="${m}" aria-pressed="${st.mode === m}">${T('rs_' + m)}</button>`).join('')}</div>
+        b.innerHTML = `<div class="ctl rs-bar w-set">${classSelect(cls.id)}<div class="seg-s" role="group">${['abs', 'check'].map(m => `<button data-mode="${m}" aria-pressed="${st.mode === m}">${T('rs_' + m)}</button>`).join('')}</div>
             ${st.mode === 'check' ? `<input class="inp rs-lab" data-role="label" value="${esc(st.label)}" placeholder="${T('rsLabelPh')}" aria-label="${T('rsLabelPh')}"><button class="btn btn--ghost btn--s" data-act="clear">${T('rsClear')}</button>` : ''}</div>
           <div class="rs-sum">${st.mode === 'check' ? `${st.label ? `<b>${esc(st.label)}</b> · ` : ''}${nCk} / ${L.length} ✓` : `${T('presentCount').replace('{n}', L.length - nAbs)} · ${nAbs} ${T('rsAbsent')}`}</div>
           <div class="rs-grid" style="--n:${L.length}">${L.map(s => { const abs = isAbsent(cls.id, s.id), on = ck.includes(s.id);
@@ -2195,23 +2195,29 @@ const WIDGETS = {
 
   /* ----- Symboles de travail : volume, forme sociale, activité (icônes) ----- */
   work: {
-    icon: 'chat-two-bubbles-oval', w: 560, h: 300, compact: true, init: () => ({ vol: 0, soc: 0, act: null, compact: false }),
+    icon: 'chat-two-bubbles-oval', w: 560, h: 300, compact: true, sets: true, init: () => ({ vol: 0, soc: 0, act: null, compact: false }),
     mount(b, wd) {
-      const st = wd.state;
+      const st = wd.state; let pick = null;
       const CATS = [
         ['vol', T('wkVolume'), [['ear-hearing', 'wk_silence'], ['chat-bubble-oval', 'wk_whisper'], ['chat-two-bubbles-oval', 'wk_talk']]],
         ['soc', T('wkSocial'), [['user-single-neutral-male', 'wk_alone'], ['user-multiple-group', 'wk_pairs'], ['collaborations-idea', 'wk_group'], ['class-lesson', 'wk_plenum']]],
         ['act', T('wkActivity'), [['ear-hearing', 'wk_listen'], ['book-reading', 'wk_read'], ['pencil', 'wk_write'], ['politics-speech', 'wk_speak'], ['magnifying-glass', 'wk_search'], ['computer-pc-desktop', 'wk_computer'], ['help-question-1', 'wk_ask']]]];
       function render() {
+        const pc = pick && CATS.find(x => x[0] === pick);
+        if (pc) { const [k, name, L] = pc;
+          b.innerHTML = `<div class="wk-one"><div class="wk-one-h"><b>${name}</b><button class="w-x" data-act="pickx" title="${T('close')}" aria-label="${T('close')}">×</button></div>
+            <div class="wk-one-g">${L.map(([ic, lb], i) => `<button class="wk-opt wk-opt--big" data-set="${k}|${i}" aria-pressed="${st[k] === i}">${ICON(ic)}<span>${T(lb)}</span></button>`).join('')}
+            <button class="wk-opt wk-opt--big" data-set="${k}|" aria-pressed="false"><span class="wk-none">—</span><span>${T('wkHide')}</span></button></div></div>`; return; }
         const shown = CATS.filter(([k]) => st[k] !== null && st[k] !== undefined);
         b.innerHTML = `<div class="wk-tiles">${shown.length ? shown.map(([k, , L]) => { const [ic, lb] = L[st[k]] || L[0];
-            return `<button class="wk-tile" data-cycle="${k}" title="${T('wkCycle')}">${ICON(ic)}<span>${T(lb)}</span></button>`; }).join('') : `<p class="lbl-s">${T('wkNone')}</p>`}</div>
-          <div class="wk-pick full-only">${CATS.map(([k, name, L]) => `<div class="wk-row"><span class="lbl-s">${name}</span>
+            return `<button class="wk-tile" data-cycle="${k}" title="${T('wkPick')}">${ICON(ic)}<span>${T(lb)}</span></button>`; }).join('') : `<p class="lbl-s">${T('wkNone')}</p>`}</div>
+          <div class="wk-pick full-only w-set">${CATS.map(([k, name, L]) => `<div class="wk-row"><span class="lbl-s">${name}</span>
             <button class="wk-opt" data-set="${k}|" aria-pressed="${st[k] === null}">—</button>${L.map(([ic, lb], i) => `<button class="wk-opt" data-set="${k}|${i}" aria-pressed="${st[k] === i}" title="${T(lb)}" aria-label="${T(lb)}">${ICON(ic)}</button>`).join('')}</div>`).join('')}</div>`;
       }
       b.addEventListener('click', e => {
-        const s = e.target.closest('[data-set]'); if (s) { const [k, v] = s.dataset.set.split('|'); st[k] = v === '' ? null : +v; save(); render(); return; }
-        const c = e.target.closest('[data-cycle]'); if (c) { const k = c.dataset.cycle, L = CATS.find(x => x[0] === k)[2]; st[k] = (st[k] + 1) % L.length; save(); render(); }
+        if (e.target.closest('[data-act=pickx]')) { pick = null; render(); return; }
+        const s = e.target.closest('[data-set]'); if (s) { const [k, v] = s.dataset.set.split('|'); st[k] = v === '' ? null : +v; pick = null; save(); render(); return; }
+        const c = e.target.closest('[data-cycle]'); if (c) { pick = c.dataset.cycle; render(); }
       });
       render();
     }
@@ -2219,14 +2225,14 @@ const WIDGETS = {
 
   /* ----- Feu tricolore ----- */
   light: {
-    glyph: '●', w: 260, h: 420, compact: true, init: () => ({ on: 2, labels: ['', '', ''], compact: false }),
+    glyph: '●', w: 260, h: 420, compact: true, sets: true, init: () => ({ on: 2, labels: ['', '', ''], compact: false }),
     mount(b, wd) {
       const st = wd.state; st.labels = st.labels || ['', '', ''];
       const COLS = ['rot', 'gelb', 'gruen'], DEF = ['tl_red', 'tl_yellow', 'tl_green'];
       function render() {
         b.innerHTML = `<div class="tl"><div class="tl-box">${COLS.map((c, i) => `<button class="tl-lamp tl-${c} ${st.on === i ? 'is-on' : ''}" data-lamp="${i}" aria-pressed="${st.on === i}" aria-label="${esc(st.labels[i] || T(DEF[i]))}"></button>`).join('')}</div>
           ${st.on !== null && st.labels[st.on] ? `<div class="tl-cap">${esc(st.labels[st.on])}</div>` : ''}</div>
-          <div class="tl-edit full-only">${COLS.map((c, i) => `<label class="tl-in"><span class="sw" style="background:var(--d-${c})"></span><input class="inp" data-lbl="${i}" value="${esc(st.labels[i])}" placeholder="${T('tlCaption')}" aria-label="${T('tlCaption')} ${T(DEF[i])}"></label>`).join('')}</div>`;
+          <div class="tl-edit full-only w-set">${COLS.map((c, i) => `<label class="tl-in"><span class="sw" style="background:var(--d-${c})"></span><input class="inp" data-lbl="${i}" value="${esc(st.labels[i])}" placeholder="${T('tlCaption')}" aria-label="${T('tlCaption')} ${T(DEF[i])}"></label>`).join('')}</div>`;
       }
       b.addEventListener('click', e => { const l = e.target.closest('[data-lamp]'); if (l) { const i = +l.dataset.lamp; st.on = st.on === i ? null : i; save(); render(); } });
       b.addEventListener('input', e => { const i = e.target.dataset.lbl; if (i !== undefined) { st.labels[+i] = e.target.value; save(); const cap = $('.tl-cap', b); if (+i === st.on) { if (cap) cap.textContent = e.target.value; else render(); } } });
@@ -2234,9 +2240,81 @@ const WIDGETS = {
     }
   },
 
+  /* ----- Sonomètre (v1.44) : niveau sonore de la classe par le micro, calculé ici, rien n'est enregistré ni envoyé.
+     Un petit nuage réagit : il dort quand c'est calme, ouvre les yeux quand ça monte, s'énerve au-dessus du seuil. ----- */
+  noise: {
+    icon: 'ear-hearing', w: 460, h: 340, sets: true, init: () => ({ thr: 60, sens: 50, loud: 0, calm: 0 }),
+    mount(b, wd, ctx) {
+      const st = wd.state; st.thr = +st.thr || 60; st.sens = st.sens === undefined ? 50 : +st.sens; st.loud = st.loud || 0; st.calm = st.calm || 0;
+      let stream = null, ac = null, an = null, buf = null, raf = 0, lvl = 0, err = '', zone = 'calm', overAt = 0, inLoud = false, underAt = 0, last = 0, saveAt = 0;
+      const fmt = s2 => `${Math.floor(s2 / 60)}:${pad(Math.floor(s2 % 60))}`;
+      const FACE = {
+        calm: '<path d="M38 52 q6 5 12 0 M70 52 q6 5 12 0" class="nz-ln"/><path d="M52 66 q8 6 16 0" class="nz-ln"/><text x="92" y="30" class="nz-z">z</text><text x="100" y="20" class="nz-z nz-z2">z</text>',
+        mid: '<circle cx="44" cy="52" r="5.5" class="nz-eye"/><circle cx="76" cy="52" r="5.5" class="nz-eye"/><path d="M52 68 h16" class="nz-ln"/>',
+        loud: '<path d="M34 40 l14 6 M86 40 l-14 6" class="nz-ln"/><circle cx="44" cy="54" r="8" class="nz-eyew"/><circle cx="44" cy="55" r="3.4" class="nz-eye"/><circle cx="76" cy="54" r="8" class="nz-eyew"/><circle cx="76" cy="55" r="3.4" class="nz-eye"/><ellipse cx="60" cy="72" rx="9" ry="7" class="nz-mouth"/>' };
+      const LAB = { calm: 'nzCalm', mid: 'nzMid', loud: 'nzLoud' };
+      function render() {
+        b.innerHTML = `<div class="nz nz--${zone}${stream ? ' is-on' : ''}">
+            <div class="nz-main"><svg class="nz-buddy" viewBox="0 0 120 100" role="img" aria-label="${T(LAB[zone])}"><path class="nz-body" d="M24 82 h72 a18 18 0 0 0 4-35.6 a22 22 0 0 0-30-22 a24 24 0 0 0-42 8 a20 20 0 0 0-4 49.6Z"/><g class="nz-face">${FACE[zone]}</g></svg>
+              <div class="nz-gauge" aria-hidden="true"><div class="nz-fill"></div><div class="nz-thr" style="bottom:${st.thr}%"></div></div></div>
+            <div class="nz-info"><b class="nz-lab">${stream ? T(LAB[zone]) : T('nzOff')}</b><span class="lbl-s">${T('nzCalmTime')} <b class="nz-calm">${fmt(st.calm)}</b> · ${T('nzCount').replace('{n}', `<b class="nz-cnt">${st.loud}</b>`)}</span></div>
+            ${err ? `<p class="lbl-s nz-err">${err}</p>` : ''}
+            <div class="ctl"><button class="btn${stream ? ' btn--ghost' : ''}" data-act="mic">${stream ? T('nzStop') : T('nzStart')}</button></div>
+            <div class="nz-set w-set">
+              <label class="field"><span>${T('nzThreshold')}</span><input type="range" min="15" max="95" value="${st.thr}" data-k="thr"></label>
+              <label class="field"><span>${T('nzSens')}</span><input type="range" min="0" max="100" value="${st.sens}" data-k="sens"></label>
+              <div class="row"><button class="btn btn--ghost btn--s" data-act="zero">${T('nzReset')}</button><span class="lbl-s">${T('nzLocal')}</span></div></div></div>`;
+        paint();
+      }
+      function paint() {
+        const f = $('.nz-fill', b); if (f) { f.style.height = Math.round(lvl) + '%'; }
+        const c = $('.nz-calm', b); if (c) c.textContent = fmt(st.calm);
+        const n = $('.nz-cnt', b); if (n) n.textContent = st.loud;
+      }
+      function setZone(z) {
+        if (z === zone) return; zone = z;
+        const box = $('.nz', b); if (!box) return render();
+        box.className = `nz nz--${zone} is-on`; $('.nz-face', b).innerHTML = FACE[zone]; $('.nz-lab', b).textContent = T(LAB[zone]); $('.nz-buddy', b).setAttribute('aria-label', T(LAB[zone]));
+        ctx.el.classList.toggle('nz-alarm', zone === 'loud');
+      }
+      function loop(t) {
+        raf = requestAnimationFrame(loop); if (!an) return;
+        an.getFloatTimeDomainData(buf); let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        const db = 20 * Math.log10(Math.sqrt(sum / buf.length) + 1e-9), raw = Math.max(0, Math.min(100, (db + 62 + (st.sens - 50) * .4) * 2));
+        lvl = raw > lvl ? lvl * .6 + raw * .4 : lvl * .93 + raw * .07; // monte vite, redescend doucement
+        const dt = last ? Math.min(1, (t - last) / 1000) : 0; last = t;
+        if (lvl >= st.thr) { if (!overAt) overAt = t; underAt = 0; if (!inLoud && t - overAt > 700) { inLoud = true; st.loud++; } }
+        else { overAt = 0; if (!underAt) underAt = t; if (inLoud && t - underAt > 2000) inLoud = false; st.calm += dt; }
+        setZone(inLoud || lvl >= st.thr ? 'loud' : lvl >= st.thr * .7 ? 'mid' : 'calm');
+        paint(); if (t - saveAt > 5000) { saveAt = t; save(); }
+      }
+      async function start() {
+        err = '';
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+          ac = new (window.AudioContext || window.webkitAudioContext)(); an = ac.createAnalyser(); an.fftSize = 2048; buf = new Float32Array(an.fftSize);
+          ac.createMediaStreamSource(stream).connect(an); last = 0; raf = requestAnimationFrame(loop);
+        } catch (e) { stop(); err = T('nzNoMic'); }
+        render();
+      }
+      function stop() {
+        cancelAnimationFrame(raf); raf = 0; if (stream) stream.getTracks().forEach(x => x.stop()); stream = null;
+        if (ac) ac.close().catch(() => {}); ac = null; an = null; lvl = 0; zone = 'calm'; inLoud = false; ctx.el.classList.remove('nz-alarm'); save();
+      }
+      b.addEventListener('click', e => {
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'mic') { if (stream) { stop(); render(); } else start(); }
+        if (a.dataset.act === 'zero') { st.loud = 0; st.calm = 0; save(); paint(); }
+      });
+      b.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; st[k] = +e.target.value; if (k === 'thr') { const tl = $('.nz-thr', b); if (tl) tl.style.bottom = st.thr + '%'; } save(); });
+      render();
+      return () => stop();
+    }
+  },
+
   /* ----- Devoirs : repris de l'agenda (copie non chiffrée des textes de devoirs) ----- */
   homework: {
-    icon: 'book-reading', w: 480, h: 320, compact: true, init: () => ({ classId: '', compact: false }),
+    icon: 'book-reading', w: 480, h: 320, compact: true, sets: true, init: () => ({ classId: '', compact: false }),
     mount(b, wd) {
       const st = wd.state;
       function render() {
@@ -2247,7 +2325,7 @@ const WIDGETS = {
         const L = L0.filter(h => h.date >= start).slice(0, 6);
         const fmt = d => new Date(d + 'T12:00:00').toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' });
         const classes = [...new Map(all.filter(h => h.classId).map(h => [h.classId, h.cls])).entries()];
-        b.innerHTML = `<div class="ctl full-only"><select class="inp" data-role="cls" aria-label="${T('class')}"><option value="">${T('allClasses')}</option>${classes.map(([id, n]) => `<option value="${id}" ${id === st.classId ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+        b.innerHTML = `<div class="ctl full-only w-set"><select class="inp" data-role="cls" aria-label="${T('class')}"><option value="">${T('allClasses')}</option>${classes.map(([id, n]) => `<option value="${id}" ${id === st.classId ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
           <div class="hw-list">${L.length ? L.map(h => `<div class="hw-item ${h.date === today ? 'is-today' : h.date > today ? 'is-next' : ''}"><div class="hw-top"><b>${T('hwGiven')} ${fmt(h.date)}</b>${!st.classId && h.cls ? `<span class="tag">${esc(h.cls)}</span>` : ''}${h.topic ? `<span class="lbl-s">${esc(h.topic)}</span>` : ''}</div><div class="rt">${cleanHTML(h.html)}</div></div>`).join('')
             : `<div class="big"><p class="lbl-s">${T('hwEmpty')}</p></div>`}</div>`;
       }
@@ -2260,7 +2338,7 @@ const WIDGETS = {
 
   /* ----- Sondage rapide : l'enseignant·e compte les mains levées ----- */
   poll: {
-    icon: 'politics-vote-2', w: 520, h: 340, compact: true, init: () => ({ kind: 'thumbs', q: '', labels: ['A', 'B', 'C', 'D'], counts: [0, 0, 0, 0], hide: false, compact: false }),
+    icon: 'politics-vote-2', w: 520, h: 340, compact: true, sets: true, init: () => ({ kind: 'thumbs', q: '', labels: ['A', 'B', 'C', 'D'], counts: [0, 0, 0, 0], hide: false, compact: false }),
     mount(b, wd) {
       const st = wd.state;
       const SURF = ['gelb', 'blau', 'gruen', 'orange'];
@@ -2277,7 +2355,7 @@ const WIDGETS = {
             <button class="btn btn--ghost btn--s" data-act="hide">${st.hide ? T('pollShow') : T('pollHide')}</button>
             <button class="btn btn--ghost btn--s" data-act="undo" ${tot ? '' : 'disabled'} aria-label="${T('pollUndo')}" title="${T('pollUndo')}">−1</button>
             <button class="btn btn--ghost btn--s" data-act="reset">${T('reset')}</button></div>
-          <div class="ctl full-only"><div class="seg-s" role="group" aria-label="${T('pollKind')}">${['thumbs', 'yn', 'abcd'].map(k => `<button data-kind="${k}" aria-pressed="${st.kind === k}">${T('pk_' + k)}</button>`).join('')}</div>
+          <div class="ctl full-only w-set"><div class="seg-s" role="group" aria-label="${T('pollKind')}">${['thumbs', 'yn', 'abcd'].map(k => `<button data-kind="${k}" aria-pressed="${st.kind === k}">${T('pk_' + k)}</button>`).join('')}</div>
             ${st.kind === 'abcd' ? st.labels.map((l, i) => `<input class="inp pl-in" data-lbl="${i}" value="${esc(l)}" aria-label="${T('pollOption')} ${i + 1}">`).join('') : ''}</div>`;
       }
       b.addEventListener('click', e => {
@@ -2352,7 +2430,7 @@ const CAT_COLOR = { clock: 'pink', timer: 'pink', stopwatch: 'pink', pomodoro: '
   roster: 'gruen', random: 'gruen', groups: 'gruen', seats: 'gruen', homework: 'gruen', plan: 'gruen',
   exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb',
   text: 'blau', mind: 'blau', image: 'blau', pdf: 'blau', embed: 'blau',
-  work: 'orange', light: 'orange', rec: 'orange', calc: 'orange', draw: 'orange' };
+  work: 'orange', light: 'orange', noise: 'orange', rec: 'orange', calc: 'orange', draw: 'orange' };
 /* Aperçu automatique (v1.43) : fond de la page + un bloc par outil, à sa place, couleur de sa famille, avec son icône.
    o = { bg, bgImg, book, ws: [{ type, x, y, w, h (fractions 0-1), color, trame }] } */
 const THUMB_COLS = new Set(['rot', 'gelb', 'orange', 'blau', 'gruen', 'pink', 'gris1']);
@@ -3463,7 +3541,7 @@ function placeEl(el, wd) { el.style.left = wd.x + 'px'; el.style.top = wd.y + 'p
 function mountWidget(wd) {
   const def = WIDGETS[wd.type]; if (!def) return;
   const el = h(`<section class="w" data-id="${wd.id}" data-type="${wd.type}" aria-label="${T('w_' + wd.type)}">
-    <div class="w-head"><span class="w-title">${T('w_' + wd.type)}</span>${def.big ? `<button class="w-opt w-max" data-act="max" aria-pressed="${!!wd.max}" title="${T('maximize')}">${wd.max ? T('reduce') : T('maximize')}</button>` : ''}${def.compact ? `<button class="w-opt" data-act="compact" aria-pressed="${!!wd.state.compact}">${wd.state.compact ? T('fullView') : T('lightView')}</button>` : ''}<button class="w-opt w-mv" data-act="mvmode" title="${T('moveResize')}" aria-label="${T('moveResize')}" aria-pressed="false">⤢</button><button class="w-col" data-act="wcol" title="${T('wColor')}" aria-label="${T('wColor')}" aria-expanded="false"></button><span class="w-cols" role="group" aria-label="${T('wColor')}">${WCOLS.map(c => `<button class="sw" data-wc="${c}" style="background:var(--d-${c})" aria-label="${T('bg_' + c)}" aria-pressed="${(wd.color || 'blanc') === c}"></button>`).join('')}</span><button class="w-x" title="${T('close')}" aria-label="${T('close')}">×</button></div>
+    <div class="w-head"><span class="w-title">${T('w_' + wd.type)}</span>${def.big ? `<button class="w-opt w-max" data-act="max" aria-pressed="${!!wd.max}" title="${T('maximize')}">${wd.max ? T('reduce') : T('maximize')}</button>` : ''}${def.compact ? `<button class="w-opt" data-act="compact" aria-pressed="${!!wd.state.compact}">${wd.state.compact ? T('fullView') : T('lightView')}</button>` : ''}${def.sets ? `<button class="w-opt w-set-btn" data-act="sets" aria-pressed="false" title="${T('wSettings')}" aria-label="${T('wSettings')}">⚙︎</button>` : ''}<button class="w-opt w-mv" data-act="mvmode" title="${T('moveResize')}" aria-label="${T('moveResize')}" aria-pressed="false">⤢</button><button class="w-col" data-act="wcol" title="${T('wColor')}" aria-label="${T('wColor')}" aria-expanded="false"></button><span class="w-cols" role="group" aria-label="${T('wColor')}">${WCOLS.map(c => `<button class="sw" data-wc="${c}" style="background:var(--d-${c})" aria-label="${T('bg_' + c)}" aria-pressed="${(wd.color || 'blanc') === c}"></button>`).join('')}</span><button class="w-x" title="${T('close')}" aria-label="${T('close')}">×</button></div>
     <div class="w-body"></div><div class="w-resize" title="${T('resize')}"></div></section>`);
   board.appendChild(el); placeEl(el, boxOf(wd));
   const body = $('.w-body', el);
@@ -3480,6 +3558,13 @@ function mountWidget(wd) {
   const mxb = $('.w-max', el); if (mxb) mxb.onclick = () => { wd.max = !wd.max; save(); remount(wd); };
   const cleanup = def.mount(body, wd, ctx);
   mounted.set(wd.id, { el, cleanup });
+  // réglages rangés derrière ⚙ : visibles seulement quand on les demande (et à l'ajout d'un outil)
+  const sb = $('.w-set-btn', el);
+  if (sb) {
+    const showSet = on => { el.classList.toggle('show-set', on); sb.setAttribute('aria-pressed', on); };
+    sb.onclick = () => { if (ctx.onSets) { ctx.onSets(); return; } showSet(!el.classList.contains('show-set')); };
+    if (JUST_ADDED === wd.id && !ctx.onSets) showSet(true);
+  }
   const opt = $('.w-opt[data-act=compact]', el);
   if (opt) opt.onclick = () => {
     wd.state.compact = !wd.state.compact;
@@ -3511,12 +3596,13 @@ function remount(wd) {
   const m = mounted.get(wd.id); if (m) { try { m.cleanup && m.cleanup(); } catch (e) { } m.el.remove(); mounted.delete(wd.id); }
   mountWidget(wd);
 }
+let JUST_ADDED = null;
 function addWidget(type, state) {
   if (SPACE && !STUDENT_TOOLS.includes(type)) return;
   const def = WIDGETS[type], p = page(), v = viewBox(), r = PH && p.ref ? { width: p.ref.w, height: p.ref.h } : { width: v.W, height: v.H };
   const n = p.widgets.length;
   const wd = { id: uid(), type, w: def.w, h: def.h, x: Math.max(8, (r.width - def.w) / 2 + (n % 6) * 28 - 70), y: Math.max(8, (r.height - def.h) / 2 + (n % 6) * 28 - 70), z: ++S.z, state: Object.assign(def.init(), state || {}) };
-  withCatColor(wd); p.widgets.push(wd); save(); mountWidget(wd); $('#empty').hidden = true;
+  withCatColor(wd); p.widgets.push(wd); save(); JUST_ADDED = wd.id; mountWidget(wd); JUST_ADDED = null; $('#empty').hidden = true;
   if (PH) { phSpacer(); const m = mounted.get(wd.id); if (m) m.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } // téléphone : ajouté en bas de la colonne
 }
 function removeWidget(id) {
@@ -3556,7 +3642,7 @@ function trameSnap(wd) {
   const m = mounted.get(wd.id); if (m) { placeEl(m.el, PH ? Object.assign({ z: wd.z }, wd.m) : wd); if (m.el.trame) m.el.trame(); }
 }
 /* Outils rangés en familles ; la barre du bas montre seulement les favoris + « Tous les outils » */
-const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'pomodoro', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'poll', 'plan', 'homework']],
+const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'pomodoro', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'noise', 'poll', 'plan', 'homework']],
   ['act', ['flash', 'exo', 'goose', 'dice']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'sticker', 'draw', 'rec', 'calc']]];
 const DEFAULT_FAV = ['clock', 'timer', 'random', 'groups', 'flash', 'exo', 'text', 'image'];
 const favs = () => SPACE ? STUDENT_TOOLS.filter(k => WIDGETS[k]) : (Array.isArray(S.favTools) ? S.favTools : DEFAULT_FAV).filter(k => WIDGETS[k]);
