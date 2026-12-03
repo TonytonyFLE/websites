@@ -346,3 +346,10 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - PDF : une page 16:9 par page du tableau, comme à l’écran.
 - API : DidacApp.exportPptx([ids], { name }), DidacApp.exportPDF([ids], { name }) (l’ancien exportPDF(html, titre) marche toujours), DidacApp.exportDlg(coursId).
 - Bibliothèques dans vendor/ (PptxGenJS, html2canvas, jsPDF, licences MIT), chargées seulement au moment de l’export.
+
+## v1.40.0 (3.12.2026)
+- Écrire « comme dans un cahier » : bouton « Sur la trame » dans l’outil Texte. Plus de cadre ni d’en-tête (visibles au survol pour déplacer, la barre de mise en forme apparaît en dessous), le texte se pose sur les lignes de la trame.
+- Les trames suivent maintenant l’échelle du tableau (comme les outils) : l’alignement tient sur ordinateur, écran de classe et téléphone.
+- Interligne d’écriture : lignes et Seyès 32 (grandes lignes), carreaux 2 carreaux, points 2 points. A+/A− change la police, pas l’interligne ; une police trop grande passe sur 2 lignes.
+- En déplaçant ou redimensionnant, le haut et la hauteur s’aimantent aux lignes et le bord gauche à la marge rose. Modèles : addPage(…, { widgets: [{ type: 'text', state: { onTrame: true } }] }).
+- Export PowerPoint : texte sur la trame exporté sans cadre.

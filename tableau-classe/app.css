@@ -1292,11 +1292,11 @@ body.student.space .board.phone .w-mv { display: inline-flex !important; }
 body.student.space .dock .tool--all, body.student.space .dock .phpick { display: none !important; }
 
 /* ---------- Trames de cahier (v1.37) : lignes, carreaux 5 mm, Seyès, points ; marge rose ---------- */
-.board[data-bg="lignes"], .board[data-bg="carreaux"], .board[data-bg="seyes"], .board[data-bg="points"] { --mg: linear-gradient(90deg, transparent 62px, rgba(232,80,122,.35) 62px, rgba(232,80,122,.35) 64px, transparent 64px); background-color: var(--d-blanc); background-attachment: local; background-position: 0 0; }
-.board[data-bg="lignes"] { background-image: var(--mg), repeating-linear-gradient(transparent 0 31px, #d8eef6 31px 32px); background-size: auto; }
-.board[data-bg="carreaux"] { background-image: var(--mg), linear-gradient(#d8eef6 1px, transparent 1px), linear-gradient(90deg, #d8eef6 1px, transparent 1px); background-size: auto, 19px 19px, 19px 19px; }
-.board[data-bg="seyes"] { background-image: var(--mg), linear-gradient(#a9d6e8 1px, transparent 1px), linear-gradient(90deg, #a9d6e8 1px, transparent 1px), linear-gradient(#e2f2f8 1px, transparent 1px); background-size: auto, 32px 32px, 32px 32px, 8px 8px; }
-.board[data-bg="points"] { background-image: var(--mg), radial-gradient(circle, #9fcfe2 1.3px, transparent 1.6px); background-size: auto, 20px 20px; }
+.board[data-bg="lignes"], .board[data-bg="carreaux"], .board[data-bg="seyes"], .board[data-bg="points"] { --zz: var(--z, 1); --mg: linear-gradient(90deg, transparent calc(62px * var(--zz)), rgba(232,80,122,.35) calc(62px * var(--zz)), rgba(232,80,122,.35) calc(64px * var(--zz)), transparent calc(64px * var(--zz))); background-color: var(--d-blanc); background-attachment: local; background-repeat: repeat; }
+.board[data-bg="lignes"] { background-image: var(--mg), linear-gradient(transparent calc(100% - 1px), #cfe8f2 calc(100% - 1px)); background-size: auto, 100% calc(32px * var(--zz)); background-position: 0 0, 0 0; }
+.board[data-bg="carreaux"] { background-image: var(--mg), linear-gradient(#d8eef6 1px, transparent 1px), linear-gradient(90deg, #d8eef6 1px, transparent 1px); background-size: auto, calc(19px * var(--zz)) calc(19px * var(--zz)), calc(19px * var(--zz)) calc(19px * var(--zz)); background-position: 0 0, 0 0, 0 0; }
+.board[data-bg="seyes"] { background-image: var(--mg), linear-gradient(#a9d6e8 1px, transparent 1px), linear-gradient(90deg, #a9d6e8 1px, transparent 1px), linear-gradient(#e2f2f8 1px, transparent 1px); background-size: auto, calc(32px * var(--zz)) calc(32px * var(--zz)), calc(32px * var(--zz)) calc(32px * var(--zz)), calc(8px * var(--zz)) calc(8px * var(--zz)); background-position: 0 0, 0 0, 0 0, 0 0; }
+.board[data-bg="points"] { background-image: var(--mg), radial-gradient(circle, #9fcfe2 1.3px, transparent 1.6px); background-size: auto, calc(20px * var(--zz)) calc(20px * var(--zz)); background-position: 0 0, calc(-10px * var(--zz)) calc(-10px * var(--zz)); }
 /* cahier ouvert : double page avec spirale au milieu (écran large) ; une seule page en dessous de 760 px et en vue téléphone */
 .board.book::before { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background: radial-gradient(circle at 50% 50%, #faf7f2 3.5px, var(--d-gris3) 4.5px, transparent 5.2px) calc(50% + 0px) 14px / 12px 22px repeat-y,
@@ -1326,3 +1326,19 @@ body.student.space .dock .tool--all, body.student.space .dock .phpick { display:
 body.exp-cap .w-x, body.exp-cap .w-col, body.exp-cap .w-cols, body.exp-cap .w-resize, body.exp-cap .w-mv, body.exp-cap .w-opt, body.exp-cap .stu-nav { visibility: hidden !important; }
 .exp-wait { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgba(255,255,255,.55); padding: 16px; }
 .exp-wait .empty-card { padding: 18px 26px; font-size: 18px; box-shadow: 0 8px 28px rgba(0,0,0,.22); background: var(--d-blanc); border-radius: var(--d-radius); }
+
+/* ---------- Écrire sur la trame (v1.40) : outil Texte sans cadre, posé sur les lignes ---------- */
+.w.w--trame { background: transparent !important; box-shadow: none !important; overflow: visible; grid-template-rows: 1fr; }
+.w.w--trame > .w-head { position: absolute; left: 0; right: 0; bottom: 100%; opacity: 0; pointer-events: none; border-radius: 10px 10px 0 0; transition: opacity .15s; }
+.w.w--trame:hover > .w-head, .w.w--trame:focus-within > .w-head, .w.w--trame.is-mv > .w-head { opacity: 1; pointer-events: auto; }
+.w.w--trame .w-body { overflow: visible; background: transparent; }
+.w.w--trame .tx-tools { position: absolute; left: 0; top: 100%; z-index: 3; background: var(--d-blanc); border: 1px solid var(--d-gris1); border-radius: 0 0 10px 10px; box-shadow: 0 6px 16px rgba(0,0,0,.15); opacity: 0; pointer-events: none; transition: opacity .15s; }
+.w.w--trame:hover .tx-tools, .w.w--trame:focus-within .tx-tools { opacity: 1; pointer-events: auto; }
+.w.w--trame:hover, .w.w--trame:focus-within { outline: 1px dashed var(--d-gris3); outline-offset: 0; }
+.w.w--trame .tx-area { padding-left: 4px; padding-right: 4px; padding-bottom: 0; overflow: hidden; background: transparent; }
+.w.w--trame .tx-area :is(p, div, ul, ol, li) { margin-top: 0; margin-bottom: 0; }
+.w.w--trame .w-resize { opacity: 0; }
+.w.w--trame:hover .w-resize, .w.w--trame:focus-within .w-resize { opacity: 1; }
+.tx-trame[aria-pressed="true"] { background: var(--d-gris1); font-weight: 700; }
+body.exp-cap .w.w--trame { outline: 0 !important; }
+body.exp-cap .w.w--trame .tx-tools { display: none !important; }

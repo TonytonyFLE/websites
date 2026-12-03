@@ -848,7 +848,7 @@ const WIDGETS = {
 
   /* ----- Texte (export PDF) ----- */
   text: {
-    icon: 'pencil', w: 560, h: 380, init: () => ({ html: '', size: 26 }),
+    icon: 'pencil', w: 560, h: 380, init: () => ({ html: '', size: 26, onTrame: false }),
     mount(b, wd) {
       const st = wd.state;
       b.innerHTML = `<div class="tx-tools">
@@ -870,12 +870,23 @@ const WIDGETS = {
             <button class="tb" data-tbl="del" title="${T('tblDel')}" aria-label="${T('tblDel')}">${TBL_SVG}×</button>
           </span>
           <span class="sp"></span>
+          <button class="tb tx-trame" data-act="trame" aria-pressed="${!!st.onTrame}" title="${T('onTrameHint')}">${T('onTrame')}</button>
           <button class="btn btn--s" data-act="pdf">PDF</button>
         </div>
         <div class="tx-area" contenteditable="true" spellcheck="true" data-ph="${T('textPh')}"></div>`;
       const area = $('.tx-area', b);
       if (isRO()) { area.contentEditable = 'false'; $('.tx-tools', b).classList.add('is-ro'); }
       area.innerHTML = st.html; area.style.fontSize = st.size + 'px';
+      // sur la trame : pas de cadre ; interligne = lignes du cahier (2 lignes si la police est trop grande), ligne de base posée sur la ligne
+      const trame = () => {
+        const w = b.closest('.w'), on = !!st.onTrame; if (w) w.classList.toggle('w--trame', on);
+        const tb = $('[data-act=trame]', b); if (tb) tb.setAttribute('aria-pressed', on);
+        if (!on) { area.style.lineHeight = ''; area.style.paddingTop = ''; return; }
+        const L = trameLine(), lh = Math.max(1, Math.ceil(st.size * 1.15 / L)) * L;
+        const y0 = ((boxOf(wd) || {}).y || 0), off = ((L - (y0 % L)) % L + L) % L; // outil pas posé sur une ligne (ex. disposition auto du téléphone) : on décale le texte
+        area.style.lineHeight = lh + 'px'; area.style.paddingTop = (off + Math.max(0, lh - baselineTop(st.size, lh) - Math.round(st.size * .04))) + 'px';
+      };
+      requestAnimationFrame(() => { const w = b.closest('.w'); if (w) w.trame = trame; trame(); }); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(trame);
       const store = () => { st.html = area.innerHTML; save(); };
       area.addEventListener('input', store);
       // coller : tableaux de Word / Excel / Google Sheets gardés (nettoyés), sinon texte brut
@@ -950,7 +961,8 @@ const WIDGETS = {
           store(); return;
         }
         const sz = e.target.closest('[data-size]');
-        if (sz) { st.size = Math.max(14, Math.min(96, st.size + (sz.dataset.size === '+' ? 4 : -4))); area.style.fontSize = st.size + 'px'; save(); return; }
+        if (sz) { st.size = Math.max(14, Math.min(96, st.size + (sz.dataset.size === '+' ? 4 : -4))); area.style.fontSize = st.size + 'px'; trame(); save(); return; }
+        if (e.target.closest('[data-act=trame]')) { st.onTrame = !st.onTrame; trame(); trameSnap(wd); save(); return; }
         if (e.target.closest('[data-act=pdf]')) exportPDF(area.innerHTML);
       });
       return () => document.removeEventListener('selectionchange', syncCtl);
@@ -2700,6 +2712,7 @@ async function exportPptx(ids, opt) {
       const notes = [];
       for (const it of pg.items) {
         const b = L.box(it.wd);
+        if (it.nat && it.wd.type === 'text' && it.wd.state.onTrame) { const fs = Math.max(8, Math.min(40, (it.wd.state.size || 22) * L.k * 72)); s.addText(htmlRuns(it.nat.html, { fontFace: EXP_FONT, fontSize: fs, color: '000000' }), { x: b.x, y: b.y, w: b.w, h: b.h, valign: 'top', fit: 'shrink', margin: 2 }); continue; }
         if (it.nat) {
           const col = EXP_HEX[it.wd.color] || 'B2B2B2', hh = Math.min(.42, Math.max(.26, b.h * .14)), fs = Math.max(8, Math.min(28, (it.nat.size || 22) * L.k * 72));
           s.addShape(pptx.ShapeType.roundRect, { x: b.x, y: b.y, w: b.w, h: b.h, fill: { color: 'FFFFFF' }, line: { color: col, width: 2.5 }, rectRadius: .12 });
@@ -3405,10 +3418,10 @@ function mountWidget(wd) {
   body.addEventListener('click', e => { if (e.target.closest('[data-act=openClasses]')) openClasses(); });
   // en mode téléphone, on déplace/redimensionne la disposition téléphone (wd.m) ; la page ordinateur ne bouge pas
   const phStart = () => { phFix(); PHL = phoneLayout(page()); phSnap = new Map(page().widgets.map(w => [w.id, Object.assign({}, w.m)])); return wd.m; };
-  dragify($('.w-head', el), (dx, dy, start) => { if (wd.max) return; if (PH) { wd.m.x = start.x + dx; wd.m.y = start.y + dy; phClamp(wd.m); placeEl(el, Object.assign({ z: wd.z }, wd.m)); phPush(wd, false); return; } wd.x = start.x + dx; wd.y = start.y + dy; clampBox(wd); placeEl(el, wd); }, () => { if (PH) { const m = phStart(); return { x: m.x, y: m.y }; } const f = fit(wd); return { x: f.x, y: f.y }; });
-  dragify($('.w-resize', el), (dx, dy, start) => { if (wd.max) return; if (PH) { wd.m.w = start.w + dx; wd.m.h = start.h + dy; phClamp(wd.m); placeEl(el, Object.assign({ z: wd.z }, wd.m)); phPush(wd, true); return; } wd.w = start.w + dx; wd.h = start.h + dy; clampBox(wd); placeEl(el, wd); }, () => { if (PH) { const m = phStart(); return { w: m.w, h: m.h }; } const f = fit(wd); return { w: f.w, h: f.h }; });
+  dragify($('.w-head', el), (dx, dy, start) => { if (wd.max) return; if (PH) { wd.m.x = start.x + dx; wd.m.y = start.y + dy; phClamp(wd.m); placeEl(el, Object.assign({ z: wd.z }, wd.m)); phPush(wd, false); return; } wd.x = start.x + dx; wd.y = start.y + dy; clampBox(wd); placeEl(el, wd); }, () => { if (PH) { const m = phStart(); return { x: m.x, y: m.y }; } const f = fit(wd); return { x: f.x, y: f.y }; }, () => trameSnap(wd));
+  dragify($('.w-resize', el), (dx, dy, start) => { if (wd.max) return; if (PH) { wd.m.w = start.w + dx; wd.m.h = start.h + dy; phClamp(wd.m); placeEl(el, Object.assign({ z: wd.z }, wd.m)); phPush(wd, true); return; } wd.w = start.w + dx; wd.h = start.h + dy; clampBox(wd); placeEl(el, wd); }, () => { if (PH) { const m = phStart(); return { w: m.w, h: m.h }; } const f = fit(wd); return { w: f.w, h: f.h }; }, () => trameSnap(wd));
 }
-function dragify(handle, move, getStart) {
+function dragify(handle, move, getStart, onEnd) {
   handle.addEventListener('pointerdown', e => {
     if (e.target.closest('button') || e.button !== 0) return;
     if (PH && !PHONE_PREV && e.pointerType === 'touch' && !handle.closest('.w.is-mv')) return; // vrai téléphone : le doigt fait défiler, sauf après ⤡ (déplacer / redimensionner)
@@ -3416,7 +3429,7 @@ function dragify(handle, move, getStart) {
     const sx = e.clientX, sy = e.clientY, start = getStart();
     handle.setPointerCapture(e.pointerId);
     const mv = ev => move((ev.clientX - sx) / ZS, (ev.clientY - sy) / ZS, start);
-    const up = () => { handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); save(); };
+    const up = () => { handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); if (onEnd) onEnd(); save(); };
     handle.addEventListener('pointermove', mv); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
   });
 }
@@ -3449,6 +3462,24 @@ const BGS = [['blanc', '#FFFFFF'], ['gris1', '#DADADA'], ['rot', '#88004A'], ['g
   ['seyes', 'linear-gradient(90deg, transparent 6px, rgba(232,80,122,.5) 6px 7px, transparent 7px), repeating-linear-gradient(transparent 0 2px, #d8eef6 2px 3px), repeating-linear-gradient(transparent 0 11px, #8fc9e0 11px 12px), repeating-linear-gradient(90deg, transparent 0 11px, #8fc9e0 11px 12px), #fff'],
   ['points', 'linear-gradient(90deg, transparent 6px, rgba(232,80,122,.5) 6px 7px, transparent 7px), radial-gradient(circle, #8fc9e0 1px, transparent 1.3px) 0 0 / 6px 6px, #fff']];
 const TRAME_BGS = ['lignes', 'carreaux', 'seyes', 'points'];
+/* Écrire sur la trame (v1.40) : interligne d'écriture en px du tableau (suit l'échelle --z comme les outils) */
+const TRAME_LINE = { lignes: 32, seyes: 32, carreaux: 38, points: 40 }, TRAME_MARGIN = 64;
+const trameLine = () => TRAME_LINE[(page() || {}).bg] || 32;
+const BASE_CACHE = new Map();
+function baselineTop(fs, lh) { // position de la ligne de base dans la 1re ligne (police du site, graisse 300)
+  const k = fs + ':' + lh; if (BASE_CACHE.has(k)) return BASE_CACHE.get(k);
+  const d = document.createElement('div'); d.style.cssText = `position:absolute;left:-9999px;top:0;visibility:hidden;font-family:var(--d-font);font-weight:300;font-size:${fs}px;line-height:${lh}px;white-space:nowrap`;
+  d.innerHTML = 'Hx<span style="display:inline-block;width:1px;height:0;vertical-align:baseline"></span>'; document.body.appendChild(d);
+  const v = d.lastChild.offsetTop; d.remove(); if (document.fonts && document.fonts.status === 'loaded') BASE_CACHE.set(k, v); return v;
+}
+// outil Texte « sur la trame » : haut, hauteur aimantés aux lignes, bord gauche à la marge rose si proche
+function trameSnap(wd) {
+  if (wd.type !== 'text' || !wd.state || !wd.state.onTrame) return;
+  const L = trameLine(), b = PH ? wd.m : wd; if (!b) return;
+  b.y = Math.max(0, Math.round(b.y / L) * L); b.h = Math.max(L, Math.round(b.h / L) * L);
+  if (Math.abs(b.x - TRAME_MARGIN) < 28) b.x = TRAME_MARGIN + 2;
+  const m = mounted.get(wd.id); if (m) { placeEl(m.el, PH ? Object.assign({ z: wd.z }, wd.m) : wd); if (m.el.trame) m.el.trame(); }
+}
 /* Outils rangés en familles ; la barre du bas montre seulement les favoris + « Tous les outils » */
 const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'pomodoro', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'poll', 'plan', 'homework']],
   ['act', ['flash', 'exo', 'goose', 'dice']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'sticker', 'draw', 'rec', 'calc']]];
@@ -3513,7 +3544,7 @@ $('#dock').addEventListener('click', e => {
   if (e.target.closest('[data-act=phoneReset]')) { confirmBox(T('phoneResetQ'), T('phoneReset')).then(ok => { if (!ok) return; page().widgets.forEach(w => { delete w.m; }); save(); renderBoard(); }); return; }
   if (e.target.closest('[data-act=glass]')) { const p = page(); p.glass = !p.glass; if (!p.glass) delete p.glass; board.classList.toggle('glass', !!p.glass); save(); renderDock(); glassTune(); return; }
   if (e.target.closest('[data-act=book]')) { const p = page(); p.book = !p.book; if (!p.book) delete p.book; board.classList.toggle('book', !!p.book); save(); renderDock(); const pop = $('#bgPop'), bp = $('[data-act=bgpop]'); if (pop && bp) { pop.hidden = false; bp.setAttribute('aria-expanded', 'true'); const r = bp.getBoundingClientRect(); pop.style.bottom = Math.round(innerHeight - r.top + 8) + 'px'; pop.style.left = Math.round(Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8))) + 'px'; } return; }
-  const bg = e.target.closest('[data-bg]'); if (bg) { const p = page(); p.bg = bg.dataset.bg; delete p.bgImg; board.dataset.bg = p.bg; board.style.backgroundImage = ''; save(); renderDock(); glassTune(); }
+  const bg = e.target.closest('[data-bg]'); if (bg) { const p = page(); p.bg = bg.dataset.bg; delete p.bgImg; board.dataset.bg = p.bg; board.style.backgroundImage = ''; save(); renderDock(); glassTune(); if (p.widgets.some(w => w.type === 'text' && w.state.onTrame)) renderBoard(); }
 });
 $('#dock').addEventListener('change', async e => {
   if (e.target.dataset.role !== 'bgimg' || !e.target.files[0]) return;
@@ -3624,7 +3655,8 @@ function pageFromTemplate(tpl) {
   p.widgets = tpl.widgets.filter(w => WIDGETS[w[0]]).map(([type, x, y, w, h, st]) => {
     const wd = { id: uid(), type, x: Math.round(x * W), y: Math.round(y * H), w: Math.round(w * W), h: Math.round(h * H), z: ++S.z,
       state: Object.assign(WIDGETS[type].init(), typeof st === 'function' ? st() : JSON.parse(JSON.stringify(st || {}))) };
-    clampBox(wd, { W, H }); return withCatColor(wd);
+    clampBox(wd, { W, H }); if (wd.type === 'text' && wd.state.onTrame && (TRAME_LINE[p.bg])) { const L = TRAME_LINE[p.bg]; wd.y = Math.round(wd.y / L) * L; wd.h = Math.max(L, Math.round(wd.h / L) * L); if (Math.abs(wd.x - TRAME_MARGIN) < 40) wd.x = TRAME_MARGIN + 2; }
+    return withCatColor(wd);
   });
   return p;
 }
