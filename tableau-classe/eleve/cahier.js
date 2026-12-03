@@ -440,13 +440,13 @@ const myTpls = () => ((A.state && A.state.templates) || []).filter(x => x && Arr
   w: x.widgets.filter(z => Array.isArray(z)).map(([type, a, b, c, d, st]) => ({ type, box: [a, b, c, d], st })) }));
 const tplName = x => x.mine ? x.name : t('tpl_' + x.k);
 /* Aperçu automatique : un bloc par outil, à sa place, couleur de sa famille + son icône */
-const CATC = { clock: 'pink', timer: 'pink', stopwatch: 'pink', pomodoro: 'pink', countdown: 'pink', schedule: 'pink', roster: 'gruen', random: 'gruen', groups: 'gruen', seats: 'gruen', homework: 'gruen', plan: 'gruen',
+const CATC = A.CAT_COLOR || { clock: 'pink', timer: 'pink', stopwatch: 'pink', pomodoro: 'pink', countdown: 'pink', schedule: 'pink', roster: 'gruen', random: 'gruen', groups: 'gruen', seats: 'gruen', homework: 'gruen', plan: 'gruen',
   exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb', text: 'blau', mind: 'blau', image: 'blau', pdf: 'blau', embed: 'blau', work: 'orange', light: 'orange', rec: 'orange', calc: 'orange', draw: 'orange', sticker: 'gelb' };
 const PCOL = ['gelb', 'blau', 'gruen', 'pink', 'orange', 'rot', 'gris1', 'gris2', 'blanc'];
 function wIcon(type) { const W = (A.WIDGETS || {})[type]; if (!W) return ''; return W.icon ? (A.ICON(W.icon) || '') : `<b class="twg">${esc(W.glyph || '')}</b>`; }
 function miniPrev(bg, list) {
   const pc = v => Math.max(0, Math.min(100, (+v || 0) * 100)).toFixed(1);
-  return `<span class="chr-tplp bg-${TBG.includes(bg) ? bg : 'blanc'}">${list.slice(0, 16).map(w => { const tr = w.st && w.st.onTrame, c = PCOL.includes(w.color) ? w.color : (CATC[w.type] || 'gris1');
+  return `<span class="chr-tplp bg-${TBG.includes(bg) ? bg : 'blanc'}">${list.slice(0, 16).map(w => { const tr = w.st && w.st.onTrame, c = PCOL.includes(w.color) ? w.color : w.st && PCOL.includes(w.st._color) ? w.st._color : (CATC[w.type] || 'gris1');
     return `<i class="tw${tr ? ' tw-trame' : ''}" style="left:${pc(w.box[0])}%;top:${pc(w.box[1])}%;width:${pc(w.box[2])}%;height:${pc(w.box[3])}%${tr ? '' : `;background:var(--d-${c})`}">${tr ? '' : `<span class="twi">${wIcon(w.type)}</span>`}</i>`; }).join('')}</span>`;
 }
 function pagePrev(p) {
