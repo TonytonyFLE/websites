@@ -1459,3 +1459,13 @@ body.exp-cap .w.w--trame .tx-tools { display: none !important; }
 
 /* v1.45.1 : banque de mots toujours visible, en haut (le texte défile dessous) */
 .ex-bank { position: sticky; top: -12px; z-index: 2; margin: -12px -16px 10px; padding: 10px 16px 8px; background: var(--d-blanc); border-top: 0; border-bottom: 1px dashed var(--d-gris2); }
+
+/* v1.45.2 : ordre au glisser-déposer */
+.ex-order .ex-item { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ex-order.is-dragging, .ex-order.is-dragging .ex-item { cursor: grabbing; }
+.ex-row.is-drag .ex-item { opacity: .35; border-style: dashed; }
+.ex-row.is-over .ex-item { box-shadow: 0 -4px 0 0 var(--d-rot); }
+.ex-row.is-over-a .ex-item { box-shadow: 0 4px 0 0 var(--d-rot); }
+.ex-order.is-words .ex-row.is-over .ex-item { box-shadow: -4px 0 0 0 var(--d-rot); }
+.ex-order.is-words .ex-row.is-over-a .ex-item { box-shadow: 4px 0 0 0 var(--d-rot); }
+.ex-ghost { position: fixed; left: 0; top: 0; transform-origin: 0 0; z-index: 9999; pointer-events: none; margin: 0; box-sizing: border-box; border-color: var(--d-rot) !important; box-shadow: 0 8px 20px rgba(0,0,0,.25); cursor: grabbing; white-space: nowrap; overflow: hidden; }

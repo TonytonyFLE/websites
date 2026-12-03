@@ -1521,7 +1521,7 @@ const WIDGETS = {
             <button class="btn btn--ghost btn--s full-only" data-act="csvEx" title="${T('csvExHint')}">${T('csvEx')}</button></div>
           ${st.raw || (listable && listById(st.listId)) ? `<textarea class="inp rn-list ex-ta" data-role="text" placeholder="${T('exoPh_' + st.kind)}" aria-label="${T('exo_' + st.kind)}" ${listable && listById(st.listId) ? 'readonly' : ''}>${esc(srcText())}</textarea>` : `<div class="ve">${visual()}</div>`}
           <div class="ctl"><span class="lbl-s ex-help">${st.raw || (listable && listById(st.listId)) ? T('exoHelp_' + st.kind) : T('veHelp_' + veStepKey())}</span><span style="flex:1"></span>
-            ${st.kind === 'gap' || st.kind === 'table' ? `<label class="chk"><input type="checkbox" data-role="bank" ${st.bank ? 'checked' : ''}> ${T('exoBank')}</label>` : ''}
+            ${st.kind === 'gap' || st.kind === 'table' ? `<div class="seg-s" role="group" aria-label="${T('exoBank')}" title="${T('exoBankHint')}"><button data-bank="1" aria-pressed="${!!st.bank}">${T('exoBankOn')}</button><button data-bank="0" aria-pressed="${!st.bank}">${T('exoBankOff')}</button></div>` : ''}
             ${CHECKK.includes(st.kind) || st.kind === 'quiz' ? `<label class="chk" title="${T('exoCorrHint')}"><input type="checkbox" data-role="corr" ${st.noCorr ? '' : 'checked'}> ${T('exoCorr')}</label>` : ''}
             <button class="btn" data-act="start">${T('exoStart')} (${model().n})</button></div>`;
         $('[data-act=start]', b).disabled = model().n < minN();
@@ -1732,6 +1732,37 @@ const WIDGETS = {
           const l = base(e.key); if (e.key.length === 1 && /^[a-z]$/.test(l)) { e.preventDefault(); hmGuess(l); }
         }
       });
+      // ordre : saisir un élément et le lâcher à sa place (déplacement, pas échange)
+      let oDrag = null, oSkip = false;
+      b.addEventListener('pointerdown', e => {
+        const it = e.target.closest && e.target.closest('.ex-order [data-o]'); if (!it || !st.play || st.kind !== 'order' || e.button > 0) return;
+        oDrag = { i: +it.dataset.o, x: e.clientX, y: e.clientY, el: it, on: false, ghost: null, to: null, pid: e.pointerId };
+        window.addEventListener('pointermove', oMove, { passive: false }); window.addEventListener('pointerup', oEnd); window.addEventListener('pointercancel', oEnd);
+      });
+      const oTarget = (x, y) => { const el = document.elementFromPoint(x, y), r = el && el.closest('.ex-order .ex-row'); if (!r || !b.contains(r)) return null; const it = r.querySelector('[data-o]'); return it ? +it.dataset.o : null; };
+      const oMove = e => {
+        const D = oDrag; if (!D || e.pointerId !== D.pid) return;
+        if (!D.on) { if (Math.hypot(e.clientX - D.x, e.clientY - D.y) < 6) return;
+          D.on = true; const r = D.el.getBoundingClientRect(); D.dx = D.x - r.left; D.dy = D.y - r.top;
+          D.k = r.width / (D.el.offsetWidth || r.width);
+          D.ghost = D.el.cloneNode(true); D.ghost.className = 'ex-item ex-ghost'; Object.assign(D.ghost.style, { width: D.el.offsetWidth + 'px', height: D.el.offsetHeight + 'px', fontSize: getComputedStyle(D.el).fontSize });
+          document.body.appendChild(D.ghost); D.el.closest('.ex-row').classList.add('is-drag'); b.querySelector('.ex-order').classList.add('is-dragging'); }
+        e.preventDefault();
+        D.ghost.style.transform = `translate(${e.clientX - D.dx}px, ${e.clientY - D.dy}px) scale(${D.k})`;
+        const t = oTarget(e.clientX, e.clientY); if (t === D.to) return; D.to = t;
+        b.querySelectorAll('.ex-row.is-over, .ex-row.is-over-a').forEach(x => x.classList.remove('is-over', 'is-over-a'));
+        if (t !== null && t !== D.i) { const it = b.querySelector(`[data-o="${t}"]`); if (it) it.closest('.ex-row').classList.add(t > D.i ? 'is-over-a' : 'is-over'); }
+        // défilement automatique près des bords de la zone d’exercice
+        const sc = b.querySelector('.ex-play'); if (sc) { const r = sc.getBoundingClientRect(); if (e.clientY < r.top + 30) sc.scrollTop -= 12; else if (e.clientY > r.bottom - 30) sc.scrollTop += 12; }
+      };
+      const oEnd = e => {
+        const D = oDrag; if (!D || e.pointerId !== D.pid) return; oDrag = null;
+        window.removeEventListener('pointermove', oMove); window.removeEventListener('pointerup', oEnd); window.removeEventListener('pointercancel', oEnd); if (!D.on) return;
+        D.ghost.remove(); oSkip = true; setTimeout(() => { oSkip = false; }, 0);
+        const P = st.play, t = e.type === 'pointerup' ? oTarget(e.clientX, e.clientY) : null;
+        if (P && t !== null && t !== D.i) { const v = P.ord.splice(D.i, 1)[0]; P.ord.splice(t, 0, v); P.sel = null; P.checked = false; save(); }
+        play();
+      };
       b.addEventListener('dragstart', e => { const gi = e.target.closest && e.target.closest('[data-gi]'); if (gi) { e.dataTransfer.setData('text/plain', gi.dataset.gi); e.dataTransfer.effectAllowed = 'move'; } });
       b.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('[data-gz]') && st.kind === 'group') e.preventDefault(); });
       b.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('[data-gz]'); if (!z || !st.play || st.kind !== 'group') return; e.preventDefault(); const i = parseInt(e.dataTransfer.getData('text/plain'), 10); if (i >= 0 && i < model().items.length) grpPlace(i, +z.dataset.gz); });
@@ -1850,6 +1881,7 @@ const WIDGETS = {
             <span style="flex:1"></span>
             ${st.kind === 'memory' ? `<span class="lbl-s">${T('memTries')} : ${P.tries}</span>` : ''}
             ${CHECKK.includes(st.kind) && !nc ? `<button class="btn" data-act="check">${T('exoCheck')}</button>` : ''}
+            ${(st.kind === 'gap' || st.kind === 'table') && !st.locked && !P.sol ? `<button class="btn btn--ghost btn--s full-only" data-bank="${st.bank ? 0 : 1}">${st.bank ? T('exoBankHide') : T('exoBankShow')}</button>` : ''}
             ${SOLK.includes(st.kind) && !st.locked && !nc ? `<button class="btn btn--ghost btn--s" data-act="sol">${P.sol ? T('exoHideSol') : T('exoSol')}</button>` : ''}
             <button class="btn btn--ghost btn--s" data-act="again">${T('restart')}</button>
             ${st.locked ? '' : `<button class="btn btn--ghost btn--s full-only" data-act="edit">${T('edit')}</button>`}</div>`;
@@ -1879,6 +1911,7 @@ const WIDGETS = {
         });
       });
       b.addEventListener('click', e => {
+        const bk = e.target.closest('[data-bank]'); if (bk) { st.bank = bk.dataset.bank === '1'; save(); render(); return; }
         const k = e.target.closest('[data-kind]'); if (k) { st.pick = false; st.texts[st.kind] = st.text; st.kind = k.dataset.kind; st.text = st.texts[st.kind] || ''; st.play = null; st.gapStep = null; save(); edit(); return; }
         if (veClick(e)) return;
         const P = st.play;
@@ -1888,6 +1921,7 @@ const WIDGETS = {
         const r = e.target.closest('[data-r]');
         if (r && P && P.sel !== null && st.kind === 'match') { const j = +r.dataset.r; Object.keys(P.links).forEach(x => { if (P.links[x] === j) delete P.links[x]; }); delete P.links[P.sel]; P.links[P.sel] = j; P.sel = null; save(); play(); return; }
         const o = e.target.closest('[data-o]');
+        if (o && oSkip) return;
         if (o && P) { const i = +o.dataset.o; if (P.sel === null || P.sel === i) P.sel = P.sel === i ? null : i; else { [P.ord[P.sel], P.ord[i]] = [P.ord[i], P.ord[P.sel]]; P.sel = null; save(); } P.checked = false; play(); return; }
         const qo = e.target.closest('[data-qk]');
         if (qo && P) { const k = +qo.dataset.qk, i = +qo.dataset.qi, q = model().qs[k], cur = P.pick[k];
