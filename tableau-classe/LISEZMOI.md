@@ -365,3 +365,5 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - Nouveaux modèles intégrés : Cahier à lignes ouvert, Seyès (titre + texte sur les lignes), Petits carreaux + calculatrice.
 - Espace élève : « Enregistrer comme modèle » dans le menu de la page ; seuls les modèles avec les outils élèves sont proposés.
 - API : DidacApp.openTemplates(indexDePage), DidacApp.applyTemplate(idPage, modèle, avecOutils).
+
+- v1.42.0 (3.12.2026) : outil Texte : menu « Style » (Titre / Sous-titre / Normal), A+ / A− sur la partie sélectionnée seulement (sinon tout le texte), surlignage jaune / vert / bleu / rose ; titres posés sur les lignes de la trame (titre = 2 lignes) ; tailles et couleurs gardées dans l’export PowerPoint et PDF.

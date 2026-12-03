@@ -857,9 +857,19 @@ const WIDGETS = {
           <button class="tb" data-cmd="underline" title="${T('underline')}"><u>U</u></button>
           <button class="tb" data-cmd="insertUnorderedList" title="${T('list')}">• ≡</button>
           <button class="tb" data-cmd="insertOrderedList" title="${T('numList')}">1. ≡</button>
-          <button class="tb" data-cmd="hl" title="${T('highlight')}"><span class="hl" style="background:var(--d-gelb);padding:0 4px">ab</span></button>
-          <button class="tb" data-size="-" title="${T('smaller')}">A−</button>
-          <button class="tb" data-size="+" title="${T('bigger')}">A+</button>
+          <button class="tb" data-opts="style" aria-expanded="false" title="${T('txStyleHint')}">${T('txStyle')} ▾</button>
+          <span class="tx-opts" data-for="style" hidden>
+            <button class="tb" data-blk="h2" title="${T('txStyleHint')}"><b>${T('txH2')}</b></button>
+            <button class="tb" data-blk="h3" title="${T('txStyleHint')}"><b>${T('txH3')}</b></button>
+            <button class="tb" data-blk="p" title="${T('txStyleHint')}">${T('txP')}</button>
+          </span>
+          <button class="tb" data-opts="hl" aria-expanded="false" title="${T('highlight')}"><span class="hl" style="padding:0 4px">ab</span> ▾</button>
+          <span class="tx-opts" data-for="hl" hidden>
+            ${['gelb', 'gruen', 'blau', 'pink'].map((c, i) => `<button class="tb tx-sw hl-${c}" data-hl="${c}" title="${T('highlight')}" aria-label="${T('highlight')} ${i + 1}"></button>`).join('')}
+            <button class="tb" data-hl="" title="${T('hlNone')}" aria-label="${T('hlNone')}">×</button>
+          </span>
+          <button class="tb" data-size="-" title="${T('smallerHint')}">A−</button>
+          <button class="tb" data-size="+" title="${T('biggerHint')}">A+</button>
           <button class="tb tb-tbl" data-tbl="new" title="${T('insertTable')}" aria-label="${T('insertTable')}">${TBL_SVG}</button>
           <span class="tx-tblctl" hidden>
             <button class="tb" data-tbl="rowA" title="${T('tblRowAdd')}">+ ${T('tblRow')}</button>
@@ -876,9 +886,10 @@ const WIDGETS = {
         <div class="tx-area" contenteditable="true" spellcheck="true" data-ph="${T('textPh')}"></div>`;
       const area = $('.tx-area', b);
       if (isRO()) { area.contentEditable = 'false'; $('.tx-tools', b).classList.add('is-ro'); }
-      area.innerHTML = st.html; area.style.fontSize = st.size + 'px';
+      area.innerHTML = st.html; area.style.fontSize = st.size + 'px'; area.style.setProperty('--tx', st.size + 'px');
       // sur la trame : pas de cadre ; interligne = lignes du cahier (2 lignes si la police est trop grande), ligne de base posée sur la ligne
       const trame = () => {
+        area.style.setProperty('--tx', st.size + 'px');
         const w = b.closest('.w'), on = !!st.onTrame; if (w) w.classList.toggle('w--trame', on);
         const tb = $('[data-act=trame]', b); if (tb) tb.setAttribute('aria-pressed', on);
         if (!on) { area.style.lineHeight = ''; area.style.paddingTop = ''; area.style.paddingLeft = ''; if (w) w.classList.remove('w--tr-top', 'w--tr-bot'); return; }
@@ -887,6 +898,7 @@ const WIDGETS = {
         area.style.paddingLeft = padL ? padL + 'px' : '';
         if (w) { const bh = PH ? Infinity : board.clientHeight / (ZS || 1); w.classList.toggle('w--tr-top', (bx.y || 0) < 48); w.classList.toggle('w--tr-bot', (bx.y || 0) + (bx.h || 0) + 60 > bh); } // en-tête / barre qui sortiraient du tableau : ramenés à l'intérieur // disposition auto (téléphone) : le texte commence à droite de la marge rose // outil pas posé sur une ligne (ex. disposition auto du téléphone) : on décale le texte
         area.style.lineHeight = lh + 'px'; area.style.paddingTop = (off + Math.max(0, lh - baselineTop(st.size, lh) - Math.round(st.size * .04))) + 'px';
+        [['h2', TX_H.h2], ['h3', TX_H.h3]].forEach(([t, k]) => { const fs = Math.round(st.size * k), l2 = Math.max(1, Math.ceil(fs / L)) * L; area.style.setProperty('--' + t + 'lh', l2 + 'px'); area.style.setProperty('--' + t + 't', (l2 - lh + baselineTop(st.size, lh) - baselineTop(fs, l2)) + 'px'); });
       };
       requestAnimationFrame(() => { const w = b.closest('.w'); if (w) w.trame = trame; trame(); }); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(trame);
       const store = () => { st.html = area.innerHTML; save(); };
@@ -946,24 +958,50 @@ const WIDGETS = {
         if (!n && !e.shiftKey) { putCaret(c); tableCmd('rowA'); n = c.parentElement.nextElementSibling.cells[0]; }
         if (n) putCaret(n);
       });
+      // morceaux de texte de la sélection (coupés aux bords), dans l'ordre
+      const selParts = () => {
+        const s = window.getSelection(); if (!s.rangeCount || s.isCollapsed || !area.contains(s.anchorNode) || !area.contains(s.focusNode)) return null;
+        const r = s.getRangeAt(0); let root = r.commonAncestorContainer; if (root.nodeType === 3) root = root.parentNode;
+        const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), L = [];
+        while (tw.nextNode()) { const t = tw.currentNode; if (t.length && r.intersectsNode(t)) L.push(t); }
+        const sc = r.startContainer, so = r.startOffset, ec = r.endContainer, eo = r.endOffset;
+        const P = L.map(t => { let n = t; if (n === ec) { if (eo === 0) return null; if (eo < n.length) n.splitText(eo); } if (n === sc && so > 0) { if (so >= n.length) return null; n = n.splitText(so); } return n; }).filter(Boolean);
+        return P.length ? P : null;
+      };
+      const reselect = (a, z) => { const r = document.createRange(); r.setStartBefore(a); r.setEndAfter(z); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); };
+      const wrapParts = (P, test, mk) => P.map(n => {
+        const pe = n.parentElement; if (pe && pe !== area && pe.tagName === 'SPAN' && test(pe) && pe.childNodes.length === 1) { mk(pe); return pe; }
+        const sp = document.createElement('span'); n.replaceWith(sp); sp.appendChild(n); mk(sp); return sp;
+      });
+      const FS = ['fs-s', 'fs-m', 'fs-l', 'fs-xl'], isFs = el => FS.some(c => el.classList.contains(c));
+      const sizeSel = d => {
+        const P = selParts(); if (!P) return false;
+        const f0 = P[0].parentElement.closest('.fs-s, .fs-m, .fs-l, .fs-xl'), cur = f0 && area.contains(f0) ? FS.findIndex(c => f0.classList.contains(c)) : 1;
+        const k = Math.max(0, Math.min(FS.length - 1, cur + d)), out = wrapParts(P, isFs, el => { FS.forEach(c => el.classList.remove(c)); el.classList.add(FS[k]); });
+        reselect(out[0], out[out.length - 1]); return true;
+      };
+      const hlSel = c => {
+        const P = selParts(); if (!P) return;
+        if (!c) { P.forEach(n => { const x = n.parentElement.closest('.hl'); if (x && area.contains(x)) x.replaceWith(...x.childNodes); }); reselect(P[0], P[P.length - 1]); return; }
+        const out = wrapParts(P, el => el.classList.contains('hl'), el => { el.className = [...el.classList].filter(x => x !== 'hl' && !/^hl-/.test(x)).concat(c === 'gelb' ? ['hl'] : ['hl', 'hl-' + c]).join(' '); });
+        reselect(out[0], out[out.length - 1]);
+      };
+      const opts = k => b.querySelectorAll('.tx-opts').forEach(o => { const on = o.dataset.for === k && o.hidden; o.hidden = !on; const t = $(`[data-opts="${o.dataset.for}"]`, b); if (t) t.setAttribute('aria-expanded', on); });
       b.addEventListener('mousedown', e => { if (e.target.closest('.tb')) e.preventDefault(); });
       b.addEventListener('click', e => {
         const tb = e.target.closest('[data-tbl]'); if (tb) { tableCmd(tb.dataset.tbl); return; }
+        const op = e.target.closest('[data-opts]'); if (op) { opts(op.dataset.opts); return; }
+        const bk = e.target.closest('[data-blk]');
+        if (bk) { area.focus(); document.execCommand('formatBlock', false, bk.dataset.blk); opts(''); store(); return; }
+        const hc = e.target.closest('[data-hl]'); if (hc) { area.focus(); hlSel(hc.dataset.hl); opts(''); store(); return; }
         const c = e.target.closest('[data-cmd]');
-        if (c) {
-          area.focus();
-          if (c.dataset.cmd === 'hl') {
-            const sel = window.getSelection();
-            if (sel.rangeCount && !sel.isCollapsed && area.contains(sel.anchorNode)) {
-              const r = sel.getRangeAt(0); const anc = sel.anchorNode.parentElement && sel.anchorNode.parentElement.closest('.hl');
-              if (anc) { anc.replaceWith(...anc.childNodes); }
-              else { const span = document.createElement('span'); span.className = 'hl'; try { r.surroundContents(span); } catch (err) { span.appendChild(r.extractContents()); r.insertNode(span); } }
-            }
-          } else document.execCommand(c.dataset.cmd, false, null);
-          store(); return;
-        }
+        if (c) { area.focus(); document.execCommand(c.dataset.cmd, false, null); store(); return; }
         const sz = e.target.closest('[data-size]');
-        if (sz) { st.size = Math.max(14, Math.min(96, st.size + (sz.dataset.size === '+' ? 4 : -4))); area.style.fontSize = st.size + 'px'; trame(); save(); return; }
+        if (sz) {
+          const d = sz.dataset.size === '+' ? 1 : -1;
+          if (sizeSel(d)) { store(); return; } // une partie du texte sélectionnée : seulement elle
+          st.size = Math.max(14, Math.min(96, st.size + 4 * d)); area.style.fontSize = st.size + 'px'; trame(); save(); return;
+        }
         if (e.target.closest('[data-act=trame]')) { st.onTrame = !st.onTrame; trame(); trameSnap(wd); save(); return; }
         if (e.target.closest('[data-act=pdf]')) exportPDF(area.innerHTML);
       });
@@ -2488,7 +2526,7 @@ function evalExpr(src) {
 function fmtNum(v) { return String(parseFloat(v.toPrecision(12))); }
 
 /* ---------- Texte enrichi sûr (gras + surlignage Didac), partagé avec l'espace prof ---------- */
-const ALLOWED = new Set(['b', 'strong', 'i', 'em', 'u', 'br', 'div', 'p', 'span', 'ul', 'ol', 'li']);
+const ALLOWED = new Set(['b', 'strong', 'i', 'em', 'u', 'br', 'div', 'p', 'span', 'ul', 'ol', 'li', 'h2', 'h3']);
 /* ---------- Tableaux dans l'outil Texte ---------- */
 const TBL_SVG = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="16" height="14" rx="1.5"/><path d="M2 8h16M2 12.5h16M8 3v14M13 3v14"/></svg>';
 // tableau collé depuis Word / Excel / Google Sheets / une page web : on garde la structure et le gras/italique, rien d'autre
@@ -2536,7 +2574,7 @@ function cleanHTML(html) {
       if (['script', 'style', 'iframe', 'object', 'img', 'svg'].includes(tag)) { c.remove(); continue; }
       walk(c);
       if (!ALLOWED.has(tag)) { c.replaceWith(...c.childNodes); continue; }
-      for (const a of [...c.attributes]) if (!(a.name === 'class' && /^hl-(gelb|blau|gruen|orange|pink)$/.test(a.value))) c.removeAttribute(a.name);
+      for (const a of [...c.attributes]) if (!(a.name === 'class' && /^((hl )?hl-(gelb|blau|gruen|orange|pink)|hl|fs-(s|m|l|xl))$/.test(a.value))) c.removeAttribute(a.name);
     }
   })(root0);
   return root0.innerHTML;
@@ -2550,7 +2588,7 @@ function exportPDF(html, title) {
   <style>@page{size:A4;margin:18mm 20mm 20mm}body{font-family:"Atkinson Hyperlegible Next",Verdana,sans-serif;font-weight:300;font-size:12pt;line-height:1.45;color:#000;margin:0}
   header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid #DADADA;padding-bottom:8px;margin-bottom:18px}
   header img{height:12mm} header span{font-size:9pt;color:#575757;font-weight:400}
-  b,strong{font-weight:700}.hl{background:#F5C300}table{border-collapse:collapse;margin:.4em 0}td,th{border:1px solid #878787;padding:3pt 6pt;vertical-align:top;text-align:left}th{background:#DADADA;font-weight:700}
+  b,strong{font-weight:700}.hl{background:#F5C300}.hl-gruen{background:#8CC63F}.hl-blau{background:#29B8D8}.hl-pink{background:#E8507A}h2{font-size:1.6em;margin:.4em 0 .2em}h3{font-size:1.2em;margin:.3em 0 .1em}.fs-s{font-size:.8em}.fs-l{font-size:1.35em}.fs-xl{font-size:1.75em}table{border-collapse:collapse;margin:.4em 0}td,th{border:1px solid #878787;padding:3pt 6pt;vertical-align:top;text-align:left}th{background:#DADADA;font-weight:700}
   footer{position:fixed;bottom:0;left:0;right:0;font-size:8.5pt;color:#575757;font-weight:400;border-top:1px solid #DADADA;padding-top:4px}
   </style></head><body><header><img src="${base}assets/logo.png" alt="didac"><span>${new Date().toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })}</span></header>
   <main>${html}</main><footer>Didac Schulen | Effingerstrasse 31 | 3008 Bern</footer></body></html>`;
@@ -2615,12 +2653,15 @@ function htmlRuns(html, base) {
       if (tg === 'b' || tg === 'strong' || tg === 'th') s2.bold = true;
       if (tg === 'i' || tg === 'em') s2.italic = true;
       if (tg === 'u') s2.underline = { style: 'sng' };
-      const hl = (c.className || '').match && (c.className.match(/hl-(\w+)/) || [])[1]; if (hl && HL[hl]) s2.highlight = HL[hl];
+      const cls = typeof c.className === 'string' ? c.className : '', hl = (cls.match(/hl-(\w+)/) || [])[1] || (/(^| )hl( |$)/.test(cls) ? 'gelb' : ''); if (hl && HL[hl]) s2.highlight = HL[hl];
+      const fz = (cls.match(/(^| )fs-(s|m|l|xl)( |$)/) || [])[2], bf = (base && base.fontSize) || 18;
+      if (fz) s2.fontSize = Math.round(bf * TX_FS[fz]);
+      if (tg === 'h2' || tg === 'h3') { s2.bold = true; s2.fontSize = Math.round(bf * TX_H[tg]); }
       if (tg === 'br') { flush(lst ? { bullet: lst === 'ol' ? { type: 'number' } : true } : null); continue; }
       if (tg === 'ul' || tg === 'ol') { if (para.length) flush(); walk(c, s2, tg); continue; }
       if (tg === 'li') { if (para.length) flush(); walk(c, s2, lst); flush({ bullet: lst === 'ol' ? { type: 'number' } : true, indentLevel: 0 }); continue; }
       if (tg === 'td' || tg === 'th') { walk(c, s2, lst); para.push({ text: '\t', options: {} }); continue; }
-      if (tg === 'div' || tg === 'p' || tg === 'tr') { if (para.length) flush(); walk(c, s2, lst); if (para.length) flush(); continue; }
+      if (tg === 'div' || tg === 'p' || tg === 'tr' || tg === 'h2' || tg === 'h3') { if (para.length) flush(); walk(c, s2, lst); if (para.length) flush(); continue; }
       walk(c, s2, lst);
     }
   })(root, {}, null);
@@ -3465,6 +3506,7 @@ const BGS = [['blanc', '#FFFFFF'], ['gris1', '#DADADA'], ['rot', '#88004A'], ['g
   ['points', 'linear-gradient(90deg, transparent 6px, rgba(232,80,122,.5) 6px 7px, transparent 7px), radial-gradient(circle, #8fc9e0 1px, transparent 1.3px) 0 0 / 6px 6px, #fff']];
 const TRAME_BGS = ['lignes', 'carreaux', 'seyes', 'points'];
 /* Écrire sur la trame (v1.40) : interligne d'écriture en px du tableau (suit l'échelle --z comme les outils) */
+const TX_H = { h2: 1.6, h3: 1.2 }, TX_FS = { s: .8, m: 1, l: 1.35, xl: 1.75 };
 const TRAME_LINE = { lignes: 32, seyes: 32, carreaux: 38, points: 40 }, TRAME_MARGIN = 64;
 const trameLine = () => TRAME_LINE[(page() || {}).bg] || 32;
 const BASE_CACHE = new Map();
@@ -3949,7 +3991,7 @@ function cleanState(type, st) {
 // texte riche reçu : balises de mise en forme et tableaux seulement, aucun attribut sauf hl / colspan / rowspan
 function cleanRich(html) {
   const doc = new DOMParser().parseFromString('<div>' + String(html || '') + '</div>', 'text/html'), root = doc.body.firstChild;
-  const KEEP = new Set(['b', 'strong', 'i', 'em', 'u', 'br', 'div', 'p', 'span', 'ul', 'ol', 'li', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td']);
+  const KEEP = new Set(['b', 'strong', 'i', 'em', 'u', 'br', 'div', 'p', 'span', 'ul', 'ol', 'li', 'h2', 'h3', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td']);
   (function w(n) {
     for (const c of [...n.childNodes]) {
       if (c.nodeType === 3) continue;
@@ -3959,7 +4001,7 @@ function cleanRich(html) {
       w(c);
       if (!KEEP.has(tag)) { c.replaceWith(...c.childNodes); continue; }
       for (const a of [...c.attributes]) {
-        const ok = (a.name === 'class' && /^(hl|tx-tbl)$/.test(a.value)) || ((a.name === 'colspan' || a.name === 'rowspan') && /^\d{1,2}$/.test(a.value));
+        const ok = (a.name === 'class' && /^(hl( hl-(gelb|blau|gruen|orange|pink))?|tx-tbl|fs-(s|m|l|xl))$/.test(a.value)) || ((a.name === 'colspan' || a.name === 'rowspan') && /^\d{1,2}$/.test(a.value));
         if (!ok) c.removeAttribute(a.name);
       }
     }

@@ -1342,6 +1342,24 @@ body.exp-cap .w.w--trame .tx-tools { display: none !important; }
 .w.w--trame.w--tr-bot .tx-tools { top: auto; bottom: 100%; border-radius: 10px 10px 0 0; }
 .w.w--trame.w--tr-top.w--tr-bot .tx-tools { bottom: 0; border-radius: 10px; }
 
+/* v1.42 : taille d'une partie du texte, titres, surlignage en couleurs */
+.tx-area { --tx: 26px; }
+.tx-area :is(h2, h3) { font-weight: 700; line-height: 1.2; margin: .35em 0 .15em; }
+.tx-area h2 { font-size: calc(var(--tx) * 1.6); }
+.tx-area h3 { font-size: calc(var(--tx) * 1.2); }
+.tx-area .fs-s { font-size: calc(var(--tx) * .8); } .tx-area .fs-m { font-size: var(--tx); }
+.tx-area .fs-l { font-size: calc(var(--tx) * 1.35); } .tx-area .fs-xl { font-size: calc(var(--tx) * 1.75); }
+.tx-area .hl.hl-gruen { background: var(--d-gruen); } .tx-area .hl.hl-blau { background: var(--d-blau); } .tx-area .hl.hl-pink { background: var(--d-pink); } .tx-area .hl.hl-orange { background: var(--d-orange); }
+.tx-tools .hl { background: var(--d-gelb); }
+.tx-opts { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; padding-left: 6px; border-left: 2px solid var(--d-gris1); }
+.tx-opts[hidden] { display: none; }
+.tx-tools .tx-sw { width: 26px; height: 26px; min-width: 0; padding: 0; border: 2px solid var(--d-noir); border-radius: 6px; }
+.tx-tools .tx-sw.hl-gelb { background: var(--d-gelb); } .tx-tools .tx-sw.hl-gruen { background: var(--d-gruen); } .tx-tools .tx-sw.hl-blau { background: var(--d-blau); } .tx-tools .tx-sw.hl-pink { background: var(--d-pink); }
+.w.w--trame .tx-area :is(h2, h3) { margin: 0; position: relative; }
+.w.w--trame .tx-area h2 { line-height: var(--h2lh); top: var(--h2t); }
+.w.w--trame .tx-area h3 { line-height: var(--h3lh); top: var(--h3t); }
+.w.w--trame .tx-area :is(.fs-s, .fs-m, .fs-l, .fs-xl) { line-height: 0; }
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */
