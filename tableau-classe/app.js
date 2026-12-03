@@ -448,7 +448,7 @@ const WIDGETS = {
         b.innerHTML = `<div class="pomo pomo--${st.phase}"><div class="pomo-ph">${T('pomo_' + st.phase)}</div>
           <div class="big"><div class="digits pomo-disp"></div></div>
           <div class="pomo-tom" title="${lab}" aria-label="${lab}">${Array.from({ length: cyc }, (_, i) => `<span class="${i < inSet ? 'on' : ''}">${i < inSet ? '🍅' : ''}</span>`).join('')}<b>${st.done}</b></div></div>
-          <div class="ctl"><button class="btn" data-act="go"></button><button class="btn btn--ghost" data-act="skip" title="${T('pomoSkipHint')}">${T('pomoSkip')} ⏭</button><button class="btn btn--ghost" data-act="reset">${T('reset')}</button><button class="btn btn--ghost" data-act="edit" title="${T('pomoSettings')}" aria-label="${T('pomoSettings')}">⚙</button></div>`;
+          <div class="ctl"><button class="btn" data-act="go"></button><button class="btn btn--ghost" data-act="skip" title="${T('pomoSkipHint')}" aria-label="${T('pomoSkip')}"><span class="pomo-l">${T('pomoSkip')} </span>⏭︎</button><button class="btn btn--ghost" data-act="reset" title="${T('reset')}" aria-label="${T('reset')}"><span class="pomo-i" aria-hidden="true">↺︎</span><span class="pomo-l">${T('reset')}</span></button><button class="btn btn--ghost" data-act="edit" title="${T('pomoSettings')}" aria-label="${T('pomoSettings')}">⚙︎</button></div>`;
         upd();
       }
       function upd() {

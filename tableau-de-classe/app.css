@@ -1371,6 +1371,23 @@ body.exp-cap .w.w--trame .tx-tools { display: none !important; }
 .tpl-use .thumb { margin-top: 4px; }
 .cat-open .cat-ic .thumb { width: 112px; }
 
+/* v1.43.2 : Pomodoro dans un petit outil : les chiffres prennent la place qui reste, rien ne se chevauche */
+.pomo { overflow: hidden; }
+.pomo .big { flex: 1 1 0; min-height: 0; container-type: size; padding: 0 6px; overflow: hidden; }
+.pomo .pomo-disp { font-size: clamp(12px, min(82cqh, calc((100cqw - 8px) / (var(--nch, 5) * .64))), 220px); }
+.pomo-ph, .pomo-tom { flex: none; }
+.pomo + .ctl { flex: none; }
+.pomo + .ctl .btn { font-variant-emoji: text; }
+.pomo-i { display: none; }
+@container (max-height: 230px) { .pomo-tom { display: none; } .pomo { padding-top: 4px; } .pomo-ph { font-size: 13px; padding: 1px 12px; } .pomo + .ctl { padding: 4px 8px 6px; gap: 4px; } }
+@container (max-width: 330px) { .pomo + .ctl { flex-wrap: nowrap; gap: 4px; padding: 4px 6px 6px; } .pomo + .ctl .btn { padding-inline: 10px; } .pomo-l { display: none; } .pomo-i { display: inline; } }
+@container (max-height: 110px) { .pomo-ph { display: none; } }
+@container (max-width: 240px) { .pomo + .ctl { gap: 3px; padding-inline: 4px; } .pomo + .ctl .btn { padding-inline: 7px; font-size: 13px; min-width: 0; } }
+/* Chronomètre : même principe, les chiffres tiennent dans la place restante */
+.big:has(> .sw-disp) { flex: 1 1 0; container-type: size; overflow: hidden; padding: 0 6px; }
+.big > .sw-disp { font-size: clamp(12px, min(80cqh, calc((100cqw - 8px) / (var(--nch, 7) * .64))), 200px); }
+@container (max-width: 260px) { .sw-laps ~ .ctl, .sw-laps + .ctl { flex-wrap: nowrap; gap: 3px; padding: 4px; } .sw-laps ~ .ctl .btn { padding-inline: 7px; font-size: 13px; min-width: 0; } }
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */
