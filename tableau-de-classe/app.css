@@ -1437,6 +1437,20 @@ body.exp-cap .w.w--trame .tx-tools { display: none !important; }
 .wk-opt--big svg { width: min(64px, 60%); height: auto; max-height: 50%; }
 .cd-unit span { font-size: clamp(12px, min(6cqh, 3cqw), 26px); }
 
+/* Plan de classe flexible (v1.45) */
+.st-lays { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 12px 4px; }
+.st-lay { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; background: var(--d-blanc); border: 1px solid var(--d-gris2); border-radius: 8px; padding: 4px 6px; font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; color: var(--d-noir); }
+.st-lay:hover { border-color: var(--d-rot); }
+.st-lay svg { width: 46px; height: 32px; fill: var(--d-gris4); }
+.st-rooms { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; }
+.st-rooms .inp { max-width: 180px; padding: 4px 8px; }
+.st-hint { margin: 0; padding: 0 12px; }
+.st-grid.is-edit .st-desk.is-off { border: 2px dashed var(--d-gris2); cursor: pointer; }
+.st-grid.is-edit { touch-action: none; }
+.st-grid.is-edit .st-desk { cursor: crosshair; }
+.st-grid { gap: clamp(2px, 1cqmin, 6px); }
+.st-desk { font-size: clamp(9px, min(3.4cqmin, 2.2cqw), 22px); }
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */

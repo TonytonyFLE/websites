@@ -1076,8 +1076,21 @@ const WIDGETS = {
     mount(b, wd) {
       const st = wd.state; st.plans = st.plans || {};
       if (!classById(st.classId)) st.classId = S.classes[0] ? S.classes[0].id : null;
-      let sel = null; // élève sélectionné
+      let sel = null, paint = null; // élève sélectionné ; peinture des tables en mode « Modifier la salle »
       const plan = () => { const p = st.plans[st.classId] = st.plans[st.classId] || { rows: 4, cols: 6, off: [], seat: {} }; return p; };
+      // changer la taille de la grille sans déplacer les tables ni les élèves (index = ligne × colonnes + colonne)
+      const regrid = (P, nr, nc, off) => {
+        const mv = i => { const r = Math.floor(i / P.cols), c = i % P.cols; return r < nr && c < nc ? r * nc + c : -1; };
+        const seat = {}; Object.keys(P.seat).forEach(k => { const j = mv(+k); if (j >= 0) seat[j] = P.seat[k]; });
+        P.off = off ? off : P.off.map(mv).filter(j => j >= 0); P.seat = seat; P.rows = nr; P.cols = nc;
+        Object.keys(P.seat).forEach(k => { if (P.off.includes(+k)) delete P.seat[k]; });
+      };
+      const applyLayout = (P, L) => {
+        const seat = Object.values(P.seat); P.rows = L.rows; P.cols = L.cols; P.off = L.off.slice(); P.seat = {};
+        const free = Array.from({ length: L.rows * L.cols }, (_, i) => i).filter(i => !P.off.includes(i));
+        seat.slice(0, free.length).forEach((id, n) => { P.seat[free[n]] = id; }); // les élèves déjà placés restent placés (dans l'ordre)
+      };
+      const mini = L => { const c = 4; return `<svg viewBox="0 0 ${L.cols * c} ${L.rows * c + 3}" aria-hidden="true"><rect x="${L.cols * c / 2 - 5}" y="0" width="10" height="1.6" fill="#88004A"/>${Array.from({ length: L.rows * L.cols }, (_, i) => L.off.includes(i) ? '' : `<rect x="${(i % L.cols) * c + .5}" y="${Math.floor(i / L.cols) * c + 3.5}" width="${c - 1}" height="${c - 1}" rx=".6"/>`).join('')}</svg>`; };
       function render() {
         const cls = classById(st.classId);
         if (!cls) { b.innerHTML = `<div class="big"><div><p>${T('noClassHint')}</p><button class="btn" data-act="openClasses">${T('createClass')}</button></div></div>`; return; }
@@ -1093,11 +1106,15 @@ const WIDGETS = {
             <button class="btn btn--s" data-act="shuffle">${T('seatRandom')}</button>
             <button class="btn btn--ghost btn--s w-set" data-act="clear">${T('seatClear')}</button>
             <span style="flex:1"></span>
-            <span class="full-only st-size w-set"><label class="lbl-s">${T('seatRows')} <input class="inp st-n" type="number" min="1" max="10" data-role="rows" value="${P.rows}"></label>
-            <label class="lbl-s">${T('seatCols')} <input class="inp st-n" type="number" min="1" max="12" data-role="cols" value="${P.cols}"></label></span>
+            <span class="full-only st-size w-set"><label class="lbl-s">${T('seatRows')} <input class="inp st-n" type="number" min="1" max="14" data-role="rows" value="${P.rows}"></label>
+            <label class="lbl-s">${T('seatCols')} <input class="inp st-n" type="number" min="1" max="16" data-role="cols" value="${P.cols}"></label></span>
             <button class="btn btn--ghost btn--s full-only${st.edit ? '' : ' w-set'}" data-act="edit" aria-pressed="${st.edit}">${T('seatEdit')}</button></div>
+          <div class="st-lays w-set"><span class="lbl-s">${T('seatLayouts')}</span>${SEAT_LAYOUTS.map(L => `<button class="st-lay" data-lay="${L.id}" title="${T('lay_' + L.id)}">${mini(L)}<span>${T('lay_' + L.id)}</span></button>`).join('')}
+            <span class="st-rooms"><select class="inp" data-role="room" aria-label="${T('seatRoom')}"><option value="">${T('seatRoomPick')}</option>${(S.rooms || []).map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select>
+            <button class="btn btn--ghost btn--s" data-act="roomSave">${T('seatRoomSave')}</button>${(S.rooms || []).length ? `<button class="btn btn--ghost btn--s" data-act="roomDel">${T('seatRoomDel')}</button>` : ''}</span></div>
+          ${st.edit ? `<p class="lbl-s st-hint">${T('seatPaintHint')}</p>` : ''}
           <div class="st-room"><div class="st-front">${T('seatFront')}</div>
-            <div class="st-grid" style="grid-template-columns:repeat(${P.cols},1fr);grid-template-rows:repeat(${P.rows},1fr)">${Array.from({ length: N }, (_, i) => desk(i)).join('')}</div></div>
+            <div class="st-grid${st.edit ? ' is-edit' : ''}" style="grid-template-columns:repeat(${P.cols},1fr);grid-template-rows:repeat(${P.rows},1fr)">${Array.from({ length: N }, (_, i) => desk(i)).join('')}</div></div>
           <div class="st-bench full-only" data-bench="1">${bench.length ? bench.map(s => `<button class="chip ${sel === s.id ? 'is-sel' : ''} ${isAbsent(cls.id, s.id) ? 'is-abs' : ''}" data-sid="${s.id}">${esc(s.name)}</button>`).join('') : `<span class="lbl-s">${st.edit ? T('seatEditHint') : T('seatAllPlaced')}</span>`}</div>`;
       }
       b.addEventListener('click', e => {
@@ -1108,6 +1125,12 @@ const WIDGETS = {
           const k = a.dataset.act, cls = classById(st.classId);
           if (k === 'edit') st.edit = !st.edit;
           if (k === 'clear') P.seat = {};
+          if (k === 'roomSave') {
+            const nm = (window.prompt(T('seatRoomName'), '') || '').trim(); if (!nm) return;
+            S.rooms = S.rooms || []; const ex = S.rooms.find(r => r.name === nm), L = { rows: P.rows, cols: P.cols, off: P.off.slice() };
+            if (ex) Object.assign(ex, L); else S.rooms.push(Object.assign({ id: uid(), name: nm }, L));
+          }
+          if (k === 'roomDel') { const v = $('[data-role=room]', b).value, r = (S.rooms || []).find(x => x.id === v); if (!r) { toast(T('seatRoomPickFirst')); return; } S.rooms = S.rooms.filter(x => x !== r); }
           if (k === 'shuffle') {
             const free = Array.from({ length: P.rows * P.cols }, (_, i) => i).filter(i => !P.off.includes(i));
             const L = presentStudents(cls).map(s => s.id).concat(cls.students.filter(s => isAbsent(cls.id, s.id)).map(s => s.id));
@@ -1116,11 +1139,12 @@ const WIDGETS = {
           }
           sel = null; save(); render(); return;
         }
+        const ly = e.target.closest('[data-lay]'); if (ly && P) { const L = SEAT_LAYOUTS.find(x => x.id === ly.dataset.lay); applyLayout(P, L); if (L.id === 'free') st.edit = true; sel = null; save(); render(); return; }
         const ch = e.target.closest('[data-sid]'); if (ch) { sel = sel === ch.dataset.sid ? null : ch.dataset.sid; render(); return; }
         const dk = e.target.closest('[data-desk]');
         if (dk) {
           const i = +dk.dataset.desk;
-          if (st.edit) { if (P.off.includes(i)) P.off = P.off.filter(x => x !== i); else { P.off.push(i); delete P.seat[i]; } save(); render(); return; }
+          if (st.edit) return;
           if (P.off.includes(i)) return;
           const here = P.seat[i];
           if (sel) { const from = Object.keys(P.seat).find(k => P.seat[k] === sel); if (from !== undefined) { if (here) P.seat[from] = here; else delete P.seat[from]; } P.seat[i] = sel; sel = null; save(); }
@@ -1129,10 +1153,20 @@ const WIDGETS = {
         }
         if (e.target.closest('[data-bench]') && sel) { const from = Object.keys(P.seat).find(k => P.seat[k] === sel); if (from !== undefined) delete P.seat[from]; sel = null; save(); render(); }
       });
+      // peindre les tables : cliquer ou glisser sur les cases (ajoute ou enlève, selon la première case touchée)
+      const setDesk = (P, i, on) => { if (on) P.off = P.off.filter(x => x !== i); else if (!P.off.includes(i)) { P.off.push(i); delete P.seat[i]; } };
+      b.addEventListener('pointerdown', e => {
+        const dk = e.target.closest('[data-desk]'); if (!st.edit || !dk || !st.classId) return; e.preventDefault();
+        const P = plan(), i = +dk.dataset.desk; paint = P.off.includes(i); setDesk(P, i, paint); dk.classList.toggle('is-off', !paint); dk.textContent = '';
+        const mv = ev => { const el = document.elementFromPoint(ev.clientX, ev.clientY), d = el && el.closest('[data-desk]'); if (!d || !b.contains(d)) return; setDesk(P, +d.dataset.desk, paint); d.classList.toggle('is-off', !paint); if (!paint) d.textContent = ''; };
+        const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); paint = null; save(); render(); };
+        document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+      });
       b.addEventListener('change', e => {
         const r = e.target.dataset.role; if (!r) return;
         if (r === 'cls') { st.classId = e.target.value; sel = null; }
-        if (r === 'rows' || r === 'cols') { const P = plan(); const v = Math.max(1, Math.min(r === 'rows' ? 10 : 12, +e.target.value || 1)); P[r] = v; }
+        if (r === 'room') { const R = (S.rooms || []).find(x => x.id === e.target.value); if (R && st.classId) applyLayout(plan(), R); }
+        if (r === 'rows' || r === 'cols') { const P = plan(); const v = Math.max(1, Math.min(r === 'rows' ? 14 : 16, +e.target.value || 1)); regrid(P, r === 'rows' ? v : P.rows, r === 'cols' ? v : P.cols); }
         save(); render();
       });
       const onCls = () => { if (!classById(st.classId)) st.classId = S.classes[0] ? S.classes[0].id : null; render(); };
@@ -3622,6 +3656,17 @@ const BGS = [['blanc', '#FFFFFF'], ['gris1', '#DADADA'], ['rot', '#88004A'], ['g
   ['seyes', 'linear-gradient(90deg, transparent 6px, rgba(232,80,122,.5) 6px 7px, transparent 7px), repeating-linear-gradient(transparent 0 2px, #d8eef6 2px 3px), repeating-linear-gradient(transparent 0 11px, #8fc9e0 11px 12px), repeating-linear-gradient(90deg, transparent 0 11px, #8fc9e0 11px 12px), #fff'],
   ['points', 'linear-gradient(90deg, transparent 6px, rgba(232,80,122,.5) 6px 7px, transparent 7px), radial-gradient(circle, #8fc9e0 1px, transparent 1.3px) 0 0 / 6px 6px, #fff']];
 const TRAME_BGS = ['lignes', 'carreaux', 'seyes', 'points'];
+/* Plan de classe (v1.45) : dispositions prêtes = grille + allées (cases sans table) */
+const SEAT_LAYOUTS = (() => {
+  const mk = (id, rows, cols, on) => ({ id, rows, cols, off: Array.from({ length: rows * cols }, (_, i) => i).filter(i => !on(Math.floor(i / cols), i % cols, rows, cols)) });
+  return [
+    mk('rows', 4, 7, (r, c) => c !== 3),
+    mk('u', 5, 8, (r, c, R, C) => c === 0 || c === C - 1 || r === R - 1),
+    mk('uu', 6, 10, (r, c, R, C) => c === 0 || c === C - 1 || r === R - 1 || ((c === 2 || c === C - 3) && r >= 1 && r <= R - 3) || (r === R - 3 && c >= 2 && c <= C - 3)),
+    mk('um', 6, 10, (r, c, R, C) => c === 0 || c === C - 1 || r === R - 1 || ((c === 4 || c === 5) && r >= 1 && r <= R - 3)),
+    mk('isl', 5, 8, (r, c) => r % 3 !== 2 && c % 3 !== 2),
+    mk('free', 6, 10, () => false)];
+})();
 /* Écrire sur la trame (v1.40) : interligne d'écriture en px du tableau (suit l'échelle --z comme les outils) */
 const TX_H = { h2: 1.6, h3: 1.2 }, TX_FS = { s: .8, m: 1, l: 1.35, xl: 1.75 };
 const TRAME_LINE = { lignes: 32, seyes: 32, carreaux: 38, points: 40 }, TRAME_MARGIN = 64;
