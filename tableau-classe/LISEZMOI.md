@@ -385,3 +385,5 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - v1.45.3 (3.12.2026) : dé « Personnalisé » : nombre de faces au choix (2 à 1000), face carrée avec le chiffre ; réglage dans ⚙.
 
 - v1.45.4 (3.12.2026) : Texte : surlignage en bouton double, « ab » applique la dernière couleur choisie (st.hlc, S.hlc pour les nouveaux textes) et prend sa couleur ; ▾ ouvre les 4 couleurs, la couleur active est cerclée.
+
+- v1.46.0 (3.12.2026) : Dessin vectoriel : objets st.objs (traits t:s pinceau b, formes t:sh k, transformation tr=[dx,dy,rot,échelle]) ; flèche de sélection (clic, Maj+clic, encadrer), déplacer, pivoter (poignée ronde, Maj = pas de 15°), redimensionner (coins), barre Dupliquer / Devant / Derrière / Supprimer, flèches du clavier, Ctrl+Z/Y/D/A, Suppr ; 8 pinceaux (stylo, crayon, feutre, surligneur, pinceau doux, calligraphie, spray, gomme) avec aperçus ; couleur libre + blanc ; annuler/rétablir 60 pas ; changer couleur/épaisseur/plein s’applique à la sélection. Anciens dessins gardés en fond (st.base). Plein/Effacer/PNG derrière ⚙. st.img reste l’image complète (aperçus, exports).

@@ -197,6 +197,63 @@ const fmtHMS = (sec, forceH) => {
 
 // Créneaux Didac Bern (LA_Stundenplan SJ 2026/27) : base de l'horaire auto si aucun emploi du temps
 const DIDAC_SLOTS = [['08:40', '09:20'], ['09:25', '10:05'], ['10:20', '11:00'], ['11:05', '11:45'], ['11:50', '12:30'], ['12:35', '13:30', 1], ['13:30', '14:10'], ['14:20', '15:00'], ['15:05', '15:45'], ['15:50', '16:30'], ['16:40', '17:20']].map(([s, e, brk]) => ({ s, e, brk: !!brk }));
+/* ---------- Dessin : pinceaux et formes (rendu partagé : outil, aperçus) ---------- */
+const DR_BRUSHES = ['pen', 'pencil', 'marker', 'hl', 'soft', 'calli', 'spray', 'eraser'];
+const DR_SHAPES = ['line', 'arrow', 'rect', 'ellipse', 'triangle', 'star'];
+const DR_PAD = { hl: 3, marker: 1.6, soft: 2.4, spray: 4, eraser: 3, calli: 1.3 };
+const DR_ARROW = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 3l14 8.5-6.2 1.3L16.5 20l-2.8 1.3-3.7-7.2L5 18.5z" fill="currentColor"/></svg>';
+const DR_SG = { line: '<span class="dr-g">╱</span>', arrow: '<span class="dr-g">➜</span>', rect: '<span class="dr-g">▭</span>', ellipse: '<span class="dr-g">◯</span>', triangle: '<span class="dr-g">△</span>', star: '<span class="dr-g">☆</span>' };
+function drRand(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+// dessine un objet ; « scale » = pixels du canevas par unité de dessin
+function drObj(g, o, scale, bb) {
+  const t = o.tr || [0, 0, 0, 1], p = o.p, w = o.w;
+  g.save(); g.setTransform(scale, 0, 0, scale, 0, 0);
+  g.translate(bb.cx + t[0], bb.cy + t[1]); g.rotate(t[2]); g.scale(t[3], t[3]); g.translate(-bb.cx, -bb.cy);
+  g.strokeStyle = g.fillStyle = o.c; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = w;
+  const path = () => { g.beginPath(); g.moveTo(p[0], p[1]); if (p.length === 2) { g.lineTo(p[0] + .01, p[1]); return; }
+    for (let i = 2; i + 3 < p.length; i += 2) { const mx = (p[i] + p[i + 2]) / 2, my = (p[i + 1] + p[i + 3]) / 2; g.quadraticCurveTo(p[i], p[i + 1], mx, my); }
+    g.lineTo(p[p.length - 2], p[p.length - 1]); };
+  if (o.t === 's') {
+    const b = o.b;
+    if (b === 'eraser') { g.globalCompositeOperation = 'destination-out'; g.lineWidth = w * 3; path(); g.stroke(); }
+    else if (b === 'pencil') { g.globalAlpha = .85; g.lineWidth = Math.max(1, w * .55); path(); g.stroke(); g.globalAlpha = .25; g.translate(.6, .4); g.lineWidth = Math.max(.6, w * .35); path(); g.stroke(); }
+    else if (b === 'marker') { g.globalAlpha = .9; g.lineWidth = w * 1.6; g.lineCap = 'square'; g.lineJoin = 'bevel'; path(); g.stroke(); }
+    else if (b === 'hl') { g.globalAlpha = .38; g.lineWidth = w * 3; g.lineCap = 'butt'; g.lineJoin = 'round'; path(); g.stroke(); }
+    else if (b === 'soft') { g.globalAlpha = .55; g.shadowColor = o.c; g.shadowBlur = w * scale * t[3] * .9; g.lineWidth = w * 1.4; path(); g.stroke(); }
+    else if (b === 'calli') { const nx = Math.cos(-Math.PI / 4) * w * .65, ny = Math.sin(-Math.PI / 4) * w * .65; g.beginPath();
+      if (p.length === 2) { g.moveTo(p[0] - nx, p[1] - ny); g.lineTo(p[0] + nx, p[1] + ny); g.lineWidth = Math.max(1, w * .18); g.stroke(); }
+      for (let i = 0; i + 3 < p.length; i += 2) { g.moveTo(p[i] - nx, p[i + 1] - ny); g.lineTo(p[i] + nx, p[i + 1] + ny); g.lineTo(p[i + 2] + nx, p[i + 3] + ny); g.lineTo(p[i + 2] - nx, p[i + 3] - ny); g.closePath(); }
+      g.fill(); g.lineWidth = Math.max(.8, w * .12); g.stroke(); }
+    else if (b === 'spray') { const R = drRand(o.sd || 7), rad = w * 2, n = Math.max(6, Math.round(w * 1.3)), d = Math.max(1, w / 7);
+      for (let i = 0; i < p.length; i += 2) for (let j = 0; j < n; j++) { const a = R() * Math.PI * 2, r = rad * Math.sqrt(R()); g.fillRect(p[i] + Math.cos(a) * r, p[i + 1] + Math.sin(a) * r, d, d); } }
+    else { path(); g.stroke(); }
+  } else {
+    let [x0, y0, x1, y1] = p; const k = o.k; g.beginPath();
+    if (k === 'line') { g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+    else if (k === 'arrow') { const ang = Math.atan2(y1 - y0, x1 - x0), hl = Math.max(12, w * 3.5), ex = x1 - Math.cos(ang) * hl * .6, ey = y1 - Math.sin(ang) * hl * .6;
+      g.moveTo(x0, y0); g.lineTo(ex, ey); g.stroke(); g.beginPath();
+      g.moveTo(x1, y1); g.lineTo(x1 - hl * Math.cos(ang - .45), y1 - hl * Math.sin(ang - .45)); g.lineTo(x1 - hl * Math.cos(ang + .45), y1 - hl * Math.sin(ang + .45)); g.closePath(); g.fill(); }
+    else {
+      if (k === 'rect') g.rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
+      if (k === 'ellipse') g.ellipse((x0 + x1) / 2, (y0 + y1) / 2, Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, 0, 0, Math.PI * 2);
+      if (k === 'triangle') { g.moveTo((x0 + x1) / 2, Math.min(y0, y1)); g.lineTo(Math.max(x0, x1), Math.max(y0, y1)); g.lineTo(Math.min(x0, x1), Math.max(y0, y1)); g.closePath(); }
+      if (k === 'star') { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.abs(x1 - x0) / 2, ry = Math.abs(y1 - y0) / 2;
+        for (let i = 0; i < 10; i++) { const r = i % 2 ? .45 : 1, an = -Math.PI / 2 + i * Math.PI / 5, px = cx + rx * r * Math.cos(an), py = cy + ry * r * Math.sin(an); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); }
+      if (o.f) g.fill(); g.stroke();
+    }
+  }
+  g.restore();
+}
+// petit aperçu d'un pinceau (menu, bouton)
+function drPreview(c, brush, color) {
+  if (!c) return; const g = c.getContext('2d'), W = c.width, H = c.height; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+  if (brush === 'eraser') { g.fillStyle = '#fff'; g.strokeStyle = '#575757'; g.lineWidth = 1.5; g.beginPath(); g.roundRect ? g.roundRect(W / 2 - 12, H / 2 - 7, 24, 14, 3) : g.rect(W / 2 - 12, H / 2 - 7, 24, 14); g.fill(); g.stroke(); g.fillStyle = '#E8507A'; g.fillRect(W / 2 - 12, H / 2 - 7, 8, 14); return; }
+  const p = []; for (let i = 0; i <= 12; i++) { const x = 4 + (W - 8) * i / 12; p.push(x, H / 2 + Math.sin(i / 12 * Math.PI * 2) * (H / 2 - 6)); }
+  const o = { t: 's', b: brush, c: color === '#FFFFFF' ? '#575757' : color, w: { pen: 3, pencil: 4, marker: 3, hl: 4, soft: 3, calli: 5, spray: 3 }[brush] || 3, p, sd: 3 };
+  let x0 = Infinity, x1 = -Infinity; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); }
+  drObj(g, o, 1, { cx: (x0 + x1) / 2, cy: H / 2 });
+}
+
 const WIDGETS = {
   /* ----- Horloge ----- */
   clock: {
@@ -2120,90 +2177,229 @@ const WIDGETS = {
     mount(b, wd) { return mountCalc(b, wd.state, save); }
   },
 
-  /* ----- Dessin (crayon + formes toutes faites) ----- */
+  /* ----- Dessin vectoriel : pinceaux, formes, sélection (déplacer, pivoter, redimensionner) ----- */
   draw: {
-    icon: 'paint-palette', w: 680, h: 460, init: () => ({ img: '', color: '#000000', size: 6, tool: 'pen', fill: false }),
+    icon: 'paint-palette', w: 680, h: 460, sets: true, init: () => ({ objs: [], base: '', img: '', color: '#000000', size: 6, tool: 'brush', brush: 'pen', shape: 'rect', fill: false }),
     mount(b, wd) {
-      const st = wd.state; st.tool = st.tool || 'pen';
-      const COLORS = ['#000000', '#88004A', '#575757', '#29B8D8', '#8CC63F', '#F5C300', '#F07D00', '#E8507A'];
-      const TOOLS = [['pen', '✎'], ['line', '╱'], ['arrow', '➜'], ['rect', '▭'], ['ellipse', '◯'], ['triangle', '△'], ['star', '☆']];
+      const st = wd.state;
+      // reprise des anciens dessins (image seule) et des anciens réglages
+      if (!Array.isArray(st.objs)) { st.objs = []; if (st.img && !st.base) st.base = st.img; }
+      if (st.color === 'eraser') { st.color = '#000000'; st.tool = 'brush'; st.brush = 'eraser'; }
+      if (DR_SHAPES.includes(st.tool)) { st.shape = st.tool; st.tool = 'shape'; }
+      if (!['select', 'brush', 'shape'].includes(st.tool)) st.tool = 'brush';
+      if (!DR_BRUSHES.includes(st.brush)) st.brush = 'pen';
+      if (!DR_SHAPES.includes(st.shape)) st.shape = 'rect';
+      const COLORS = ['#000000', '#88004A', '#575757', '#29B8D8', '#8CC63F', '#F5C300', '#F07D00', '#E8507A', '#FFFFFF'];
+      const SIZES = [2, 4, 6, 10, 16, 24, 40];
       b.innerHTML = `<div class="dr-tools">
-          <div class="dr-shapes" role="group" aria-label="${T('shapes')}">${TOOLS.map(([k, g]) => `<button class="tb" data-tool="${k}" aria-pressed="${st.tool === k}" title="${T('sh_' + k)}" aria-label="${T('sh_' + k)}">${g}</button>`).join('')}</div>
-          <label class="chk" title="${T('fillShape')}"><input type="checkbox" data-role="fill" ${st.fill ? 'checked' : ''}> ${T('fill')}</label>
+          <button class="tb dr-tool" data-tool="select" title="${T('drSelect')}" aria-label="${T('drSelect')}">${DR_ARROW}</button>
+          <span class="dr-dd"><button class="tb dr-tool" data-tool="brush" title="${T('drBrush')}"><canvas class="dr-prev" width="44" height="22" data-pv="brush"></canvas></button><button class="tb dr-arr" data-pop="brush" aria-expanded="false" title="${T('drBrushes')}" aria-label="${T('drBrushes')}">▾</button></span>
+          <span class="dr-dd"><button class="tb dr-tool" data-tool="shape" title="${T('shapes')}"><span data-pv="shape"></span></button><button class="tb dr-arr" data-pop="shape" aria-expanded="false" title="${T('shapes')}" aria-label="${T('shapes')}">▾</button></span>
           <span class="dock-sep" style="margin:2px"></span>
-          ${COLORS.map(c => `<button class="sw" style="background:${c}" data-c="${c}" aria-label="${c}" aria-pressed="${st.color === c}"></button>`).join('')}
-          <button class="tb" data-c="eraser" aria-pressed="${st.color === 'eraser'}">${T('eraser')}</button>
-          <select class="inp" data-role="size" aria-label="${T('thickness')}">${[3, 6, 12, 24].map(s => `<option value="${s}" ${s === st.size ? 'selected' : ''}>${s} px</option>`).join('')}</select>
+          <span class="dr-cols">${COLORS.map(c => `<button class="sw" style="background:${c}" data-c="${c}" aria-label="${c}"></button>`).join('')}<label class="sw dr-own" title="${T('drOwnColor')}"><input type="color" data-role="own" value="${/^#[0-9a-f]{6}$/i.test(st.color) ? st.color : '#000000'}" aria-label="${T('drOwnColor')}"></label></span>
+          <select class="inp dr-size" data-role="size" aria-label="${T('thickness')}">${SIZES.map(s => `<option value="${s}" ${s === st.size ? 'selected' : ''}>${s} px</option>`).join('')}</select>
+          <span class="w-set w-set--in"><label class="chk" title="${T('fillShape')}"><input type="checkbox" data-role="fill" ${st.fill ? 'checked' : ''}> ${T('fill')}</label>
+            <button class="btn btn--s btn--ghost" data-act="clear">${T('clear')}</button>
+            <button class="btn btn--s btn--ghost" data-act="png">PNG</button></span>
           <span class="sp" style="flex:1"></span>
-          <button class="btn btn--s btn--ghost" data-act="undo" title="${T('undo')}">↶</button>
-          <button class="btn btn--s btn--ghost" data-act="clear">${T('clear')}</button>
-          <button class="btn btn--s" data-act="png">PNG</button>
-        </div><div class="dr-canvas"><canvas></canvas></div>`;
-      const wrap = $('.dr-canvas', b), cv = $('canvas', b), g = cv.getContext('2d');
-      let drawing = false, last = null, start = null, snap = null, saveTimer = null; const hist = [];
-      function loadImg() { if (!st.img) return; const im = new Image(); im.onload = () => g.drawImage(im, 0, 0, im.width, im.height); im.src = st.img; }
+          <button class="tb" data-act="undo" title="${T('undo')}" aria-label="${T('undo')}">↶</button><button class="tb" data-act="redo" title="${T('redo')}" aria-label="${T('redo')}">↷</button>
+        </div>
+        <div class="dr-pop" data-for="brush" hidden>${DR_BRUSHES.map(k => `<button class="dr-pi" data-brush="${k}"><canvas class="dr-prev" width="64" height="26" data-pb="${k}"></canvas><span>${T('br_' + k)}</span></button>`).join('')}</div>
+        <div class="dr-pop" data-for="shape" hidden>${DR_SHAPES.map(k => `<button class="dr-pi" data-shape="${k}">${DR_SG[k]}<span>${T('sh_' + k)}</span></button>`).join('')}</div>
+        <div class="dr-canvas" tabindex="0"><canvas></canvas>
+          <div class="dr-selbar" hidden><button class="tb" data-act="dup" title="${T('duplicate')}" aria-label="${T('duplicate')}">⧉</button><button class="tb" data-act="front" title="${T('drFront')}" aria-label="${T('drFront')}">⤒</button><button class="tb" data-act="back" title="${T('drBack')}" aria-label="${T('drBack')}">⤓</button><button class="tb" data-act="del" title="${T('delete')}" aria-label="${T('delete')}">🗑︎</button></div></div>`;
+      const wrap = $('.dr-canvas', b), cv = $('canvas', wrap), g = cv.getContext('2d'), selbar = $('.dr-selbar', b);
+      let base = null, sel = [], act = null, cur = null, cache = null, saveTimer = null;
+      const undo = [], redo = [];
+      if (st.base) { const im = new Image(); im.onload = () => { base = im; render(); }; im.src = st.base; }
+      /* ---- géométrie ---- */
+      const BB = new WeakMap();
+      function lbox(o) { // boîte locale (avant rotation / échelle)
+        let r = BB.get(o); if (r) return r;
+        const p = o.p, pad = (o.t === 's' ? DR_PAD[o.b] || 1 : 1) * o.w / 2 + 1; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); }
+        r = { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }; BB.set(o, r); return r;
+      }
+      const tr = o => o.tr || (o.tr = [0, 0, 0, 1]);
+      const ctr = o => { const r = lbox(o), t = tr(o); return [r.cx + t[0], r.cy + t[1]]; };
+      function toW(o, x, y) { const r = lbox(o), t = tr(o), c = Math.cos(t[2]), s = Math.sin(t[2]), dx = (x - r.cx) * t[3], dy = (y - r.cy) * t[3]; return [r.cx + t[0] + dx * c - dy * s, r.cy + t[1] + dx * s + dy * c]; }
+      function toL(o, X, Y) { const r = lbox(o), t = tr(o), c = Math.cos(-t[2]), s = Math.sin(-t[2]), dx = X - r.cx - t[0], dy = Y - r.cy - t[1]; return [r.cx + (dx * c - dy * s) / t[3], r.cy + (dx * s + dy * c) / t[3]]; }
+      const corners = o => { const r = lbox(o); return [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]].map(([x, y]) => toW(o, x, y)); };
+      const segD = (px, py, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, l = vx * vx + vy * vy, u = l ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l)) : 0; return Math.hypot(px - ax - u * vx, py - ay - u * vy); };
+      function hit(o, X, Y) {
+        if (o.t === 's' && o.b === 'eraser') return false;
+        const [x, y] = toL(o, X, Y), r = lbox(o), tol = 7 / tr(o)[3];
+        if (x < r.x0 - tol || x > r.x1 + tol || y < r.y0 - tol || y > r.y1 + tol) return false;
+        if (o.t === 'sh' && !['line', 'arrow'].includes(o.k)) return true;
+        const p = o.p, lim = (o.t === 's' ? (DR_PAD[o.b] || 1) : 1) * o.w / 2 + tol;
+        if (p.length === 2) return Math.hypot(x - p[0], y - p[1]) < lim;
+        for (let i = 0; i + 3 < p.length; i += 2) if (segD(x, y, p[i], p[i + 1], p[i + 2], p[i + 3]) < lim) return true;
+        return false;
+      }
+      function selFrame() { // cadre de la sélection : orienté pour un seul objet
+        if (!sel.length) return null;
+        if (sel.length === 1) { const k = corners(sel[0]); return { k, rot: tr(sel[0])[2] }; }
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        sel.forEach(o => corners(o).forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }));
+        return { k: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], rot: 0 };
+      }
+      const rotHandle = F => { const [a, b2] = [F.k[0], F.k[1]], mx = (a[0] + b2[0]) / 2, my = (a[1] + b2[1]) / 2, ang = F.rot - Math.PI / 2; return [mx + Math.cos(ang) * 26, my + Math.sin(ang) * 26]; };
+      /* ---- rendu ---- */
+      const W = () => wrap.clientWidth || 1, H = () => wrap.clientHeight || 1;
       function fit() {
-        const r = wrap.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1;
-        const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
-        if (cv.width === W && cv.height === H) return;
-        const old = cv.width > 1 ? cv.toDataURL() : null;
-        cv.width = W; cv.height = H; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
-        if (old) { const im = new Image(); im.onload = () => g.drawImage(im, 0, 0); im.src = old; } else loadImg();
+        const r = wrap.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+        const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cache = null; }
+        render();
       }
       const ro = new ResizeObserver(fit); ro.observe(wrap);
-      const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
-      const pen = () => { const dpr = window.devicePixelRatio || 1; const col = st.color === 'eraser' ? '#fff' : st.color; g.strokeStyle = col; g.fillStyle = col; g.lineWidth = (st.color === 'eraser' ? st.size * 3 : st.size) * dpr; g.lineCap = 'round'; g.lineJoin = 'round'; };
-      cv.addEventListener('pointerdown', e => {
-        drawing = true; cv.setPointerCapture(e.pointerId); last = start = pos(e);
-        hist.push(g.getImageData(0, 0, cv.width, cv.height)); if (hist.length > 15) hist.shift();
-        if (st.tool === 'pen' || st.color === 'eraser') stroke(last, last); else snap = hist[hist.length - 1];
-      });
-      cv.addEventListener('pointermove', e => {
-        if (!drawing) return; const p = pos(e);
-        if (st.tool === 'pen' || st.color === 'eraser') { stroke(last, p); last = p; }
-        else { g.putImageData(snap, 0, 0); shape(start, p, e.shiftKey); }
-      });
-      const end = () => { if (!drawing) return; drawing = false; snap = null; clearTimeout(saveTimer); saveTimer = setTimeout(() => { st.img = cv.toDataURL('image/png'); save(); }, 400); };
-      cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-      function stroke(a, c) { pen(); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(c[0], c[1]); g.stroke(); }
-      function shape(a, c, square) {
-        pen();
-        let [x0, y0] = a, [x1, y1] = c;
-        if (square && st.tool !== 'line' && st.tool !== 'arrow') { const d = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); x1 = x0 + Math.sign(x1 - x0 || 1) * d; y1 = y0 + Math.sign(y1 - y0 || 1) * d; }
-        const fill = st.fill && !['line', 'arrow'].includes(st.tool);
-        g.beginPath();
-        if (st.tool === 'line') { g.moveTo(x0, y0); g.lineTo(x1, y1); }
-        if (st.tool === 'arrow') {
-          g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.beginPath();
-          const ang = Math.atan2(y1 - y0, x1 - x0), hl = Math.max(14, g.lineWidth * 4);
-          g.moveTo(x1, y1); g.lineTo(x1 - hl * Math.cos(ang - 0.45), y1 - hl * Math.sin(ang - 0.45)); g.lineTo(x1 - hl * Math.cos(ang + 0.45), y1 - hl * Math.sin(ang + 0.45)); g.closePath(); g.fill();
-          return;
-        }
-        if (st.tool === 'rect') g.rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0));
-        if (st.tool === 'ellipse') g.ellipse((x0 + x1) / 2, (y0 + y1) / 2, Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, 0, 0, Math.PI * 2);
-        if (st.tool === 'triangle') { g.moveTo((x0 + x1) / 2, Math.min(y0, y1)); g.lineTo(Math.max(x0, x1), Math.max(y0, y1)); g.lineTo(Math.min(x0, x1), Math.max(y0, y1)); g.closePath(); }
-        if (st.tool === 'star') {
-          const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = Math.abs(x1 - x0) / 2, ry = Math.abs(y1 - y0) / 2;
-          for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.45 : 1, an = -Math.PI / 2 + i * Math.PI / 5; const px = cx + rx * r * Math.cos(an), py = cy + ry * r * Math.sin(an); i ? g.lineTo(px, py) : g.moveTo(px, py); }
-          g.closePath();
-        }
-        fill ? g.fill() : g.stroke();
+      const k = () => cv.width / W();
+      function paint(ctx, list, scale) {
+        if (base) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(base, 0, 0); }
+        list.forEach(o => drObj(ctx, o, scale, lbox(o)));
       }
+      function render(withCache) {
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+        const s = k();
+        if (withCache && cache) { g.drawImage(cache, 0, 0); (withCache === 'sel' ? sel : []).forEach(o => drObj(g, o, s, lbox(o))); }
+        else paint(g, st.objs, s);
+        if (cur) drObj(g, cur, s, lbox(cur));
+        if (act && act.kind === 'band') { g.setTransform(s, 0, 0, s, 0, 0); g.setLineDash([5, 4]); g.strokeStyle = '#88004A'; g.lineWidth = 1.5; g.fillStyle = 'rgba(136,0,74,.06)'; const [x0, y0, x1, y1] = act.r; g.fillRect(x0, y0, x1 - x0, y1 - y0); g.strokeRect(x0, y0, x1 - x0, y1 - y0); g.setLineDash([]); }
+        const F = selFrame(); selbar.hidden = !F || !!act;
+        if (F) {
+          g.setTransform(s, 0, 0, s, 0, 0); g.strokeStyle = '#88004A'; g.lineWidth = 1.5; g.setLineDash([6, 4]);
+          g.beginPath(); F.k.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke(); g.setLineDash([]);
+          const rh = rotHandle(F), tm = [(F.k[0][0] + F.k[1][0]) / 2, (F.k[0][1] + F.k[1][1]) / 2];
+          g.beginPath(); g.moveTo(tm[0], tm[1]); g.lineTo(rh[0], rh[1]); g.stroke();
+          g.fillStyle = '#fff'; F.k.forEach(([x, y]) => { g.fillRect(x - 6, y - 6, 12, 12); g.strokeRect(x - 6, y - 6, 12, 12); });
+          g.beginPath(); g.arc(rh[0], rh[1], 7, 0, Math.PI * 2); g.fillStyle = '#88004A'; g.fill();
+          if (!act) { const ys = F.k.map(p => p[1]), xs = F.k.map(p => p[0]), top = Math.min(...ys), bot = Math.max(...ys), cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+            const y = top > 80 ? top - 76 : bot + 12; selbar.style.left = Math.max(4, Math.min(W() - 150, cx - 72)) + 'px'; selbar.style.top = Math.max(4, Math.min(H() - 36, y)) + 'px'; }
+        }
+      }
+      function mkCache(skipSel) {
+        cache = document.createElement('canvas'); cache.width = cv.width; cache.height = cv.height;
+        paint(cache.getContext('2d'), skipSel ? st.objs.filter(o => !sel.includes(o)) : st.objs, k());
+      }
+      /* ---- historique et sauvegarde ---- */
+      const snap = () => JSON.stringify(st.objs);
+      function remember() { undo.push(snap()); if (undo.length > 60) undo.shift(); redo.length = 0; }
+      function commit() {
+        cache = null; render(); clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+          // image complète (aperçus, exports) sur fond blanc
+          const c2 = document.createElement('canvas'), m = Math.min(1, 1600 / Math.max(cv.width, cv.height)); c2.width = Math.round(cv.width * m); c2.height = Math.round(cv.height * m);
+          const x = c2.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c2.width, c2.height); const tmp = document.createElement('canvas'); tmp.width = cv.width; tmp.height = cv.height; paint(tmp.getContext('2d'), st.objs, k()); x.drawImage(tmp, 0, 0, c2.width, c2.height);
+          st.img = st.objs.length || base ? c2.toDataURL('image/png') : ''; save();
+        }, 500);
+      }
+      function restore(json) { st.objs = JSON.parse(json); sel = []; commit(); }
+      /* ---- interface ---- */
+      function ui() {
+        b.querySelectorAll('.dr-tool').forEach(x => x.setAttribute('aria-pressed', x.dataset.tool === st.tool));
+        b.querySelectorAll('[data-c]').forEach(x => x.setAttribute('aria-pressed', x.dataset.c.toLowerCase() === String(st.color).toLowerCase()));
+        b.querySelectorAll('[data-brush]').forEach(x => x.setAttribute('aria-pressed', x.dataset.brush === st.brush));
+        b.querySelectorAll('[data-shape]').forEach(x => x.setAttribute('aria-pressed', x.dataset.shape === st.shape));
+        const pv = $('[data-pv=brush]', b); drPreview(pv, st.brush, st.brush === 'eraser' ? '#575757' : st.color);
+        $('[data-pv=shape]', b).innerHTML = DR_SG[st.shape];
+        b.querySelectorAll('[data-pb]').forEach(c => drPreview(c, c.dataset.pb, c.dataset.pb === 'eraser' ? '#575757' : st.color));
+        wrap.dataset.mode = st.tool;
+      }
+      function pop(which) { b.querySelectorAll('.dr-pop').forEach(p => { const on = p.dataset.for === which && p.hidden; p.hidden = !on; if (on) { const a = $(`[data-pop=${which}]`, b), r = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), z = rb.width / (b.offsetWidth || rb.width); p.style.left = Math.max(4, (r.left - rb.left) / z - 40) + 'px'; p.style.top = (r.bottom - rb.top) / z + 4 + 'px'; } }); b.querySelectorAll('[data-pop]').forEach(a => a.setAttribute('aria-expanded', !$(`.dr-pop[data-for=${a.dataset.pop}]`, b).hidden)); }
+      const setSel = list => { sel = list; render(); };
+      function editSel(f) { if (!sel.length) return false; remember(); sel.forEach(f); sel.forEach(o => BB.delete(o)); commit(); return true; }
+      /* ---- pointeur ---- */
+      const pos = e => { const r = wrap.getBoundingClientRect(); return [(e.clientX - r.left) * W() / r.width, (e.clientY - r.top) * H() / r.height]; };
+      const r1 = v => Math.round(v * 10) / 10;
+      wrap.addEventListener('pointerdown', e => {
+        if (e.button > 0 || e.target.closest('.dr-selbar')) return; wrap.focus({ preventScroll: true }); pop(''); const [x, y] = pos(e); wrap.setPointerCapture(e.pointerId);
+        if (st.tool === 'select') {
+          const F = selFrame();
+          if (F) {
+            const rh = rotHandle(F); const c = F.k.findIndex(([cx, cy]) => Math.hypot(cx - x, cy - y) < 12);
+            const orig = sel.map(o => tr(o).slice()), cs = sel.map(ctr);
+            const gx = (F.k[0][0] + F.k[2][0]) / 2, gy = (F.k[0][1] + F.k[2][1]) / 2;
+            if (Math.hypot(rh[0] - x, rh[1] - y) < 13) { act = { kind: 'rot', g: [gx, gy], a0: Math.atan2(y - gy, x - gx), orig, cs }; remember(); mkCache(true); return; }
+            if (c >= 0) { const A = F.k[(c + 2) % 4]; act = { kind: 'scale', A, d0: Math.hypot(x - A[0], y - A[1]) || 1, orig, cs }; remember(); mkCache(true); return; }
+          }
+          let o = null; for (let i = st.objs.length - 1; i >= 0; i--) if (hit(st.objs[i], x, y)) { o = st.objs[i]; break; }
+          const inFrame = F && sel.length > 1 && x >= F.k[0][0] && x <= F.k[2][0] && y >= F.k[0][1] && y <= F.k[2][1];
+          if (o || inFrame) {
+            if (o && !sel.includes(o)) sel = e.shiftKey ? [...sel, o] : [o];
+            act = { kind: 'move', p0: [x, y], orig: sel.map(o2 => tr(o2).slice()), moved: false }; mkCache(true); render('sel'); return;
+          }
+          if (!e.shiftKey) sel = []; act = { kind: 'band', p0: [x, y], r: [x, y, x, y], add: sel.slice() }; render(); return;
+        }
+        sel = [];
+        if (st.tool === 'brush') cur = { t: 's', b: st.brush, c: st.color, w: st.size, p: [r1(x), r1(y)], sd: Math.floor(Math.random() * 1e6) };
+        else cur = { t: 'sh', k: st.shape, c: st.color, w: st.size, f: !!st.fill && !['line', 'arrow'].includes(st.shape), p: [r1(x), r1(y), r1(x), r1(y)] };
+        act = { kind: 'draw', p0: [x, y] }; mkCache(false); render(true);
+      });
+      wrap.addEventListener('pointermove', e => {
+        if (!act) return; const [x, y] = pos(e);
+        if (act.kind === 'draw') {
+          const p = cur.p;
+          if (cur.t === 's') { const lx = p[p.length - 2], ly = p[p.length - 1]; if (Math.hypot(x - lx, y - ly) < 1.5) return; p.push(r1(x), r1(y)); }
+          else { let [x0, y0] = act.p0, x1 = x, y1 = y; if (e.shiftKey) { if (['line', 'arrow'].includes(cur.k)) { const a = Math.round(Math.atan2(y1 - y0, x1 - x0) / (Math.PI / 4)) * Math.PI / 4, d = Math.hypot(x1 - x0, y1 - y0); x1 = x0 + d * Math.cos(a); y1 = y0 + d * Math.sin(a); } else { const d = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); x1 = x0 + Math.sign(x1 - x0 || 1) * d; y1 = y0 + Math.sign(y1 - y0 || 1) * d; } } cur.p = [r1(x0), r1(y0), r1(x1), r1(y1)]; }
+          BB.delete(cur); render(true); return;
+        }
+        if (act.kind === 'band') { const [x0, y0] = act.p0; act.r = [Math.min(x0, x), Math.min(y0, y), Math.max(x0, x), Math.max(y0, y)]; const [a, c, d, f] = act.r;
+          sel = [...act.add, ...st.objs.filter(o => !act.add.includes(o) && !(o.t === 's' && o.b === 'eraser') && (() => { const q = corners(o), xs = q.map(v => v[0]), ys = q.map(v => v[1]); return Math.min(...xs) < d && Math.max(...xs) > a && Math.min(...ys) < f && Math.max(...ys) > c; })())]; render(); return; }
+        if (act.kind === 'move') { const dx = x - act.p0[0], dy = y - act.p0[1]; if (!act.moved && Math.hypot(dx, dy) < 3) return; if (!act.moved) { act.moved = true; remember(); } sel.forEach((o, i) => { const t = tr(o); t[0] = act.orig[i][0] + dx; t[1] = act.orig[i][1] + dy; }); render('sel'); return; }
+        if (act.kind === 'rot') { let da = Math.atan2(y - act.g[1], x - act.g[0]) - act.a0; if (e.shiftKey) da = Math.round(da / (Math.PI / 12)) * Math.PI / 12; const c = Math.cos(da), s = Math.sin(da);
+          sel.forEach((o, i) => { const t = tr(o), [cx, cy] = act.cs[i], vx = cx - act.g[0], vy = cy - act.g[1]; t[2] = act.orig[i][2] + da; t[0] = act.orig[i][0] + (act.g[0] + vx * c - vy * s - cx); t[1] = act.orig[i][1] + (act.g[1] + vx * s + vy * c - cy); }); render('sel'); return; }
+        if (act.kind === 'scale') { const f = Math.max(0.05, Math.hypot(x - act.A[0], y - act.A[1]) / act.d0);
+          sel.forEach((o, i) => { const t = tr(o), [cx, cy] = act.cs[i]; t[3] = Math.max(0.05, Math.min(40, act.orig[i][3] * f)); t[0] = act.orig[i][0] + (act.A[0] + (cx - act.A[0]) * f - cx); t[1] = act.orig[i][1] + (act.A[1] + (cy - act.A[1]) * f - cy); }); render('sel'); }
+      });
+      const end = () => {
+        if (!act) return; const a = act; act = null;
+        if (a.kind === 'draw' && cur) { const o = cur; cur = null; const tiny = o.t === 'sh' && Math.hypot(o.p[2] - o.p[0], o.p[3] - o.p[1]) < 3; if (!tiny) { remember(); st.objs.push(o); if (st.objs.length > 2000) st.objs.shift(); } commit(); return; }
+        if (a.kind === 'band') { render(); return; }
+        if (a.kind === 'move' && !a.moved) { cache = null; render(); return; }
+        sel.forEach(o => { const t = tr(o); t[0] = r1(t[0]); t[1] = r1(t[1]); t[2] = Math.round(t[2] * 1e4) / 1e4; t[3] = Math.round(t[3] * 1e4) / 1e4; });
+        commit();
+      };
+      wrap.addEventListener('pointerup', end); wrap.addEventListener('pointercancel', end);
+      wrap.addEventListener('keydown', e => {
+        const mod = e.ctrlKey || e.metaKey;
+        if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); b.querySelector(e.shiftKey ? '[data-act=redo]' : '[data-act=undo]').click(); return; }
+        if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); b.querySelector('[data-act=redo]').click(); return; }
+        if (!sel.length) { if (mod && e.key.toLowerCase() === 'a') { e.preventDefault(); st.tool = 'select'; ui(); setSel(st.objs.filter(o => !(o.t === 's' && o.b === 'eraser'))); } return; }
+        if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); b.querySelector('[data-act=del]').click(); return; }
+        if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); b.querySelector('[data-act=dup]').click(); return; }
+        if (e.key === 'Escape') { setSel([]); return; }
+        const AR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (AR) { e.preventDefault(); const n = e.shiftKey ? 10 : 1; editSel(o => { const t = tr(o); t[0] += AR[0] * n; t[1] += AR[1] * n; }); }
+      });
       b.addEventListener('click', e => {
-        const tl = e.target.closest('[data-tool]');
-        if (tl) { st.tool = tl.dataset.tool; if (st.color === 'eraser') { st.color = '#000000'; b.querySelectorAll('[data-c]').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === st.color)); } b.querySelectorAll('[data-tool]').forEach(x => x.setAttribute('aria-pressed', x === tl)); save(); return; }
+        const pp = e.target.closest('[data-pop]'); if (pp) { pop(pp.dataset.pop); return; }
+        const tl = e.target.closest('[data-tool]'); if (tl) { st.tool = tl.dataset.tool; if (st.tool !== 'select') sel = []; pop(''); save(); ui(); render(); return; }
+        const br = e.target.closest('[data-brush]'); if (br) { st.brush = br.dataset.brush; st.tool = 'brush'; sel = []; pop(''); save(); ui(); render(); return; }
+        const sh = e.target.closest('[data-shape]'); if (sh) { st.shape = sh.dataset.shape; st.tool = 'shape'; sel = []; pop(''); save(); ui(); render(); return; }
         const c = e.target.closest('[data-c]');
-        if (c) { st.color = c.dataset.c; b.querySelectorAll('[data-c]').forEach(x => x.setAttribute('aria-pressed', x === c)); save(); return; }
+        if (c) { st.color = c.dataset.c; if (st.tool === 'brush' && st.brush === 'eraser') st.brush = 'pen'; save(); editSel(o => { if (!(o.t === 's' && o.b === 'eraser')) o.c = st.color; }); ui(); return; }
         const a = e.target.closest('[data-act]'); if (!a) return;
-        if (a.dataset.act === 'undo' && hist.length) { const im = hist.pop(); if (im.width === cv.width && im.height === cv.height) g.putImageData(im, 0, 0); st.img = cv.toDataURL('image/png'); save(); }
-        if (a.dataset.act === 'clear') { hist.push(g.getImageData(0, 0, cv.width, cv.height)); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); st.img = ''; save(); }
-        if (a.dataset.act === 'png') { const l = document.createElement('a'); l.download = `${T('drawing')}-${todayISO()}.png`; l.href = cv.toDataURL('image/png'); l.click(); }
+        const A = a.dataset.act;
+        if (A === 'undo' && undo.length) { redo.push(snap()); restore(undo.pop()); }
+        if (A === 'redo' && redo.length) { undo.push(snap()); restore(redo.pop()); }
+        if (A === 'del' && sel.length) { remember(); st.objs = st.objs.filter(o => !sel.includes(o)); sel = []; commit(); }
+        if (A === 'dup' && sel.length) { remember(); const cp = sel.map(o => { const n = JSON.parse(JSON.stringify(o)); const t = tr(n); t[0] += 16; t[1] += 16; return n; }); st.objs.push(...cp); sel = cp; commit(); }
+        if (A === 'front' && sel.length) { remember(); st.objs = [...st.objs.filter(o => !sel.includes(o)), ...st.objs.filter(o => sel.includes(o))]; commit(); }
+        if (A === 'back' && sel.length) { remember(); st.objs = [...st.objs.filter(o => sel.includes(o)), ...st.objs.filter(o => !sel.includes(o))]; commit(); }
+        if (A === 'clear') { if (!st.objs.length && !base) return; remember(); st.objs = []; sel = []; base = null; st.base = ''; commit(); }
+        if (A === 'png') { const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; const x = c2.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c2.width, c2.height); const tmp = document.createElement('canvas'); tmp.width = cv.width; tmp.height = cv.height; paint(tmp.getContext('2d'), st.objs, k()); x.drawImage(tmp, 0, 0);
+          const l = document.createElement('a'); l.download = `${T('drawing')}-${todayISO()}.png`; l.href = c2.toDataURL('image/png'); l.click(); }
       });
+      const outside = e => { if (!e.target.closest || !e.target.closest('.dr-pop, [data-pop]') || !b.contains(e.target)) pop(''); };
+      document.addEventListener('pointerdown', outside, true);
       b.addEventListener('change', e => {
-        if (e.target.dataset.role === 'size') { st.size = +e.target.value; save(); }
-        if (e.target.dataset.role === 'fill') { st.fill = e.target.checked; save(); }
+        const r = e.target.dataset.role;
+        if (r === 'size') { st.size = +e.target.value; save(); editSel(o => { o.w = st.size; }); ui(); }
+        if (r === 'fill') { st.fill = e.target.checked; save(); editSel(o => { if (o.t === 'sh' && !['line', 'arrow'].includes(o.k)) o.f = st.fill; }); }
       });
-      return () => { ro.disconnect(); clearTimeout(saveTimer); };
+      b.addEventListener('input', e => { if (e.target.dataset.role === 'own') { st.color = e.target.value; if (st.brush === 'eraser') st.brush = 'pen'; save(); editSel(o => { if (!(o.t === 's' && o.b === 'eraser')) o.c = st.color; }); ui(); } });
+      ui(); fit();
+      return () => { ro.disconnect(); clearTimeout(saveTimer); document.removeEventListener('pointerdown', outside, true); };
     }
   },
 
@@ -4186,7 +4382,13 @@ function cleanState(type, st) {
   if (type === 'text') out.html = cleanRich(st && st.html);
   if (type === 'image') out.src = st && DATA_IMG.test(st.src || '') ? st.src : '';
   if (type === 'pdf') return { id: '', name: String((st && st.name) || '').slice(0, 120) }; // le fichier n'est pas partagé
-  if (type === 'draw') out.img = st && DATA_IMG.test(st.img || '') ? st.img : '';
+  if (type === 'draw') { out.img = st && DATA_IMG.test(st.img || '') ? st.img : ''; out.base = st && DATA_IMG.test(st.base || '') ? st.base : '';
+    const num = v => typeof v === 'number' && isFinite(v) ? Math.max(-1e5, Math.min(1e5, v)) : 0;
+    out.objs = (st && Array.isArray(st.objs) ? st.objs : []).slice(0, 2000).filter(o => o && Array.isArray(o.p) && (o.t === 's' ? DR_BRUSHES.includes(o.b) : o.t === 'sh' && DR_SHAPES.includes(o.k))).map(o => {
+      const n = { t: o.t, c: /^#[0-9a-f]{6}$/i.test(o.c) ? o.c : '#000000', w: Math.max(1, Math.min(80, num(o.w) || 6)), p: o.p.slice(0, o.t === 's' ? 20000 : 4).map(num) };
+      if (n.p.length % 2) n.p.pop(); if (o.t === 's') { n.b = o.b; n.sd = Math.floor(num(o.sd)); } else { n.k = o.k; n.f = !!o.f; if (n.p.length < 4) n.p = [0, 0, 0, 0]; }
+      if (Array.isArray(o.tr)) n.tr = [num(o.tr[0]), num(o.tr[1]), num(o.tr[2]), Math.max(.05, Math.min(40, num(o.tr[3]) || 1))]; return n; }).filter(o => o.p.length >= 2);
+    ['tool', 'brush', 'shape'].forEach(k2 => { if (st && typeof st[k2] === 'string' && /^[a-z]{1,12}$/.test(st[k2])) out[k2] = st[k2]; }); }
   if (type === 'embed') { out.url = embedUrlOf(st && st.url); out.src = embedSrc(out.url); }
   if (type === 'random' && out.classId !== '__list') { out.classId = '__list'; out.drawn = []; }
   if (type === 'groups') { out.groups = []; }
