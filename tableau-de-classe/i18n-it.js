@@ -118,6 +118,7 @@ window.DIDAC_I18N.it = {
   diceCustom: 'Personalizzato', diceFaces: 'Facce',
   hlChoose: 'Scegli il colore dell’evidenziatore',
   redo: 'Ripristina', drSelect: 'Selezione: clicca o incornicia tratti e forme per spostarli, ruotarli, ingrandirli', drBrush: 'Pennello', drBrushes: 'Scegli il pennello', drOwnColor: 'Altro colore', drFront: 'Porta davanti', drBack: 'Porta dietro', br_pen: 'Penna', br_pencil: 'Matita', br_marker: 'Pennarello', br_hl: 'Evidenziatore', br_soft: 'Pennello morbido', br_calli: 'Calligrafia', br_spray: 'Spray', br_eraser: 'Gomma',
+  wClear: 'Senza sfondo (trasparente)',
   pagesTitle: 'Pagine', pinnedPages: '★ Fissate', otherPages: 'Altre pagine', filterPages: 'Filtra le pagine…', toggleSide: 'Mostra / nascondi il pannello delle pagine', hideSide: 'Nascondi il pannello delle pagine',
   allPages: 'Tutte le pagine', pinTab: 'Fissa in cima al pannello', unpinTab: 'Non fissare più', nTools: '{n} strumento/i', openedOn: 'aperta il', noPageFound: 'Nessuna pagina trovata.',
   pageSearchPh: 'Cerca una pagina (nome, data, contenuto)…', sortBy: 'Ordina', sort_recent: 'Aperte di recente', sort_name: 'Nome A → Z', sort_nameDesc: 'Nome Z → A', sort_order: 'Ordine delle schede',

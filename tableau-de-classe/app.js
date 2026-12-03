@@ -2721,7 +2721,7 @@ const tplThumb = t => thumbHTML({ bg: t.bg, bgImg: t.bgImg, book: t.book, ws: (t
 function pageThumb(p) {
   const r = p.ref && p.ref.w > 50 ? p.ref : (() => { const b = boardBox(); return { w: b.W, h: b.H }; })();
   const W = Math.max(r.w, ...p.widgets.map(w => w.x + w.w)), H = Math.max(r.h, ...p.widgets.map(w => w.y + w.h));
-  return thumbHTML({ bg: p.bg, bgImg: p.bgImg, book: p.book, ws: p.widgets.slice().sort((a, b) => (a.z || 0) - (b.z || 0)).map(w => ({ type: w.type, x: w.x / W, y: w.y / H, w: w.w / W, h: w.h / H, color: w.color, trame: w.type === 'text' && w.state && w.state.onTrame })) });
+  return thumbHTML({ bg: p.bg, bgImg: p.bgImg, book: p.book, ws: p.widgets.slice().sort((a, b) => (a.z || 0) - (b.z || 0)).map(w => ({ type: w.type, x: w.x / W, y: w.y / H, w: w.w / W, h: w.h / H, color: w.color, trame: (w.type === 'text' && w.state && w.state.onTrame) || !!w.clear })) });
 }
 const withCatColor = wd => { if (!wd.color && CAT_COLOR[wd.type]) wd.color = CAT_COLOR[wd.type]; return wd; };
 const ORDER = ['clock', 'timer', 'schedule', 'stopwatch', 'pomodoro', 'random', 'flash', 'exo', 'groups', 'seats', 'dice', 'goose', 'countdown', 'plan', 'homework', 'work', 'light', 'poll', 'rec', 'text', 'sticker', 'image', 'pdf', 'embed', 'calc', 'draw'];
@@ -3791,6 +3791,8 @@ function renderBoard() {
   renderDock(); applyRO();
 }
 const WCOLS = ['blanc', 'rot', 'gelb', 'orange', 'blau', 'gruen', 'pink'];
+// outils qui peuvent se poser sans fond ni cadre sur le tableau (lisibles sans cadre)
+const CLEAR_TYPES = ['image', 'draw', 'clock', 'timer', 'stopwatch', 'countdown', 'pomodoro', 'schedule', 'mind', 'plan', 'work', 'light', 'noise', 'dice'];
 function clampBox(wd, B) {
   const v = B || viewBox(), r = { width: v.W, height: v.H };
   if (!B && !v.ok) return; // tableau caché (accueil, espace prof) : ne jamais toucher aux positions
@@ -3814,7 +3816,7 @@ function placeEl(el, wd) { el.style.left = wd.x + 'px'; el.style.top = wd.y + 'p
 function mountWidget(wd) {
   const def = WIDGETS[wd.type]; if (!def) return;
   const el = h(`<section class="w" data-id="${wd.id}" data-type="${wd.type}" aria-label="${T('w_' + wd.type)}">
-    <div class="w-head"><span class="w-title">${T('w_' + wd.type)}</span>${def.big ? `<button class="w-opt w-max" data-act="max" aria-pressed="${!!wd.max}" title="${wd.max ? T('reduce') : T('maximize')}"><span class="w-ol">${wd.max ? T('reduce') : T('maximize')}</span><span class="w-oi" aria-hidden="true">${wd.max ? '⤡' : '⤢'}</span></button>` : ''}${def.compact ? `<button class="w-opt" data-act="compact" aria-pressed="${!!wd.state.compact}" title="${wd.state.compact ? T('fullView') : T('lightView')}"><span class="w-ol">${wd.state.compact ? T('fullView') : T('lightView')}</span><span class="w-oi" aria-hidden="true">${wd.state.compact ? '⊞' : '⊟'}</span></button>` : ''}${def.sets ? `<button class="w-opt w-set-btn" data-act="sets" aria-pressed="false" title="${T('wSettings')}" aria-label="${T('wSettings')}">⚙︎</button>` : ''}<button class="w-opt w-mv" data-act="mvmode" title="${T('moveResize')}" aria-label="${T('moveResize')}" aria-pressed="false">⤢</button><button class="w-col" data-act="wcol" title="${T('wColor')}" aria-label="${T('wColor')}" aria-expanded="false"></button><span class="w-cols" role="group" aria-label="${T('wColor')}">${WCOLS.map(c => `<button class="sw" data-wc="${c}" style="background:var(--d-${c})" aria-label="${T('bg_' + c)}" aria-pressed="${(wd.color || 'blanc') === c}"></button>`).join('')}</span><button class="w-x" title="${T('close')}" aria-label="${T('close')}">×</button></div>
+    <div class="w-head"><span class="w-title">${T('w_' + wd.type)}</span>${def.big ? `<button class="w-opt w-max" data-act="max" aria-pressed="${!!wd.max}" title="${wd.max ? T('reduce') : T('maximize')}"><span class="w-ol">${wd.max ? T('reduce') : T('maximize')}</span><span class="w-oi" aria-hidden="true">${wd.max ? '⤡' : '⤢'}</span></button>` : ''}${def.compact ? `<button class="w-opt" data-act="compact" aria-pressed="${!!wd.state.compact}" title="${wd.state.compact ? T('fullView') : T('lightView')}"><span class="w-ol">${wd.state.compact ? T('fullView') : T('lightView')}</span><span class="w-oi" aria-hidden="true">${wd.state.compact ? '⊞' : '⊟'}</span></button>` : ''}${def.sets ? `<button class="w-opt w-set-btn" data-act="sets" aria-pressed="false" title="${T('wSettings')}" aria-label="${T('wSettings')}">⚙︎</button>` : ''}<button class="w-opt w-mv" data-act="mvmode" title="${T('moveResize')}" aria-label="${T('moveResize')}" aria-pressed="false">⤢</button><button class="w-col" data-act="wcol" title="${T('wColor')}" aria-label="${T('wColor')}" aria-expanded="false"></button><span class="w-cols" role="group" aria-label="${T('wColor')}">${WCOLS.map(c => `<button class="sw" data-wc="${c}" style="background:var(--d-${c})" aria-label="${T('bg_' + c)}" aria-pressed="${(wd.color || 'blanc') === c}"></button>`).join('')}${CLEAR_TYPES.includes(wd.type) ? `<button class="sw sw-clear" data-wclear aria-pressed="${!!wd.clear}" title="${T('wClear')}" aria-label="${T('wClear')}"></button>` : ''}</span><button class="w-x" title="${T('close')}" aria-label="${T('close')}">×</button></div>
     <div class="w-body"></div><div class="w-resize" title="${T('resize')}"></div></section>`);
   board.appendChild(el); placeEl(el, boxOf(wd));
   const body = $('.w-body', el);
@@ -3823,9 +3825,12 @@ function mountWidget(wd) {
   if (def.cls) el.classList.add(def.cls);
   el.classList.toggle('is-max', !!wd.max);
   if (WCOLS.includes(wd.color) && wd.color !== 'blanc') el.dataset.col = wd.color;
+  el.classList.toggle('w--clear', !!wd.clear && CLEAR_TYPES.includes(wd.type));
   const head = $('.w-head', el), colBtn = $('.w-col', el);
   colBtn.onclick = () => { const on = !head.classList.contains('is-pick'); head.classList.toggle('is-pick', on); colBtn.setAttribute('aria-expanded', on); };
-  $('.w-cols', el).onclick = e => { const b2 = e.target.closest('[data-wc]'); if (!b2) return; wd.color = b2.dataset.wc; if (wd.color === 'blanc') { delete wd.color; delete el.dataset.col; } else el.dataset.col = wd.color;
+  $('.w-cols', el).onclick = e => {
+    const cl = e.target.closest('[data-wclear]'); if (cl) { wd.clear = !wd.clear; if (!wd.clear) delete wd.clear; el.classList.toggle('w--clear', !!wd.clear); cl.setAttribute('aria-pressed', !!wd.clear); head.classList.remove('is-pick'); colBtn.setAttribute('aria-expanded', false); save(); return; }
+    const b2 = e.target.closest('[data-wc]'); if (!b2) return; wd.color = b2.dataset.wc; if (wd.color === 'blanc') { delete wd.color; delete el.dataset.col; } else el.dataset.col = wd.color;
     el.querySelectorAll('[data-wc]').forEach(x => x.setAttribute('aria-pressed', x === b2)); head.classList.remove('is-pick'); colBtn.setAttribute('aria-expanded', false); save(); };
   const mvb = $('.w-mv', el); mvb.onclick = () => { const on = !el.classList.contains('is-mv'); board.querySelectorAll('.w.is-mv').forEach(x => { x.classList.remove('is-mv'); const bb = $('.w-mv', x); if (bb) bb.setAttribute('aria-pressed', 'false'); }); el.classList.toggle('is-mv', on); mvb.setAttribute('aria-pressed', on); };
   const mxb = $('.w-max', el); if (mxb) mxb.onclick = () => { wd.max = !wd.max; save(); remount(wd); };
@@ -4451,7 +4456,7 @@ function acceptShare(pkg, group) {
       if (fromStudent && w.type === 'exo') { st.locked = false; st.noCorr = false; }
       const n = v => Number.isFinite(+v) ? Math.round(+v) : 0;
       const m = w.m && typeof w.m === 'object' ? { x: n(w.m.x), y: n(w.m.y), w: n(w.m.w), h: n(w.m.h) } : null; if (m) phClamp(m);
-      return Object.assign({ id: uid(), type: w.type, x: n(w.x), y: n(w.y), w: Math.max(180, n(w.w)), h: Math.max(120, n(w.h)), z: ++S.z, state: st }, WCOLS.includes(w.color) && w.color !== 'blanc' ? { color: w.color } : {}, m ? { m } : {});
+      return Object.assign({ id: uid(), type: w.type, x: n(w.x), y: n(w.y), w: Math.max(180, n(w.w)), h: Math.max(120, n(w.h)), z: ++S.z, state: st }, WCOLS.includes(w.color) && w.color !== 'blanc' ? { color: w.color } : {}, w.clear === true && CLEAR_TYPES.includes(w.type) ? { clear: true } : {}, m ? { m } : {});
     });
     if (first < 0) first = S.pages.length - 1;
   });
