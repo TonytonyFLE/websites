@@ -268,3 +268,5 @@ body.student .seg-side { display: none; }
 .bg-blanc { background: var(--d-blanc); }
 .chr-tplp .tw { position: absolute; border-radius: 3px; border: 1.5px solid rgba(0,0,0,.25); }
 .tw-text { background: var(--d-blau); } .tw-image { background: var(--d-gris1); } .tw-flash, .tw-mind { background: var(--d-gelb); } .tw-draw { background: var(--d-orange); } .tw-timer { background: var(--d-pink); }
+
+.chr-tplp .tw-trame { border: 1.5px dashed rgba(0,0,0,.28); background: repeating-linear-gradient(180deg, transparent 0 7px, rgba(0,0,0,.55) 7px 8px) 6% 30% / 70% 60% no-repeat; }

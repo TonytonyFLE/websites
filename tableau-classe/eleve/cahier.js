@@ -425,20 +425,20 @@ function vFolder() {
 const tabCount = (f, k) => k === 'pages' ? String(pagesOf(f).length) : k === 'cards' ? String(allCards(f).length) : k === 'prof' ? String(seqCourses().filter(c => f.seqs.includes(c.id)).length) : '';
 /* Modèles de pages : fond « trame de cahier » + outils déjà posés (DidacApp.addPage(name, {bg, widgets})) */
 const TPLS = [
-  { k: 'lines', bg: 'lignes', w: [] },
-  { k: 'grid', bg: 'carreaux', w: [] },
-  { k: 'seyes', bg: 'seyes', w: [] },
+  { k: 'lines', bg: 'lignes', w: [{ type: 'text', box: [.047, .05, .41, .9], st: { onTrame: true } }, { type: 'text', box: [.54, .05, .42, .9], st: { onTrame: true } }] },
+  { k: 'grid', bg: 'carreaux', w: [{ type: 'text', box: [.047, .05, .41, .9], st: { onTrame: true } }, { type: 'text', box: [.54, .05, .42, .9], st: { onTrame: true } }] },
+  { k: 'seyes', bg: 'seyes', w: [{ type: 'text', box: [.047, .05, .41, .9], st: { onTrame: true } }, { type: 'text', box: [.54, .05, .42, .9], st: { onTrame: true } }] },
   { k: 'blank', bg: 'blanc', w: [] },
-  { k: 'summary', bg: 'lignes', w: [{ type: 'text', box: [.04, .05, .42, .9] }, { type: 'image', box: [.54, .05, .42, .5] }] },
-  { k: 'vocab', bg: 'carreaux', w: [{ type: 'flash', box: [.04, .05, .42, .6] }, { type: 'text', box: [.54, .05, .42, .9] }] },
+  { k: 'summary', bg: 'lignes', w: [{ type: 'text', box: [.047, .05, .41, .9], st: { onTrame: true } }, { type: 'image', box: [.54, .05, .42, .5] }] },
+  { k: 'vocab', bg: 'carreaux', w: [{ type: 'flash', box: [.04, .05, .42, .6] }, { type: 'text', box: [.54, .05, .42, .9], st: { onTrame: true } }] },
   { k: 'mind', bg: 'points', w: [{ type: 'mind', box: [.03, .04, .94, .92] }] },
   { k: 'draw', bg: 'blanc', w: [{ type: 'draw', box: [.03, .04, .94, .92] }] },
-  { k: 'project', bg: 'lignes', w: [{ type: 'text', box: [.04, .05, .42, .9] }, { type: 'image', box: [.54, .05, .42, .42] }, { type: 'timer', box: [.54, .52, .24, .4] }] }
+  { k: 'project', bg: 'lignes', w: [{ type: 'text', box: [.047, .05, .41, .9], st: { onTrame: true } }, { type: 'image', box: [.54, .05, .42, .42] }, { type: 'timer', box: [.54, .52, .24, .4] }] }
 ];
 const tplOk = () => !!(A.addPage && A.addPage.length >= 2) || !!A.pageTemplates;
 function tplDlg(f) {
   A.openDlg(`<h2>${esc(t('newPage'))}</h2><p class="lbl-s">${esc(t('tplHint'))}</p><div class="chr-tpls">${TPLS.map(x => `<button type="button" class="chr-tpl" data-tpl="${x.k}">
-      <span class="chr-tplp bg-${x.bg}">${x.w.map(w => `<i class="tw tw-${w.type}" style="left:${w.box[0] * 100}%;top:${w.box[1] * 100}%;width:${w.box[2] * 100}%;height:${w.box[3] * 100}%"></i>`).join('')}</span><b>${esc(t('tpl_' + x.k))}</b></button>`).join('')}</div>
+      <span class="chr-tplp bg-${x.bg}">${x.w.map(w => `<i class="tw tw-${w.st && w.st.onTrame ? 'trame' : w.type}" style="left:${w.box[0] * 100}%;top:${w.box[1] * 100}%;width:${w.box[2] * 100}%;height:${w.box[3] * 100}%"></i>`).join('')}</span><b>${esc(t('tpl_' + x.k))}</b></button>`).join('')}</div>
     <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${esc(t('cancel'))}</button></div>`, body => {
     body.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => { A.closeDlg(); openPage(f, null, TPLS.find(x => x.k === b.dataset.tpl)); });
   }, true);
@@ -446,7 +446,7 @@ function tplDlg(f) {
 function openPage(f, pageId, tpl) {
   if (tpl && A.openSpace && A.openSpace({ id: f.id, name: f.name })) {
     const P = pagesOf(f), blankFirst = P.length === 1 && !(P[0].widgets || []).length && !f.spaceUsed;
-    let id = null; try { id = A.addPage(t('tpl_' + tpl.k), { bg: tpl.bg, book: true, widgets: tpl.w.map(w => ({ type: w.type, box: w.box, state: {} })) }); } catch (e) { id = null; }
+    let id = null; try { id = A.addPage(t('tpl_' + tpl.k), { bg: tpl.bg, book: true, widgets: tpl.w.map(w => ({ type: w.type, box: w.box, state: Object.assign({}, w.st || {}) })) }); } catch (e) { id = null; }
     if (id && blankFirst) { const S = A.state, i = S.pages.findIndex(p => p.id === P[0].id && !(p.widgets || []).length); if (i >= 0 && S.pages.length > 1) { S.pages.splice(i, 1); if (A.save) A.save(); } }
     if (id) A.goPage(id); f.spaceUsed = true; save(); show(false); return;
   }
