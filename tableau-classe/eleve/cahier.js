@@ -396,8 +396,7 @@ function vFolder() {
     const P = pagesOf(f);
     body = A.openSpace ? `<p class="chr-hint">${esc(t('pagesHint'))}</p>${P.length && A.exportDlg ? `<div class="chr-row"><button type="button" class="btn btn--ghost btn--s" data-act="exportPages">⇩ ${esc(t('exportPages'))}</button></div>` : ''}<div class="chr-sheets">
       <button type="button" class="chr-sheet chr-sheet--new" data-act="newPage"><span class="chr-plus">+</span><b>${esc(t('newPage'))}</b></button>
-      ${P.map((p, i) => `<div class="chr-sheetw"><button type="button" class="chr-sheet" data-page="${esc(p.id)}"><b>${esc(p.name || t('pageN', { n: i + 1 }))}</b>
-        <span class="chr-tools">${[...new Set((p.widgets || []).map(w => w.type))].slice(0, 6).map(ty => `<span class="chr-tool-tag">${esc(A.T('w_' + ty))}</span>`).join('')}</span></button>${tplOk() ? `<button type="button" class="chr-sheet-m" data-pmenu="${esc(p.id)}" title="${esc(t('pMenu'))}" aria-label="${esc(t('pMenu'))}">⋯</button>` : ''}</div>`).join('')}</div>`
+      ${P.map((p, i) => `<div class="chr-sheetw"><button type="button" class="chr-sheet" data-page="${esc(p.id)}"><b>${esc(p.name || t('pageN', { n: i + 1 }))}</b>${pagePrev(p)}</button>${tplOk() ? `<button type="button" class="chr-sheet-m" data-pmenu="${esc(p.id)}" title="${esc(t('pMenu'))}" aria-label="${esc(t('pMenu'))}">⋯</button>` : ''}</div>`).join('')}</div>`
       : `<p class="chr-muted">${esc(t('reloadHint'))}</p>`;
   } else if (tab === 'cards') {
     const n = allCards(f).filter(isDue).length;
@@ -440,9 +439,24 @@ const TBG = ['lignes', 'carreaux', 'seyes', 'points', 'blanc'];
 const myTpls = () => ((A.state && A.state.templates) || []).filter(x => x && Array.isArray(x.widgets)).map(x => ({ id: x.id, name: x.name, bg: x.bg, bgImg: x.bgImg, book: !!x.book, mine: true,
   w: x.widgets.filter(z => Array.isArray(z)).map(([type, a, b, c, d, st]) => ({ type, box: [a, b, c, d], st })) }));
 const tplName = x => x.mine ? x.name : t('tpl_' + x.k);
+/* Aperçu automatique : un bloc par outil, à sa place, couleur de sa famille + son icône */
+const CATC = { clock: 'pink', timer: 'pink', stopwatch: 'pink', pomodoro: 'pink', countdown: 'pink', schedule: 'pink', roster: 'gruen', random: 'gruen', groups: 'gruen', seats: 'gruen', homework: 'gruen', plan: 'gruen',
+  exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb', text: 'blau', mind: 'blau', image: 'blau', pdf: 'blau', embed: 'blau', work: 'orange', light: 'orange', rec: 'orange', calc: 'orange', draw: 'orange', sticker: 'gelb' };
+const PCOL = ['gelb', 'blau', 'gruen', 'pink', 'orange', 'rot', 'gris1', 'gris2', 'blanc'];
+function wIcon(type) { const W = (A.WIDGETS || {})[type]; if (!W) return ''; return W.icon ? (A.ICON(W.icon) || '') : `<b class="twg">${esc(W.glyph || '')}</b>`; }
+function miniPrev(bg, list) {
+  const pc = v => Math.max(0, Math.min(100, (+v || 0) * 100)).toFixed(1);
+  return `<span class="chr-tplp bg-${TBG.includes(bg) ? bg : 'blanc'}">${list.slice(0, 16).map(w => { const tr = w.st && w.st.onTrame, c = PCOL.includes(w.color) ? w.color : (CATC[w.type] || 'gris1');
+    return `<i class="tw${tr ? ' tw-trame' : ''}" style="left:${pc(w.box[0])}%;top:${pc(w.box[1])}%;width:${pc(w.box[2])}%;height:${pc(w.box[3])}%${tr ? '' : `;background:var(--d-${c})`}">${tr ? '' : `<span class="twi">${wIcon(w.type)}</span>`}</i>`; }).join('')}</span>`;
+}
+function pagePrev(p) {
+  const bd = document.querySelector('.board'), rb = bd ? bd.getBoundingClientRect() : { width: 1400, height: 800 };
+  const W = p.ref && p.ref.w > 50 ? p.ref.w : Math.max(600, rb.width), H = p.ref && p.ref.h > 50 ? p.ref.h : Math.max(400, rb.height);
+  return miniPrev(p.bg, (p.widgets || []).map(w => ({ type: w.type, color: w.color, st: w.state, box: [w.x / W, w.y / H, w.w / W, w.h / H] })));
+}
 function tplCard(x) {
   return `<span class="chr-tplw"><button type="button" class="chr-tpl" data-tpl="${esc(x.mine ? x.id : x.k)}">
-      <span class="chr-tplp bg-${TBG.includes(x.bg) ? x.bg : 'blanc'}">${x.w.slice(0, 12).map(w => `<i class="tw tw-${w.st && w.st.onTrame ? 'trame' : esc(w.type)}" style="left:${+w.box[0] * 100}%;top:${+w.box[1] * 100}%;width:${+w.box[2] * 100}%;height:${+w.box[3] * 100}%"></i>`).join('')}</span><b>${esc(tplName(x))}</b></button>${x.mine ? `<button type="button" class="chr-tpl-x" data-tpldel="${esc(x.id)}" aria-label="${esc(t('del'))} ${esc(x.name)}">×</button>` : ''}</span>`;
+      ${miniPrev(x.bg, x.w)}<b>${esc(tplName(x))}</b></button>${x.mine ? `<button type="button" class="chr-tpl-x" data-tpldel="${esc(x.id)}" aria-label="${esc(t('del'))} ${esc(x.name)}">×</button>` : ''}</span>`;
 }
 // tplDlg(f) : nouvelle page ; tplDlg(f, pageId) : appliquer à une page existante
 function tplDlg(f, pid) {

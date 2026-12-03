@@ -267,7 +267,6 @@ body.student .seg-side { display: none; }
 .bg-points { background: radial-gradient(circle, #a9d3e6 1px, transparent 1.5px) 0 0 / 8px 8px, var(--d-blanc); }
 .bg-blanc { background: var(--d-blanc); }
 .chr-tplp .tw { position: absolute; border-radius: 3px; border: 1.5px solid rgba(0,0,0,.25); }
-.tw-text { background: var(--d-blau); } .tw-image { background: var(--d-gris1); } .tw-flash, .tw-mind { background: var(--d-gelb); } .tw-draw { background: var(--d-orange); } .tw-timer { background: var(--d-pink); }
 
 .chr-tplp .tw-trame { border: 1.5px dashed rgba(0,0,0,.28); background: repeating-linear-gradient(180deg, transparent 0 7px, rgba(0,0,0,.55) 7px 8px) 6% 30% / 70% 60% no-repeat; }
 .chr-sheetw { position: relative; display: grid; }
@@ -277,3 +276,8 @@ body.student .seg-side { display: none; }
 .chr-tplw { position: relative; display: grid; }
 .chr-tpl-x { position: absolute; top: -6px; right: -6px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--d-noir); color: var(--d-blanc); font: 700 15px/1 inherit; cursor: pointer; }
 .chr-pmenu { display: grid; gap: 10px; margin: 8px 0 16px; }
+.chr-tplp .twi { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; pointer-events: none; }
+.chr-tplp .twi svg, .chr-tplp .twi img { width: 44%; max-width: 28px; max-height: 70%; height: auto; }
+.chr-tplp .twg { font-size: 15px; font-style: normal; font-weight: 700; color: var(--d-noir); white-space: nowrap; }
+.chr-sheetw .chr-sheet b { padding-right: 34px; }
+.chr-sheet .chr-tplp { width: 100%; margin-top: auto; }
