@@ -116,6 +116,7 @@ window.DIDAC_I18N.it = {
   seatLayouts: 'Disposizione:', lay_rows: 'File', lay_u: 'A U', lay_uu: 'Doppia U', lay_um: 'U + fila centrale', lay_isl: 'Isole', lay_free: 'Libera', seatRoom: 'Aula salvata', seatRoomPick: 'Le mie aule…', seatRoomSave: 'Salva l’aula', seatRoomDel: 'Elimina l’aula', seatRoomName: 'Nome dell’aula (es. B12):', seatRoomPickFirst: 'Scegli prima un’aula nella lista.', seatPaintHint: 'Clicca o trascina sulle caselle per aggiungere o togliere banchi. Righe e colonne: in ⚙.',
   exoBankOn: 'Parole cliccabili', exoBankOff: 'Parole nascoste', exoBankHint: 'Parole cliccabili: le parole delle lacune sono in alto. Parole nascoste: gli allievi scrivono senza aiuto.', exoBankHide: 'Nascondi le parole', exoBankShow: 'Mostra le parole',
   diceCustom: 'Personalizzato', diceFaces: 'Facce',
+  hlChoose: 'Scegli il colore dell’evidenziatore',
   pagesTitle: 'Pagine', pinnedPages: '★ Fissate', otherPages: 'Altre pagine', filterPages: 'Filtra le pagine…', toggleSide: 'Mostra / nascondi il pannello delle pagine', hideSide: 'Nascondi il pannello delle pagine',
   allPages: 'Tutte le pagine', pinTab: 'Fissa in cima al pannello', unpinTab: 'Non fissare più', nTools: '{n} strumento/i', openedOn: 'aperta il', noPageFound: 'Nessuna pagina trovata.',
   pageSearchPh: 'Cerca una pagina (nome, data, contenuto)…', sortBy: 'Ordina', sort_recent: 'Aperte di recente', sort_name: 'Nome A → Z', sort_nameDesc: 'Nome Z → A', sort_order: 'Ordine delle schede',

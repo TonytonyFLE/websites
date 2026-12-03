@@ -856,6 +856,8 @@ const WIDGETS = {
     icon: 'pencil', w: 560, h: 380, init: () => ({ html: '', size: 26, onTrame: false }),
     mount(b, wd) {
       const st = wd.state;
+      // dernière couleur de surlignage : gardée pour l'outil (et proposée aux nouveaux textes)
+      const HLS = ['gelb', 'gruen', 'blau', 'pink'], HLC = () => HLS.includes(st.hlc) ? st.hlc : (HLS.includes(S.hlc) ? S.hlc : 'gelb');
       b.innerHTML = `<div class="tx-tools">
           <button class="tb" data-cmd="bold" title="${T('bold')}"><b>B</b></button>
           <button class="tb" data-cmd="italic" title="${T('italic')}"><i>I</i></button>
@@ -868,9 +870,9 @@ const WIDGETS = {
             <button class="tb" data-blk="h3" title="${T('txStyleHint')}"><b>${T('txH3')}</b></button>
             <button class="tb" data-blk="p" title="${T('txStyleHint')}">${T('txP')}</button>
           </span>
-          <button class="tb" data-opts="hl" aria-expanded="false" title="${T('highlight')}"><span class="hl" style="padding:0 4px">ab</span> ▾</button>
+          <span class="tx-split"><button class="tb tx-hlnow" data-hl="${HLC()}" title="${T('highlight')}" aria-label="${T('highlight')}"><span class="hl${HLC() === 'gelb' ? '' : ' hl-' + HLC()}" style="padding:0 4px">ab</span></button><button class="tb tx-hlarr" data-opts="hl" aria-expanded="false" title="${T('hlChoose')}" aria-label="${T('hlChoose')}">▾</button></span>
           <span class="tx-opts" data-for="hl" hidden>
-            ${['gelb', 'gruen', 'blau', 'pink'].map((c, i) => `<button class="tb tx-sw hl-${c}" data-hl="${c}" title="${T('highlight')}" aria-label="${T('highlight')} ${i + 1}"></button>`).join('')}
+            ${['gelb', 'gruen', 'blau', 'pink'].map((c, i) => `<button class="tb tx-sw hl-${c}" data-hl="${c}" aria-pressed="${c === HLC()}" title="${T('highlight')}" aria-label="${T('highlight')} ${i + 1}"></button>`).join('')}
             <button class="tb" data-hl="" title="${T('hlNone')}" aria-label="${T('hlNone')}">×</button>
           </span>
           <button class="tb" data-size="-" title="${T('smallerHint')}">A−</button>
@@ -998,7 +1000,10 @@ const WIDGETS = {
         const op = e.target.closest('[data-opts]'); if (op) { opts(op.dataset.opts); return; }
         const bk = e.target.closest('[data-blk]');
         if (bk) { area.focus(); document.execCommand('formatBlock', false, bk.dataset.blk); opts(''); store(); return; }
-        const hc = e.target.closest('[data-hl]'); if (hc) { area.focus(); hlSel(hc.dataset.hl); opts(''); store(); return; }
+        const hc = e.target.closest('[data-hl]'); if (hc) { const c = hc.dataset.hl; area.focus(); hlSel(c);
+          if (HLS.includes(c)) { st.hlc = S.hlc = c; const sp = b.querySelector('.tx-hlnow'); if (sp) { sp.dataset.hl = c; sp.firstElementChild.className = c === 'gelb' ? 'hl' : 'hl hl-' + c; }
+            b.querySelectorAll('.tx-sw[data-hl]').forEach(x => x.setAttribute('aria-pressed', x.dataset.hl === c)); }
+          opts(''); store(); return; }
         const c = e.target.closest('[data-cmd]');
         if (c) { area.focus(); document.execCommand(c.dataset.cmd, false, null); store(); return; }
         const sz = e.target.closest('[data-size]');

@@ -116,6 +116,7 @@ window.DIDAC_I18N.en = {
   seatLayouts: 'Layout:', lay_rows: 'Rows', lay_u: 'U shape', lay_uu: 'Double U', lay_um: 'U + middle row', lay_isl: 'Islands', lay_free: 'Free', seatRoom: 'Saved room', seatRoomPick: 'My rooms…', seatRoomSave: 'Save room', seatRoomDel: 'Delete room', seatRoomName: 'Room name (e.g. B12):', seatRoomPickFirst: 'First choose a room in the list.', seatPaintHint: 'Click or drag over the squares to add or remove desks. Rows and columns: in ⚙.',
   exoBankOn: 'Clickable words', exoBankOff: 'Hidden words', exoBankHint: 'Clickable words: the missing words are shown at the top. Hidden words: students write without help.', exoBankHide: 'Hide the words', exoBankShow: 'Show the words',
   diceCustom: 'Custom', diceFaces: 'Sides',
+  hlChoose: 'Choose the highlight colour',
   pagesTitle: 'Pages', pinnedPages: '★ Pinned', otherPages: 'Other pages', filterPages: 'Filter pages…', toggleSide: 'Show / hide the pages panel', hideSide: 'Hide the pages panel',
   allPages: 'All pages', pinTab: 'Pin to the top of the panel', unpinTab: 'Unpin', nTools: '{n} tool(s)', openedOn: 'opened on', noPageFound: 'No page found.',
   pageSearchPh: 'Search for a page (name, date, content)…', sortBy: 'Sort', sort_recent: 'Recently opened', sort_name: 'Name A → Z', sort_nameDesc: 'Name Z → A', sort_order: 'Tab order',
