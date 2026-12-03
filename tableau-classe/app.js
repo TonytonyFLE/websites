@@ -2353,6 +2353,25 @@ const CAT_COLOR = { clock: 'pink', timer: 'pink', stopwatch: 'pink', pomodoro: '
   exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb',
   text: 'blau', mind: 'blau', image: 'blau', pdf: 'blau', embed: 'blau',
   work: 'orange', light: 'orange', rec: 'orange', calc: 'orange', draw: 'orange' };
+/* Aperçu automatique (v1.43) : fond de la page + un bloc par outil, à sa place, couleur de sa famille, avec son icône.
+   o = { bg, bgImg, book, ws: [{ type, x, y, w, h (fractions 0-1), color, trame }] } */
+const THUMB_COLS = new Set(['rot', 'gelb', 'orange', 'blau', 'gruen', 'pink', 'gris1']);
+function thumbHTML(o) {
+  const sw = (BGS.find(b => b[0] === o.bg) || BGS[0])[1], img = o.bg === 'image' && DATA_IMG.test(o.bgImg || '');
+  const bgs = img ? `background:url("${o.bgImg}") center / cover` : `background:${sw}`;
+  const ws = (o.ws || []).filter(w => WIDGETS[w.type]).slice(0, 24).map(w => {
+    const c = THUMB_COLS.has(w.color) ? w.color : (CAT_COLOR[w.type] || 'gris1'), d = WIDGETS[w.type], f = v => Math.max(0, Math.min(100, +(v * 100).toFixed(2)));
+    const x = f(w.x), y = f(w.y), ww = Math.max(3, Math.min(100 - x, f(w.w))), hh = Math.max(4, Math.min(100 - y, f(w.h)));
+    return `<span class="th-w ${w.trame ? 'th-w--trame' : ''}" style="left:${x}%;top:${y}%;width:${ww}%;height:${hh}%;--c:var(--d-${c})">${d.icon ? ICON(d.icon) : `<span class="glyph">${esc(d.glyph || '')}</span>`}</span>`;
+  }).join('');
+  return `<span class="thumb ${o.book ? 'thumb--book' : ''}" style="${bgs}" aria-hidden="true">${ws}</span>`;
+}
+const tplThumb = t => thumbHTML({ bg: t.bg, bgImg: t.bgImg, book: t.book, ws: (t.widgets || []).map(([type, x, y, w, h, st0]) => { const st = typeof st0 === 'function' ? st0() : st0; return { type, x, y, w, h, trame: type === 'text' && st && typeof st === 'object' && st.onTrame, color: st && typeof st === 'object' && st._color }; }) });
+function pageThumb(p) {
+  const r = p.ref && p.ref.w > 50 ? p.ref : (() => { const b = boardBox(); return { w: b.W, h: b.H }; })();
+  const W = Math.max(r.w, ...p.widgets.map(w => w.x + w.w)), H = Math.max(r.h, ...p.widgets.map(w => w.y + w.h));
+  return thumbHTML({ bg: p.bg, bgImg: p.bgImg, book: p.book, ws: p.widgets.slice().sort((a, b) => (a.z || 0) - (b.z || 0)).map(w => ({ type: w.type, x: w.x / W, y: w.y / H, w: w.w / W, h: w.h / H, color: w.color, trame: w.type === 'text' && w.state && w.state.onTrame })) });
+}
 const withCatColor = wd => { if (!wd.color && CAT_COLOR[wd.type]) wd.color = CAT_COLOR[wd.type]; return wd; };
 const ORDER = ['clock', 'timer', 'schedule', 'stopwatch', 'pomodoro', 'random', 'flash', 'exo', 'groups', 'seats', 'dice', 'goose', 'countdown', 'plan', 'homework', 'work', 'light', 'poll', 'rec', 'text', 'sticker', 'image', 'pdf', 'embed', 'calc', 'draw'];
 
@@ -3257,7 +3276,7 @@ function openCatalog() {
     return L.length ? L.map(({ p, i }) => `<div class="cat-row ${i === S.current ? 'is-cur' : ''}">
       <button class="cat-pin" data-pin="${i}" aria-pressed="${isPinned(p)}" title="${T('pinTab')}" aria-label="${T('pinTab')} : ${esc(pageName(p, i))}">${isPinned(p) ? '★' : '☆'}</button>
       <button class="cat-open" data-open="${i}"><b>${esc(pageName(p, i))}</b><span class="lbl-s">${esc(courseName(courseById(p.course)))} · ${T('nTools').replace('{n}', p.widgets.length)} · ${T('openedOn')} ${fmtD(p.opened)}</span>
-        <span class="cat-ic">${[...new Set(p.widgets.map(w => w.type))].slice(0, 8).map(ty => WIDGETS[ty] ? ICON(WIDGETS[ty].icon) : '').join('')}</span></button>
+        <span class="cat-ic">${pageThumb(p)}</span></button>
       <button class="btn btn--ghost btn--s" data-dup="${i}">${T('duplicate')}</button>
       <button class="w-x" data-del="${i}" ${S.pages.length < 2 ? 'disabled' : ''} title="${T('deletePage')}" aria-label="${T('deletePage')} ${esc(pageName(p, i))}">×</button></div>`).join('')
       : `<p class="lbl-s">${T('noPageFound')}</p>`;
@@ -3708,6 +3727,7 @@ function tplWidgets(tpl, p, W, H) {
   return tpl.widgets.filter(w => WIDGETS[w[0]] && (!SPACE || STUDENT_TOOLS.includes(w[0]))).map(([type, x, y, w, h, st]) => {
     const wd = { id: uid(), type, x: Math.round(x * W), y: Math.round(y * H), w: Math.round(w * W), h: Math.round(h * H), z: ++S.z,
       state: Object.assign(WIDGETS[type].init(), typeof st === 'function' ? st() : JSON.parse(JSON.stringify(st || {}))) };
+    if (wd.state._color) { wd.color = wd.state._color; delete wd.state._color; }
     clampBox(wd, { W, H }); if (wd.type === 'text' && wd.state.onTrame && (TRAME_LINE[p.bg])) { const L = TRAME_LINE[p.bg]; wd.y = Math.round(wd.y / L) * L; wd.h = Math.max(L, Math.round(wd.h / L) * L); if (Math.abs(wd.x - TRAME_MARGIN) < 40) wd.x = TRAME_MARGIN + 2; }
     return withCatColor(wd);
   });
@@ -3735,7 +3755,7 @@ function saveAsTemplate(i) {
       const name = inp.value.trim() || pageName(p, i);
       // l'état des widgets est copié, sauf les résultats du moment (tirages, votes, chronos en cours)
       const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, pomodoro: { endAt: null }, flash: { pos: 0, known: [], flipped: false } };
-      const widgets = p.widgets.map(w => [w.type, +(w.x / W).toFixed(3), +(w.y / H).toFixed(3), +(w.w / W).toFixed(3), +(w.h / H).toFixed(3), Object.assign(JSON.parse(JSON.stringify(w.state || {})), reset[w.type] || {})]);
+      const widgets = p.widgets.map(w => [w.type, +(w.x / W).toFixed(3), +(w.y / H).toFixed(3), +(w.w / W).toFixed(3), +(w.h / H).toFixed(3), Object.assign(JSON.parse(JSON.stringify(w.state || {})), reset[w.type] || {}, w.color ? { _color: w.color } : {})]);
       S.templates = S.templates || []; S.templates.push({ id: uid(), name, bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, glass: p.glass || undefined, book: p.book || undefined, widgets, created: Date.now() });
       if (!save(true)) { S.templates.pop(); alertBox(T('storageFull')); return; }
       closeDlg(); toast(T('tplSaved').replace('{n}', esc(name)));
@@ -3745,8 +3765,7 @@ function saveAsTemplate(i) {
 }
 function openTemplates(applyIdx) {
   const ap = Number.isInteger(applyIdx) && S.pages[applyIdx] ? S.pages[applyIdx] : null;
-  const icons = t => [...new Set(t.widgets.map(w => w[0]))].filter(ty => WIDGETS[ty]).slice(0, 7).map(ty => WIDGETS[ty].icon ? ICON(WIDGETS[ty].icon) : `<span class="glyph">${WIDGETS[ty].glyph}</span>`).join('');
-  const card = (t, mine) => `<div class="tpl-card"><button class="tpl-use" data-tpl="${t.id}"><b>${esc(mine ? t.name : T(t.name))}</b><span class="lbl-s">${mine ? T('nTools').replace('{n}', t.widgets.length) : T(t.desc)}</span><span class="cat-ic">${icons(t)}</span></button>
+  const card = (t, mine) => `<div class="tpl-card"><button class="tpl-use" data-tpl="${t.id}"><b>${esc(mine ? t.name : T(t.name))}</b><span class="lbl-s">${mine ? T('nTools').replace('{n}', t.widgets.length) : T(t.desc)}</span>${tplThumb(t)}</button>
     ${mine ? `<button class="w-x" data-tpldel="${t.id}" title="${T('delete')}" aria-label="${T('delete')} ${esc(t.name)}">×</button>` : ''}</div>`;
   const mine = S.templates || [];
   openDlg(`<h2>${ap ? T('tplApply') : T('templates')}</h2>
@@ -4188,6 +4207,7 @@ function applyRO() { document.body.classList.toggle('ro', !HOME && isRO()); }
 
 /* ---------- API partagée avec prof.js ---------- */
 window.DidacApp = {
+  CAT_COLOR, thumbHTML, pageThumb, tplThumb,
   T, esc, cleanHTML, uid, h, $, LS, ICON, pad, todayISO, locale, download, openDlg,
   exportPDF(a, t) { return Array.isArray(a) ? exportPdfPages(a, t) : exportPDF(a, t); }, // (html, titre) : texte ; ([ids de pages], { name }) : pages en PDF 16:9
   exportPptx, exportDlg,

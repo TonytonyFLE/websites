@@ -367,3 +367,5 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - API : DidacApp.openTemplates(indexDePage), DidacApp.applyTemplate(idPage, modèle, avecOutils).
 
 - v1.42.0 (3.12.2026) : outil Texte : menu « Style » (Titre / Sous-titre / Normal), A+ / A− sur la partie sélectionnée seulement (sinon tout le texte), surlignage jaune / vert / bleu / rose ; titres posés sur les lignes de la trame (titre = 2 lignes) ; tailles et couleurs gardées dans l’export PowerPoint et PDF.
+
+- v1.43.0 (3.12.2026) : aperçus automatiques : chaque modèle (intégré ou « Mes modèles », aussi ceux des élèves) et chaque page de « Toutes les pages » montre une miniature avec son fond et un bloc par outil, à sa place, dans la couleur de sa famille, avec son icône (texte sur la trame en pointillés). La couleur choisie d’un outil est gardée dans le modèle. API : DidacApp.CAT_COLOR, thumbHTML, pageThumb, tplThumb.

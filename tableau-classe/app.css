@@ -1365,3 +1365,14 @@ body.exp-cap .w.w--trame .tx-tools { display: none !important; }
 .w.w--trame .tx-area h2 { line-height: var(--h2lh); top: var(--h2t); }
 .w.w--trame .tx-area h3 { line-height: var(--h3lh); top: var(--h3t); }
 .w.w--trame .tx-area :is(.fs-s, .fs-m, .fs-l, .fs-xl) { line-height: 0; }
+
+/* v1.43 : aperçus automatiques (modèles, pages) */
+.thumb { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--d-gris2, #B2B2B2); border-radius: 8px; overflow: hidden; background-color: #fff; }
+.thumb--book::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 6%; transform: translateX(-50%); background: linear-gradient(90deg, transparent, rgba(0,0,0,.16), transparent); }
+.th-w { position: absolute; display: flex; align-items: center; justify-content: center; background: var(--c); border: 1.5px solid var(--d-noir); border-radius: 4px; overflow: hidden; box-sizing: border-box; }
+.th-w svg, .th-w img { width: min(18px, 70%); height: min(18px, 70%); }
+.th-w .glyph { font-size: 8px; font-weight: 700; color: var(--d-noir); }
+.th-w--trame { background: transparent; border: 1.5px dashed var(--d-blau); }
+.th-w--trame svg, .th-w--trame img { opacity: .55; }
+.tpl-use .thumb { margin-top: 4px; }
+.cat-open .cat-ic .thumb { width: 112px; }
