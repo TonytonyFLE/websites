@@ -881,9 +881,10 @@ const WIDGETS = {
       const trame = () => {
         const w = b.closest('.w'), on = !!st.onTrame; if (w) w.classList.toggle('w--trame', on);
         const tb = $('[data-act=trame]', b); if (tb) tb.setAttribute('aria-pressed', on);
-        if (!on) { area.style.lineHeight = ''; area.style.paddingTop = ''; return; }
+        if (!on) { area.style.lineHeight = ''; area.style.paddingTop = ''; area.style.paddingLeft = ''; return; }
         const L = trameLine(), lh = Math.max(1, Math.ceil(st.size * 1.15 / L)) * L;
-        const y0 = ((boxOf(wd) || {}).y || 0), off = ((L - (y0 % L)) % L + L) % L; // outil pas posé sur une ligne (ex. disposition auto du téléphone) : on décale le texte
+        const bx = boxOf(wd) || {}, y0 = bx.y || 0, off = ((L - (y0 % L)) % L + L) % L, padL = TRAME_LINE[(page() || {}).bg] && (bx.x || 0) < TRAME_MARGIN ? TRAME_MARGIN + 6 - (bx.x || 0) : 0;
+        area.style.paddingLeft = padL ? padL + 'px' : ''; // disposition auto (téléphone) : le texte commence à droite de la marge rose // outil pas posé sur une ligne (ex. disposition auto du téléphone) : on décale le texte
         area.style.lineHeight = lh + 'px'; area.style.paddingTop = (off + Math.max(0, lh - baselineTop(st.size, lh) - Math.round(st.size * .04))) + 'px';
       };
       requestAnimationFrame(() => { const w = b.closest('.w'); if (w) w.trame = trame; trame(); }); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(trame);

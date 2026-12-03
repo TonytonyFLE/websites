@@ -353,3 +353,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - Interligne d’écriture : lignes et Seyès 32 (grandes lignes), carreaux 2 carreaux, points 2 points. A+/A− change la police, pas l’interligne ; une police trop grande passe sur 2 lignes.
 - En déplaçant ou redimensionnant, le haut et la hauteur s’aimantent aux lignes et le bord gauche à la marge rose. Modèles : addPage(…, { widgets: [{ type: 'text', state: { onTrame: true } }] }).
 - Export PowerPoint : texte sur la trame exporté sans cadre.
+
+## v1.40.1 (3.12.2026)
+- Texte sur la trame en vue téléphone (disposition auto) : le texte commence à droite de la marge rose, comme sur ordinateur.
