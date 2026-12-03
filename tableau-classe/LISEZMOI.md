@@ -377,3 +377,5 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - v1.44.0 (3.12.2026) : outils compactés : réglages rangés derrière ⚙ dans l’en-tête (horloge, minuteur, horaire, tirage, groupes, dé, compte à rebours, Pomodoro, consignes, feu, sondage, devoirs, plan de classe, liste) ; ouverts à l’ajout d’un outil ; Consignes de travail : seulement les cadres, clic = choisir ; compte à rebours plus grand ; barre des pages du prof dans la barre du bas sur grand écran. Nouvel outil Sonomètre (micro local, nuage qui réagit, seuil, sensibilité, temps au calme, nombre de fois trop fort).
 
 - v1.45.0 (3.12.2026) : plan de classe flexible : dispositions prêtes (rangées avec allée, en U, double U, U + rangée au milieu, îlots, libre), « Modifier la salle » = cliquer ou glisser pour ajouter/enlever des tables, grille jusqu’à 14 × 16 (changer lignes/colonnes ne déplace plus les tables), salles enregistrées (S.rooms) réutilisables pour toutes les classes.
+
+- v1.45.1 (3.12.2026) : exercices à trous et tableaux avec banque de mots : la banque est en haut, toujours visible ; seul le texte défile.

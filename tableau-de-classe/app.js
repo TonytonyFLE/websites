@@ -1774,9 +1774,9 @@ const WIDGETS = {
         let body = '';
         if (st.kind === 'gap') {
           let g = 0;
-          body = `<div class="ex-gap">${M.parts.map((p, i) => i % 2 === 0 ? esc(p).replace(/\n/g, '<br>') : (() => { const k = g++, good = M.gaps[k].some(x => norm(x) === norm(P.vals[k]));
+          body = `${st.bank && !P.sol ? `<div class="ex-bank">${P.bank.map((w, i) => `<button class="chip ex-w ${P.vals.some(v => norm(v) === norm(w)) ? 'is-used' : ''}" data-bw="${i}">${esc(w)}</button>`).join('')}</div>` : ''}<div class="ex-gap">${M.parts.map((p, i) => i % 2 === 0 ? esc(p).replace(/\n/g, '<br>') : (() => { const k = g++, good = M.gaps[k].some(x => norm(x) === norm(P.vals[k]));
             return P.sol ? `<span class="ex-in is-sol">${esc(M.gaps[k][0])}</span>` : `<input class="ex-in ${ck ? (good ? 'is-ok' : 'is-ko') : ''}" data-gap="${k}" value="${esc(P.vals[k])}" size="${Math.max(4, ...M.gaps[k].map(x => x.length)) + 1}" autocomplete="off" spellcheck="false" aria-label="${T('exoGap')} ${k + 1}">`; })()).join('')}</div>
-            ${st.bank && !P.sol ? `<div class="ex-bank">${P.bank.map((w, i) => `<button class="chip ex-w ${P.vals.some(v => norm(v) === norm(w)) ? 'is-used' : ''}" data-bw="${i}">${esc(w)}</button>`).join('')}</div>` : ''}`;
+`;
         }
         if (st.kind === 'match') {
           const col = i => { const k = Object.keys(P.links).indexOf(String(i)); return k < 0 ? '' : `style="background:var(--d-${PAIR[k % PAIR.length]})"`; };
@@ -1791,10 +1791,10 @@ const WIDGETS = {
         }
         if (st.kind === 'table') {
           let g = 0;
-          body = `<div class="ex-tblw"><table class="ex-tbl">${M.rows.map((r, i) => `<tr>${r.map(c => { const tag = i ? 'td' : 'th'; if (!(c.blank && c.t)) return `<${tag}>${esc(c.t)}</${tag}>`;
+          body = `${st.bank && !P.sol ? `<div class="ex-bank">${P.bank.map((w, i) => `<button class="chip ex-w ${P.vals.some(v => norm(v) === norm(w)) ? 'is-used' : ''}" data-bw="${i}">${esc(w)}</button>`).join('')}</div>` : ''}<div class="ex-tblw"><table class="ex-tbl">${M.rows.map((r, i) => `<tr>${r.map(c => { const tag = i ? 'td' : 'th'; if (!(c.blank && c.t)) return `<${tag}>${esc(c.t)}</${tag}>`;
             const k = g++, good = M.gaps[k].some(x => norm(x) === norm(P.vals[k]));
             return `<${tag}>${P.sol ? `<span class="ex-in is-sol">${esc(M.gaps[k][0])}</span>` : `<input class="ex-in ${ck ? (good ? 'is-ok' : 'is-ko') : ''}" data-gap="${k}" value="${esc(P.vals[k])}" size="${Math.max(4, ...M.gaps[k].map(x => x.length)) + 1}" autocomplete="off" spellcheck="false" aria-label="${T('exoGap')} ${k + 1}">`}</${tag}>`; }).join('')}</tr>`).join('')}</table></div>
-            ${st.bank && !P.sol ? `<div class="ex-bank">${P.bank.map((w, i) => `<button class="chip ex-w ${P.vals.some(v => norm(v) === norm(w)) ? 'is-used' : ''}" data-bw="${i}">${esc(w)}</button>`).join('')}</div>` : ''}`;
+`;
         }
         if (st.kind === 'group') {
           const chip = i => { const c = P.place[i], cl = ck ? (c === undefined ? '' : (M.cats[c].name === M.cats[M.items[i].c].name ? 'is-ok' : 'is-ko')) : ''; return `<button class="ex-gi ${P.sel === i ? 'is-sel' : ''} ${cl}" data-gi="${i}" draggable="true">${esc(M.items[i].t)}</button>`; };
