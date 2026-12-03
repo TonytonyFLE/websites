@@ -339,3 +339,10 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.38.0 (2.12.2026)
 - Nouvel outil Pomodoro (famille Temps, rose) : 25 min de travail, 5 min de pause, grande pause de 15 min après 4 cycles ; durées et cycles réglables (⚙), tomates du cycle + total, Passer, Remettre, son en fin de phase. FR/DE/EN/IT. Aussi dans l’espace élève (STUDENT_TOOLS).
+
+## v1.39.0 (3.12.2026)
+- Export PowerPoint et PDF (menu de la page → Exporter ; aussi dans l’espace élève) : on coche les pages du cours, une diapo 16:9 par page, outils à la même place, titre de la page aux couleurs Didac (Atkinson), fond et trame de cahier repris.
+- PowerPoint : textes, consignes (listes), flashcards (tableau recto/verso) et exercices restent modifiables, solutions dans les notes de la diapo ; dessins, cartes mentales, images et autres outils deviennent des images.
+- PDF : une page 16:9 par page du tableau, comme à l’écran.
+- API : DidacApp.exportPptx([ids], { name }), DidacApp.exportPDF([ids], { name }) (l’ancien exportPDF(html, titre) marche toujours), DidacApp.exportDlg(coursId).
+- Bibliothèques dans vendor/ (PptxGenJS, html2canvas, jsPDF, licences MIT), chargées seulement au moment de l’export.

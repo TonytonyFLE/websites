@@ -1321,3 +1321,8 @@ body.student.space .dock .tool--all, body.student.space .dock .phpick { display:
 .pomo-edit { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; padding: 10px 12px; align-content: start; }
 .pomo-edit .chk { grid-column: 1 / -1; }
 .pomo-disp { font-size: clamp(22px, min(30cqmin, calc((100cqw - 24px) / (var(--nch, 5) * .64))), 220px); }
+
+/* ---------- Export PowerPoint / PDF (v1.39) ---------- */
+body.exp-cap .w-x, body.exp-cap .w-col, body.exp-cap .w-cols, body.exp-cap .w-resize, body.exp-cap .w-mv, body.exp-cap .w-opt, body.exp-cap .stu-nav { visibility: hidden !important; }
+.exp-wait { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; background: rgba(255,255,255,.55); padding: 16px; }
+.exp-wait .empty-card { padding: 18px 26px; font-size: 18px; box-shadow: 0 8px 28px rgba(0,0,0,.22); background: var(--d-blanc); border-radius: var(--d-radius); }

@@ -2545,6 +2545,224 @@ function exportPDF(html, title) {
   fr.srcdoc = doc;
 }
 
+/* ---------- Export PowerPoint (.pptx) et PDF de plusieurs pages (v1.39) ----------
+   Une diapo (ou une page PDF 16:9) par page du tableau, outils à la même place.
+   PowerPoint : texte, consignes, flashcards et exercices restent modifiables ; les autres outils (dessin,
+   carte mentale, image, minuteur…) deviennent des images. Bibliothèques (vendor/) chargées seulement au clic. */
+const EXP_HEX = { rot: '88004A', gelb: 'F5C300', orange: 'F07D00', blau: '29B8D8', gruen: '8CC63F', pink: 'E8507A', gris1: 'DADADA', blanc: 'FFFFFF' };
+const EXP_BG = { blanc: 'FFFFFF', gris1: 'DADADA', rot: '88004A', gelb: 'F5C300', orange: 'F07D00', blau: '29B8D8', gruen: '8CC63F', pink: 'E8507A', aurore: '88004A', lagune: '29B8D8' };
+const EXP_DARK = new Set(['rot', 'aurore']);
+const EXP_FONT = 'Atkinson Hyperlegible Next';
+const EXP_W = 13.333, EXP_H = 7.5; // pouces (16:9, comme PowerPoint « grand écran »)
+const VENDOR_P = {};
+function loadVendor(file, glob) {
+  if (window[glob]) return Promise.resolve(window[glob]);
+  return VENDOR_P[file] || (VENDOR_P[file] = new Promise((ok, ko) => {
+    const sc = document.createElement('script'); sc.src = 'vendor/' + file + '?v=' + (window.DIDAC_V || '');
+    sc.onload = () => window[glob] ? ok(window[glob]) : ko(new Error(file)); sc.onerror = () => { delete VENDOR_P[file]; ko(new Error(file)); }; document.head.appendChild(sc);
+  }));
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shuffleCopy = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const expFile = s => String(s || 'export').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'export';
+// fond de la diapo : couleur, trame de cahier, cahier ouvert (dessiné sur un canvas, réutilisé en PDF)
+function expBgCanvas(p, W, H) {
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), u = W / 1333;
+  g.fillStyle = '#' + (EXP_BG[p.bg] || 'FFFFFF'); g.fillRect(0, 0, W, H);
+  const line = (x1, y1, x2, y2, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+  const step = { lignes: 32, carreaux: 19, seyes: 8, points: 20 }[p.bg] * u;
+  if (step) {
+    if (p.bg === 'points') { g.fillStyle = '#9fcfe2'; for (let y = step; y < H; y += step) for (let x = step; x < W; x += step) { g.beginPath(); g.arc(x, y, 1.4 * u, 0, 7); g.fill(); } }
+    else {
+      for (let y = step, k = 1; y < H; y += step, k++) line(0, y, W, y, p.bg === 'seyes' ? (k % 4 ? '#e2f2f8' : '#a9d6e8') : '#d8eef6', u);
+      if (p.bg !== 'lignes') { const vs = p.bg === 'seyes' ? step * 4 : step; for (let x = vs; x < W; x += vs) line(x, 0, x, H, p.bg === 'seyes' ? '#a9d6e8' : '#d8eef6', u); }
+    }
+    line(63 * u, 0, 63 * u, H, 'rgba(232,80,122,.35)', 2 * u);
+    if (p.book) line(W / 2 + 63 * u, 0, W / 2 + 63 * u, H, 'rgba(232,80,122,.35)', 2 * u);
+  }
+  if (p.book) {
+    const gr = g.createLinearGradient(W / 2 - 26 * u, 0, W / 2 + 26 * u, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, 'rgba(0,0,0,.14)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(W / 2 - 26 * u, 0, 52 * u, H);
+    for (let y = 25 * u; y < H; y += 22 * u) { g.beginPath(); g.arc(W / 2, y, 4.5 * u, 0, 7); g.fillStyle = '#faf7f2'; g.fill(); g.strokeStyle = '#878787'; g.lineWidth = 1.2 * u; g.stroke(); }
+  }
+  return cv;
+}
+// texte riche (cleanHTML) → paragraphes de PptxGenJS (gras, italique, souligné, surlignage, listes)
+function htmlRuns(html, base) {
+  const out = [], root = document.createElement('div'); root.innerHTML = cleanHTML(html || '');
+  const HL = { gelb: 'F5C300', blau: '29B8D8', gruen: '8CC63F', orange: 'F07D00', pink: 'E8507A' };
+  let para = [];
+  const flush = opt => { if (!para.length) para.push({ text: '', options: {} }); para.forEach(r => { r.options = Object.assign({ align: 'left' }, base, r.options, opt || {}); }); para[para.length - 1].options.breakLine = true; out.push(...para); para = []; };
+  (function walk(n, st, lst) {
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3) { const t = c.textContent.replace(/\s+/g, ' '); if (t.trim() || para.length) para.push({ text: t, options: Object.assign({}, st) }); continue; }
+      if (c.nodeType !== 1) continue;
+      const tg = c.tagName.toLowerCase(), s2 = Object.assign({}, st);
+      if (tg === 'b' || tg === 'strong' || tg === 'th') s2.bold = true;
+      if (tg === 'i' || tg === 'em') s2.italic = true;
+      if (tg === 'u') s2.underline = { style: 'sng' };
+      const hl = (c.className || '').match && (c.className.match(/hl-(\w+)/) || [])[1]; if (hl && HL[hl]) s2.highlight = HL[hl];
+      if (tg === 'br') { flush(lst ? { bullet: lst === 'ol' ? { type: 'number' } : true } : null); continue; }
+      if (tg === 'ul' || tg === 'ol') { if (para.length) flush(); walk(c, s2, tg); continue; }
+      if (tg === 'li') { if (para.length) flush(); walk(c, s2, lst); flush({ bullet: lst === 'ol' ? { type: 'number' } : true, indentLevel: 0 }); continue; }
+      if (tg === 'td' || tg === 'th') { walk(c, s2, lst); para.push({ text: '\t', options: {} }); continue; }
+      if (tg === 'div' || tg === 'p' || tg === 'tr') { if (para.length) flush(); walk(c, s2, lst); if (para.length) flush(); continue; }
+      walk(c, s2, lst);
+    }
+  })(root, {}, null);
+  if (para.length) flush();
+  while (out.length && !out[out.length - 1].text.trim() && out.length > 1 && out[out.length - 2].options.breakLine) out.pop();
+  return out.length ? out : [{ text: '', options: base }];
+}
+// contenu modifiable d'un outil : { title, paras } ou { title, table }, + notes (solutions)
+function expNative(wd) {
+  const st = wd.state || {}, T0 = T('w_' + wd.type);
+  if (wd.type === 'text') return { title: T0, html: st.html || '', size: st.size || 26 };
+  if (wd.type === 'plan') { const it = (st.items || []).map(x => String(x.t || '')).filter(Boolean); if (!it.length && !st.title) return null; return { title: st.title || T0, lines: it.map(t => (st.mode === 'check' ? '☐ ' : '') + t), bullets: st.mode !== 'check' }; }
+  if (wd.type === 'flash') {
+    const L = st.listId && listById(st.listId), C = listCards(L ? L.text : st.text).slice(0, 40); if (!C.length) return null;
+    return { title: (L ? L.name : '') || T0, table: [[T('expFront'), T('expBack')], ...C.map(c => [c.f, c.b || ''])], head: true };
+  }
+  if (wd.type === 'exo') {
+    const L = st.listId && listById(st.listId), src = L ? L.text : ((st.texts && st.texts[st.kind]) || st.text || ''); if (!src.trim()) return null;
+    const title = T('exo_' + st.kind) || T0, lines = src.split('\n').map(l => l.trim()), full = lines.filter(Boolean), notes = T('exoSol') + ' :\n' + src;
+    const pairs = () => full.map(l => { const m = l.split(/\s*;\s*/); return [m[0], m.slice(1).join(' ; ')]; });
+    const hole = s => s.replace(/\*([^*]+)\*/g, '________');
+    switch (st.kind) {
+      case 'gap': return { title, lines: full.map(hole), notes };
+      case 'order': return { title, lines: full.some(l => l.includes('|')) ? full.map(l => shuffleCopy(l.split(/\s*\|\s*/)).join('  /  ')) : full.length > 1 ? shuffleCopy(full).map((l, i) => `${i + 1}. ${l}`) : [shuffleCopy(full[0].split(/\s+/)).join('  /  ')], notes };
+      case 'qcm': { const ln = []; src.split(/\n\s*\n/).forEach((bk, q) => { const r = bk.split('\n').map(x => x.trim()).filter(Boolean); if (!r.length) return; ln.push({ t: `${q + 1}. ${r[0]}`, b: true }); r.slice(1).forEach(o => ln.push('☐ ' + o.replace(/^\*\s*/, ''))); ln.push(''); }); return { title, lines: ln, notes }; }
+      case 'table': return { title, table: full.map(l => l.split(/\s*;\s*/).map(c => /^\*.*\*$/.test(c) ? '' : c)), head: true, notes };
+      case 'matrix': { const r = full.map(l => l.split(/\s*;\s*/)); return { title, table: r.map((c, i) => i === 0 ? c : [c[0], ...r[0].slice(1).map(() => '☐')]), head: true, notes }; }
+      case 'match': case 'memory': { const P = pairs(), R = shuffleCopy(P.map(x => x[1])); return { title, table: P.map((x, i) => [x[0], R[i]]), notes }; }
+      case 'quiz': return { title, table: pairs().map(x => [x[0], '']), notes };
+      case 'cross': return { title, table: pairs().map(x => [x[1] || '', x[0].replace(/\S/g, '_ ').trim()]), notes };
+      case 'hangman': return { title, lines: pairs().map(x => x[0].replace(/\S/g, '_ ').trim() + (x[1] ? `   (${x[1]})` : '')), notes };
+      case 'group': { const B = src.split(/\n\s*\n/).map(b => b.split('\n').map(x => x.trim()).filter(Boolean)).filter(b => b.length); return { title, lines: [shuffleCopy(B.flatMap(b => b.slice(1))).join('  ·  '), ''], table: [B.map(b => b[0]), B.map(() => ''), B.map(() => '')], head: true, notes }; }
+    }
+  }
+  return null;
+}
+// capture des pages : chaque page est affichée tour à tour, chaque outil photographié (html2canvas)
+async function expCapture(ids, needAll, onStep) {
+  const h2c = await loadVendor('html2canvas.min.js', 'html2canvas');
+  const keepCur = S.current, keepOpened = S.pages.map(p => p.opened), res = [];
+  document.body.classList.add('exp-cap');
+  try {
+    for (let n = 0; n < ids.length; n++) {
+      const i = S.pages.findIndex(p => p.id === ids[n]); if (i < 0) continue;
+      onStep && onStep(n + 1, ids.length);
+      S.current = i; renderBoard(); board.style.setProperty('--z', 1); await sleep(450);
+      const p = S.pages[i], items = [];
+      for (const wd of p.widgets.slice().sort((a, b) => (a.z || 0) - (b.z || 0))) {
+        const nat = needAll ? null : expNative(wd), m = mounted.get(wd.id); let img = null;
+        if (!nat && m) {
+          if (wd.type === 'image' && /^data:image\//.test(wd.state.src || '')) { const im = new Image(); im.src = wd.state.src; try { await im.decode(); img = { src: wd.state.src, w: im.naturalWidth, h: im.naturalHeight }; } catch (e) { } }
+          if (!img) try { const cv = await h2c(m.el, { backgroundColor: null, scale: 2, useCORS: true, logging: false }); img = { src: cv.toDataURL('image/png'), w: cv.width, h: cv.height, cv }; } catch (e) { console.warn('capture', e); }
+        }
+        items.push({ wd, nat, img });
+      }
+      res.push({ p, i, name: pageName(p, i), items });
+    }
+  } finally {
+    document.body.classList.remove('exp-cap'); S.pages.forEach((p, j) => { if (keepOpened[j] === undefined) delete p.opened; else p.opened = keepOpened[j]; });
+    S.current = Math.min(keepCur, S.pages.length - 1); renderBoard(); renderTabs(); save();
+  }
+  return res;
+}
+// position de chaque outil sur la diapo (pouces) : même disposition que sur le tableau
+function expLayout(pg) {
+  const p = pg.p, r = p.ref && p.ref.w > 50 ? p.ref : (() => { const b = boardBox(); return { w: b.W, h: b.H }; })();
+  const W0 = Math.max(r.w, ...p.widgets.map(w => w.x + w.w)), H0 = Math.max(r.h, ...p.widgets.map(w => w.y + w.h));
+  const X0 = .45, Y0 = 1.15, AW = EXP_W - .9, AH = EXP_H - 1.45, k = Math.min(AW / W0, AH / H0), ox = X0 + (AW - W0 * k) / 2;
+  return { k, box: wd => ({ x: ox + Math.max(0, wd.x) * k, y: Y0 + Math.max(0, wd.y) * k, w: wd.w * k, h: wd.h * k }) };
+}
+const fitIn = (b, w, h) => { const s = Math.min(b.w / w, b.h / h); return { x: b.x + (b.w - w * s) / 2, y: b.y + (b.h - h * s) / 2, w: w * s, h: h * s }; };
+function expWait(on) {
+  let n = $('#expWait'); if (!on) { if (n) n.remove(); return; }
+  if (!n) { n = h(`<div class="exp-wait" id="expWait" role="status" aria-live="polite"><div class="empty-card"><b></b></div></div>`); document.body.appendChild(n); }
+  $('b', n).textContent = on;
+}
+async function exportPptx(ids, opt) {
+  opt = opt || {}; ids = (ids || []).filter(id => S.pages.some(p => p.id === id)); if (!ids.length) return false;
+  try {
+    expWait(T('expWorking'));
+    const Pptx = await loadVendor('pptxgen.bundle.js', 'PptxGenJS');
+    const pages = await expCapture(ids, false, (n, m) => expWait(`${T('expWorking')} ${n} / ${m}`));
+    const pptx = new Pptx(); pptx.layout = 'LAYOUT_WIDE'; pptx.title = opt.name || pages[0].name; pptx.theme = { headFontFace: EXP_FONT, bodyFontFace: EXP_FONT };
+    for (const pg of pages) {
+      const s = pptx.addSlide(), p = pg.p, dark = EXP_DARK.has(p.bg), L = expLayout(pg);
+      if (p.bg === 'image' && p.bgImg) s.background = { data: p.bgImg };
+      else if (p.book || TRAME_BGS.includes(p.bg)) s.background = { data: expBgCanvas(p, 1600, 900).toDataURL('image/png') };
+      else s.background = { color: EXP_BG[p.bg] || 'FFFFFF' };
+      s.addText(pg.name, { x: .45, y: .3, w: EXP_W - .9, h: .6, fontFace: EXP_FONT, fontSize: 28, bold: true, color: dark ? 'FFFFFF' : '88004A', valign: 'bottom', margin: 0 });
+      s.addShape(pptx.ShapeType.rect, { x: .45, y: .95, w: 1.4, h: .07, fill: { color: dark ? 'FFFFFF' : '88004A' }, line: { type: 'none' } });
+      const notes = [];
+      for (const it of pg.items) {
+        const b = L.box(it.wd);
+        if (it.nat) {
+          const col = EXP_HEX[it.wd.color] || 'B2B2B2', hh = Math.min(.42, Math.max(.26, b.h * .14)), fs = Math.max(8, Math.min(28, (it.nat.size || 22) * L.k * 72));
+          s.addShape(pptx.ShapeType.roundRect, { x: b.x, y: b.y, w: b.w, h: b.h, fill: { color: 'FFFFFF' }, line: { color: col, width: 2.5 }, rectRadius: .12 });
+          s.addText(it.nat.title, { x: b.x, y: b.y, w: b.w, h: hh, fill: { color: col }, color: it.wd.color === 'rot' ? 'FFFFFF' : '000000', fontFace: EXP_FONT, fontSize: Math.max(9, Math.min(16, hh * 34)), bold: true, margin: [0, 8, 0, 8], valign: 'middle' });
+          const cb = { x: b.x + .08, y: b.y + hh + .06, w: b.w - .16, h: b.h - hh - .12 }, base = { fontFace: EXP_FONT, fontSize: fs, color: '000000' };
+          let ty = cb.y, th = cb.h;
+          if (it.nat.html !== undefined) s.addText(htmlRuns(it.nat.html, base), { x: cb.x, y: cb.y, w: cb.w, h: cb.h, valign: 'top', fit: 'shrink', margin: 4 });
+          if (it.nat.lines) {
+            const lfs = Math.max(8, Math.min(24, (cb.h * 72) / Math.max(4, it.nat.lines.length * 1.6 + (it.nat.table ? it.nat.table.length * 1.8 : 0))));
+            const runs = it.nat.lines.map(l => ({ text: typeof l === 'string' ? l : l.t, options: Object.assign({}, base, { fontSize: lfs, bold: typeof l === 'object' && l.b, breakLine: true }, it.nat.bullets ? { bullet: true } : {}) }));
+            const lh = it.nat.table ? Math.min(cb.h * .45, (it.nat.lines.length * 1.5 * lfs) / 72 + .1) : cb.h;
+            s.addText(runs, { x: cb.x, y: cb.y, w: cb.w, h: lh, valign: 'top', fit: 'shrink', margin: 4 }); ty = cb.y + lh; th = cb.h - lh;
+          }
+          if (it.nat.table) {
+            const rows = it.nat.table, nc = Math.max(...rows.map(r => r.length)), tfs = Math.max(7, Math.min(20, (th * 72) / (rows.length * 1.9)));
+            s.addTable(rows.map((r, ri) => Array.from({ length: nc }, (_, ci) => ({ text: String(r[ci] ?? ''), options: ri === 0 && it.nat.head ? { bold: true, fill: { color: 'DADADA' } } : {} }))),
+              { x: cb.x, y: ty, w: cb.w, colW: Array(nc).fill(cb.w / nc), fontFace: EXP_FONT, fontSize: tfs, color: '000000', border: { type: 'solid', color: '878787', pt: .75 }, margin: .04, valign: 'middle', rowH: Math.min(.5, th / rows.length) });
+          }
+          if (it.nat.notes) notes.push(`${it.nat.title}\n${it.nat.notes}`);
+        } else if (it.img) { const f = fitIn(b, it.img.w, it.img.h); s.addImage({ data: it.img.src, x: f.x, y: f.y, w: f.w, h: f.h }); }
+      }
+      if (notes.length) s.addNotes(notes.join('\n\n'));
+    }
+    await pptx.writeFile({ fileName: expFile(opt.name || pages[0].name) + '.pptx' });
+    return true;
+  } catch (e) { console.error(e); alertBox(T('expErr')); return false; }
+  finally { expWait(false); }
+}
+async function exportPdfPages(ids, opt) {
+  opt = opt || {}; ids = (ids || []).filter(id => S.pages.some(p => p.id === id)); if (!ids.length) return false;
+  try {
+    expWait(T('expWorking'));
+    const J = await loadVendor('jspdf.umd.min.js', 'jspdf');
+    const pages = await expCapture(ids, true, (n, m) => expWait(`${T('expWorking')} ${n} / ${m}`));
+    const doc = new J.jsPDF({ orientation: 'landscape', unit: 'in', format: [EXP_W, EXP_H], compress: true });
+    const PX = 150, CW = Math.round(EXP_W * PX), CH = Math.round(EXP_H * PX);
+    for (let n = 0; n < pages.length; n++) {
+      const pg = pages[n], p = pg.p, L = expLayout(pg), cv = expBgCanvas(p, CW, CH), g = cv.getContext('2d');
+      if (p.bg === 'image' && p.bgImg) { const im = new Image(); im.src = p.bgImg; try { await im.decode(); const s = Math.max(CW / im.naturalWidth, CH / im.naturalHeight); g.drawImage(im, (CW - im.naturalWidth * s) / 2, (CH - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s); } catch (e) { } }
+      const dark = EXP_DARK.has(p.bg); g.fillStyle = dark ? '#fff' : '#88004A'; g.font = `700 ${Math.round(.42 * PX)}px "${EXP_FONT}", Verdana, sans-serif`; g.textBaseline = 'alphabetic';
+      g.fillText(pg.name, .45 * PX, .85 * PX, (EXP_W - .9) * PX); g.fillRect(.45 * PX, .95 * PX, 1.4 * PX, .07 * PX);
+      for (const it of pg.items) { if (!it.img) continue; const f = fitIn(L.box(it.wd), it.img.w, it.img.h); const im = it.img.cv || await (async () => { const x = new Image(); x.src = it.img.src; await x.decode(); return x; })(); g.drawImage(im, f.x * PX, f.y * PX, f.w * PX, f.h * PX); }
+      if (n) doc.addPage([EXP_W, EXP_H], 'landscape');
+      doc.addImage(cv.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, EXP_W, EXP_H);
+    }
+    doc.save(expFile(opt.name || pages[0].name) + '.pdf');
+    return true;
+  } catch (e) { console.error(e); alertBox(T('expErr')); return false; }
+  finally { expWait(false); }
+}
+// fenêtre « Exporter » : pages du cours à cocher, puis PowerPoint ou PDF
+function exportDlg(courseId) {
+  const L = S.pages.map((p, i) => ({ p, i })).filter(({ p }) => p.course === courseId), c = courseById(courseId);
+  openDlg(`<h2>${T('expTitle')}</h2><p class="lbl-s" style="margin-top:0">${T('expHint')}</p>
+    <div class="sh-pages">${L.map(({ p, i }) => `<label class="chk"><input type="checkbox" data-pid="${p.id}" ${i === S.current || L.length <= 12 ? 'checked' : ''}> ${esc(pageName(p, i))}</label>`).join('')}</div>
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn btn--ghost" data-x="pdf">PDF ↓</button><button class="btn" data-x="pptx">PowerPoint ↓</button></div>`, body => {
+    body.onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return;
+      const ids = [...body.querySelectorAll('[data-pid]:checked')].map(x => x.dataset.pid); if (!ids.length) return;
+      const name = ids.length > 1 && c ? courseName(c) : ''; closeDlg();
+      (b.dataset.x === 'pptx' ? exportPptx : exportPdfPages)(ids, { name }); };
+  });
+}
+
 /* =====================================================================
    PAGES ET WIDGETS À L'ÉCRAN
    ===================================================================== */
@@ -3336,6 +3554,7 @@ function pageMenu(i) {
       <button class="btn btn--ghost btn--s" data-m="dup">${T('duplicate')}</button>
       <button class="btn btn--ghost btn--s" data-m="tpl" ${p.widgets.length ? '' : 'disabled'}>${T('saveTpl')}</button>
       <button class="btn btn--ghost btn--s" data-m="share">${T('share')} ↗</button>
+      <button class="btn btn--ghost btn--s" data-m="export" title="${T('expHint')}">${T('expBtn')} ↓</button>
       <button class="btn btn--ghost btn--s" data-m="tidy" ${p.widgets.length ? '' : 'disabled'}>${T('tidyPage')}</button>
       <button class="btn btn--ghost btn--s" data-m="catcol" ${p.widgets.length ? '' : 'disabled'} title="${T('catColHint')}">${T('catCol')}</button>
       <button class="btn btn--ghost btn--s" data-m="clear">${T('clearPage')}</button>
@@ -3359,6 +3578,7 @@ function pageMenu(i) {
       if (m === 'tidy') tidyPage(p);
       if (m === 'catcol') p.widgets.forEach(w => { if (CAT_COLOR[w.type]) w.color = CAT_COLOR[w.type]; }); // couleurs seulement, positions inchangées
       if (m === 'share') { closeDlg(); save(); renderTabs(); shareDlg(p.course); return; }
+      if (m === 'export') { closeDlg(); save(); renderTabs(); exportDlg(p.course); return; }
       if (m === 'dup') { const c = JSON.parse(JSON.stringify(p)); c.id = uid(); c.name = (p.name || pageName(p, i)) + ' (2)'; c.widgets.forEach(w => w.id = uid()); S.pages.splice(i + 1, 0, c); S.current = i + 1; }
       if (m === 'clear') { closeDlg(); if (await confirmBox(T('clearPageQ'))) { p.widgets = []; } }
       if (m === 'del') { closeDlg(); if (await confirmBox(T('deletePageQ').replace('{p}', esc(pageName(p, i))), T('deletePage'))) { S.pages.splice(i, 1); S.current = Math.max(0, Math.min(S.current, S.pages.length - 1)); } }
@@ -3862,7 +4082,10 @@ function applyRO() { document.body.classList.toggle('ro', !HOME && isRO()); }
 
 /* ---------- API partagée avec prof.js ---------- */
 window.DidacApp = {
-  T, esc, cleanHTML, uid, h, $, LS, ICON, pad, todayISO, locale, download, exportPDF, openDlg, closeDlg, confirmBox, openClasses,
+  T, esc, cleanHTML, uid, h, $, LS, ICON, pad, todayISO, locale, download, openDlg,
+  exportPDF(a, t) { return Array.isArray(a) ? exportPdfPages(a, t) : exportPDF(a, t); }, // (html, titre) : texte ; ([ids de pages], { name }) : pages en PDF 16:9
+  exportPptx, exportDlg, // ([ids de pages], { name }) → promesse true/false ; fenêtre de choix des pages d'un cours
+ closeDlg, confirmBox, openClasses,
   get state() { return S; }, WIDGETS, classById, save, addWidget, iconPicker, exportBoard,
   mountCalc, SciCalc, // calculatrice scientifique réutilisable (Mon cahier)
   receiveFile, // page élève : importer un fichier .didac du prof
@@ -3940,6 +4163,7 @@ function spaceMenu(i) {
     <div class="row">
       <button class="btn btn--ghost btn--s" data-m="up" ${k <= 0 ? 'disabled' : ''}>↑ ${T('moveUp')}</button>
       <button class="btn btn--ghost btn--s" data-m="down" ${k >= L.length - 1 ? 'disabled' : ''}>↓ ${T('moveDown')}</button>
+      <button class="btn btn--ghost btn--s" data-m="export">${T('expBtn')} ↓</button>
       <button class="btn btn--ghost btn--s" data-m="clear" ${p.widgets.length ? '' : 'disabled'}>${T('clearPage')}</button>
       <button class="btn btn--black btn--s" data-m="del" ${L.length < 2 ? 'disabled' : ''}>${T('deletePage')}</button>
     </div>
@@ -3949,6 +4173,7 @@ function spaceMenu(i) {
     body.onclick = async e => {
       const b = e.target.closest('[data-m]'); if (!b) return;
       p.name = inp.value.trim().slice(0, 80); const m = b.dataset.m;
+      if (m === 'export') { closeDlg(); save(); renderTabs(); exportDlg(SPACE); return; }
       if (m === 'up' || m === 'down') { const j = L[k + (m === 'up' ? -1 : 1)]; if (j !== undefined) { [S.pages[i], S.pages[j]] = [S.pages[j], S.pages[i]]; S.current = j; } }
       if (m === 'clear') { closeDlg(); if (await confirmBox(T('clearPageQ'))) p.widgets = []; }
       if (m === 'del') { closeDlg(); if (await confirmBox(T('deletePageQ').replace('{p}', esc(pageName(p, i))), T('deletePage'))) { S.pages.splice(i, 1); const R = S.pages.map((q, j) => j).filter(j => S.pages[j].course === SPACE); S.current = R[Math.max(0, Math.min(k, R.length - 1))] ?? 0; } }
