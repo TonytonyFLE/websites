@@ -3586,6 +3586,7 @@ function pageMenu(i) {
       <button class="btn btn--ghost btn--s" data-m="pin">${isPinned(p) ? '★ ' + T('unpinTab') : '☆ ' + T('pinTab')}</button>
       <button class="btn btn--ghost btn--s" data-m="dup">${T('duplicate')}</button>
       <button class="btn btn--ghost btn--s" data-m="tpl" ${p.widgets.length ? '' : 'disabled'}>${T('saveTpl')}</button>
+      <button class="btn btn--ghost btn--s" data-m="applyTpl">${T('tplApply')}</button>
       <button class="btn btn--ghost btn--s" data-m="share">${T('share')} ↗</button>
       <button class="btn btn--ghost btn--s" data-m="export" title="${T('expHint')}">${T('expBtn')} ↓</button>
       <button class="btn btn--ghost btn--s" data-m="tidy" ${p.widgets.length ? '' : 'disabled'}>${T('tidyPage')}</button>
@@ -3607,6 +3608,7 @@ function pageMenu(i) {
       if (m === 'refHere') { const r = board.getBoundingClientRect(); if (r.width >= 50 && r.height >= 50) p.ref = { w: Math.round(r.width), h: Math.round(r.height) }; }
       if (m === 'left' || m === 'right') { const j = sib(m === 'left' ? -1 : 1); if (j >= 0) { [S.pages[i], S.pages[j]] = [S.pages[j], S.pages[i]]; S.current = j; } }
       if (m === 'tpl') { save(); renderTabs(); saveAsTemplate(i); return; }
+      if (m === 'applyTpl') { closeDlg(); save(); renderTabs(); openTemplates(i); return; }
       if (m === 'pin') p.pinned = !isPinned(p);
       if (m === 'tidy') tidyPage(p);
       if (m === 'catcol') p.widgets.forEach(w => { if (CAT_COLOR[w.type]) w.color = CAT_COLOR[w.type]; }); // couleurs seulement, positions inchangées
@@ -3649,17 +3651,35 @@ const BUILTIN_TPL = [
     ['timer', .34, .03, .36, .50, () => ({ dur: 2700, remaining: 2700 })],
     ['work', .72, .03, .26, .40, () => ({ vol: 0, soc: 0, act: 2 })],
     ['light', .02, .47, .14, .48, () => ({ on: 0 })],
-    ['text', .18, .57, .52, .38, () => ({})]] }];
+    ['text', .18, .57, .52, .38, () => ({})]] },
+  { id: 'b-lignes', name: 'tpl_lignes', desc: 'tpl_lignes_d', bg: 'lignes', book: true, widgets: [
+    ['text', .05, .04, .42, .88, () => ({ onTrame: true, size: 22, html: '' })],
+    ['text', .55, .04, .42, .88, () => ({ onTrame: true, size: 22, html: '' })]] },
+  { id: 'b-seyes', name: 'tpl_seyes', desc: 'tpl_seyes_d', bg: 'seyes', widgets: [
+    ['text', .05, .04, .9, .14, () => ({ onTrame: true, size: 40, html: '' })],
+    ['text', .05, .2, .9, .74, () => ({ onTrame: true, size: 22, html: '' })]] },
+  { id: 'b-carreaux', name: 'tpl_carreaux', desc: 'tpl_carreaux_d', bg: 'carreaux', widgets: [
+    ['text', .05, .04, .55, .88, () => ({ onTrame: true, size: 22, html: '' })],
+    ['calc', .64, .04, .33, .6, () => ({})]] }];
 function boardBox() { const r = board.getBoundingClientRect(); return { W: Math.max(600, r.width), H: Math.max(400, r.height) }; }
-function pageFromTemplate(tpl) {
-  const { W, H } = boardBox();
-  const p = newPage(tpl.builtin ? T(tpl.name) : tpl.name); p.bg = tpl.bg || 'blanc'; if (tpl.bgImg) p.bgImg = tpl.bgImg; if (tpl.glass) p.glass = true; if (tpl.book) p.book = true; p.ref = { w: Math.round(W), h: Math.round(H) };
-  p.widgets = tpl.widgets.filter(w => WIDGETS[w[0]]).map(([type, x, y, w, h, st]) => {
+function tplWidgets(tpl, p, W, H) {
+  return tpl.widgets.filter(w => WIDGETS[w[0]] && (!SPACE || STUDENT_TOOLS.includes(w[0]))).map(([type, x, y, w, h, st]) => {
     const wd = { id: uid(), type, x: Math.round(x * W), y: Math.round(y * H), w: Math.round(w * W), h: Math.round(h * H), z: ++S.z,
       state: Object.assign(WIDGETS[type].init(), typeof st === 'function' ? st() : JSON.parse(JSON.stringify(st || {}))) };
     clampBox(wd, { W, H }); if (wd.type === 'text' && wd.state.onTrame && (TRAME_LINE[p.bg])) { const L = TRAME_LINE[p.bg]; wd.y = Math.round(wd.y / L) * L; wd.h = Math.max(L, Math.round(wd.h / L) * L); if (Math.abs(wd.x - TRAME_MARGIN) < 40) wd.x = TRAME_MARGIN + 2; }
     return withCatColor(wd);
   });
+}
+// appliquer un modèle à une page existante : fond (+ cahier ouvert, verre) ; outils du modèle ajoutés par-dessus si demandé
+function applyTemplate(p, tpl, withWidgets) {
+  p.bg = tpl.bg || 'blanc'; if (tpl.bgImg) p.bgImg = tpl.bgImg; else delete p.bgImg;
+  if (tpl.glass) p.glass = true; else delete p.glass; if (tpl.book) p.book = true; else delete p.book;
+  if (withWidgets) { const r = p.ref && p.ref.w > 50 ? { W: p.ref.w, H: p.ref.h } : boardBox(); p.widgets.push(...tplWidgets(tpl, p, r.W, r.H)); }
+}
+function pageFromTemplate(tpl) {
+  const { W, H } = boardBox();
+  const p = newPage(tpl.builtin ? T(tpl.name) : tpl.name); p.bg = tpl.bg || 'blanc'; if (tpl.bgImg) p.bgImg = tpl.bgImg; if (tpl.glass) p.glass = true; if (tpl.book) p.book = true; p.ref = { w: Math.round(W), h: Math.round(H) };
+  p.widgets = tplWidgets(tpl, p, W, H);
   return p;
 }
 function saveAsTemplate(i) {
@@ -3681,26 +3701,36 @@ function saveAsTemplate(i) {
     $('#tplOk', body).onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
   });
 }
-function openTemplates() {
+function openTemplates(applyIdx) {
+  const ap = Number.isInteger(applyIdx) && S.pages[applyIdx] ? S.pages[applyIdx] : null;
   const icons = t => [...new Set(t.widgets.map(w => w[0]))].filter(ty => WIDGETS[ty]).slice(0, 7).map(ty => WIDGETS[ty].icon ? ICON(WIDGETS[ty].icon) : `<span class="glyph">${WIDGETS[ty].glyph}</span>`).join('');
   const card = (t, mine) => `<div class="tpl-card"><button class="tpl-use" data-tpl="${t.id}"><b>${esc(mine ? t.name : T(t.name))}</b><span class="lbl-s">${mine ? T('nTools').replace('{n}', t.widgets.length) : T(t.desc)}</span><span class="cat-ic">${icons(t)}</span></button>
     ${mine ? `<button class="w-x" data-tpldel="${t.id}" title="${T('delete')}" aria-label="${T('delete')} ${esc(t.name)}">×</button>` : ''}</div>`;
   const mine = S.templates || [];
-  openDlg(`<h2>${T('templates')}</h2>
-    <p class="lbl-s" style="margin:0">${T('templatesHint')}</p>
-    <h3 class="tpl-h">${T('tplBuiltin')}</h3><div class="tpl-grid">${BUILTIN_TPL.map(t => card(t, false)).join('')}</div>
+  openDlg(`<h2>${ap ? T('tplApply') : T('templates')}</h2>
+    <p class="lbl-s" style="margin:0">${ap ? T('tplApplyHint') : T('templatesHint')}</p>
+    <h3 class="tpl-h">${T('tplBuiltin')}</h3><div class="tpl-grid">${BUILTIN_TPL.filter(t => !SPACE || t.widgets.every(w => STUDENT_TOOLS.includes(w[0]))).map(t => card(t, false)).join('')}</div>
     <h3 class="tpl-h">${T('tplMine')}</h3>${mine.length ? `<div class="tpl-grid">${mine.map(t => card(t, true)).join('')}</div>` : `<p class="lbl-s" style="margin:0">${T('tplMineEmpty')}</p>`}
     <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('close')}</button></div>`, body => {
     body.onclick = async e => {
       const u = e.target.closest('[data-tpl]');
       if (u) { const id = u.dataset.tpl, b0 = BUILTIN_TPL.find(t => t.id === id), t = b0 ? Object.assign({ builtin: true }, b0) : mine.find(x => x.id === id); if (!t) return;
-        closeDlg(); pageFromTemplate(t); S.current = S.pages.length - 1; save(); renderBoard(); renderTabs(); return; }
+        closeDlg();
+        if (ap) { let all = true; if (ap.widgets.length && t.widgets.length) { all = await choiceBox(T('tplApplyQ'), [[T('tplApplyAll'), true], [T('tplApplyBg'), false]]); if (all === null) return; }
+          applyTemplate(ap, t, all); S.current = S.pages.indexOf(ap); save(); renderBoard(); renderTabs(); if (SPACE) spaceEvt(); return; }
+        pageFromTemplate(t); S.current = S.pages.length - 1; save(); renderBoard(); renderTabs(); return; }
       const d = e.target.closest('[data-tpldel]');
-      if (d) { const t = mine.find(x => x.id === d.dataset.tpldel); if (t && await confirmBox(T('tplDelQ').replace('{n}', esc(t.name)), T('delete'))) { S.templates = S.templates.filter(x => x !== t); save(); } openTemplates(); }
+      if (d) { const t = mine.find(x => x.id === d.dataset.tpldel); if (t && await confirmBox(T('tplDelQ').replace('{n}', esc(t.name)), T('delete'))) { S.templates = S.templates.filter(x => x !== t); save(); } openTemplates(applyIdx); }
     };
   }, true);
 }
 
+function choiceBox(q, opts) { // [[libellé, valeur]…] → promesse : valeur, ou null si annulé
+  return new Promise(res => { let done = false; const fin = v => { if (done) return; done = true; res(v); };
+    openDlg(`<p>${q}</p><div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button>${opts.map(([l], i) => `<button class="btn ${i ? 'btn--ghost' : ''}" data-ch="${i}">${esc(l)}</button>`).join('')}</div>`, body => {
+      body.onclick = e => { const b = e.target.closest('[data-ch]'); if (b) { fin(opts[+b.dataset.ch][1]); closeDlg(); } };
+      const onC = () => { if (dlg.open) return; dlg.removeEventListener('close', onC); fin(null); }; dlg.addEventListener('close', onC); }); }); // l'ancienne fenêtre peut encore envoyer son « close » : on l'ignore tant que celle-ci est ouverte
+}
 /* ---------- Rappel de sauvegarde (toutes les données vivent dans ce navigateur) ---------- */
 const BACKUP_DAYS = 14, DAY = 864e5;
 function toast(html, actions) {
@@ -4118,7 +4148,9 @@ function applyRO() { document.body.classList.toggle('ro', !HOME && isRO()); }
 window.DidacApp = {
   T, esc, cleanHTML, uid, h, $, LS, ICON, pad, todayISO, locale, download, openDlg,
   exportPDF(a, t) { return Array.isArray(a) ? exportPdfPages(a, t) : exportPDF(a, t); }, // (html, titre) : texte ; ([ids de pages], { name }) : pages en PDF 16:9
-  exportPptx, exportDlg, // ([ids de pages], { name }) → promesse true/false ; fenêtre de choix des pages d'un cours
+  exportPptx, exportDlg,
+  openTemplates, applyTemplate(pageId, tpl, withWidgets) { const p = S.pages.find(x => x.id === pageId); if (!p || !tpl) return false; applyTemplate(p, Object.assign({ widgets: [] }, tpl), !!withWidgets); save(); if (p === page()) renderBoard(); return true; }, // openTemplates(indexDePage) = appliquer à cette page
+ // ([ids de pages], { name }) → promesse true/false ; fenêtre de choix des pages d'un cours
  closeDlg, confirmBox, openClasses,
   get state() { return S; }, WIDGETS, classById, save, addWidget, iconPicker, exportBoard,
   mountCalc, SciCalc, // calculatrice scientifique réutilisable (Mon cahier)
@@ -4197,6 +4229,8 @@ function spaceMenu(i) {
     <div class="row">
       <button class="btn btn--ghost btn--s" data-m="up" ${k <= 0 ? 'disabled' : ''}>↑ ${T('moveUp')}</button>
       <button class="btn btn--ghost btn--s" data-m="down" ${k >= L.length - 1 ? 'disabled' : ''}>↓ ${T('moveDown')}</button>
+      <button class="btn btn--ghost btn--s" data-m="applyTpl">${T('tplApply')}</button>
+      <button class="btn btn--ghost btn--s" data-m="saveTpl" ${p.widgets.length ? '' : 'disabled'}>${T('saveTpl')}</button>
       <button class="btn btn--ghost btn--s" data-m="export">${T('expBtn')} ↓</button>
       <button class="btn btn--ghost btn--s" data-m="clear" ${p.widgets.length ? '' : 'disabled'}>${T('clearPage')}</button>
       <button class="btn btn--black btn--s" data-m="del" ${L.length < 2 ? 'disabled' : ''}>${T('deletePage')}</button>
@@ -4208,6 +4242,8 @@ function spaceMenu(i) {
       const b = e.target.closest('[data-m]'); if (!b) return;
       p.name = inp.value.trim().slice(0, 80); const m = b.dataset.m;
       if (m === 'export') { closeDlg(); save(); renderTabs(); exportDlg(SPACE); return; }
+      if (m === 'applyTpl') { closeDlg(); save(); renderTabs(); openTemplates(i); return; }
+      if (m === 'saveTpl') { closeDlg(); save(); renderTabs(); saveAsTemplate(i); return; }
       if (m === 'up' || m === 'down') { const j = L[k + (m === 'up' ? -1 : 1)]; if (j !== undefined) { [S.pages[i], S.pages[j]] = [S.pages[j], S.pages[i]]; S.current = j; } }
       if (m === 'clear') { closeDlg(); if (await confirmBox(T('clearPageQ'))) p.widgets = []; }
       if (m === 'del') { closeDlg(); if (await confirmBox(T('deletePageQ').replace('{p}', esc(pageName(p, i))), T('deletePage'))) { S.pages.splice(i, 1); const R = S.pages.map((q, j) => j).filter(j => S.pages[j].course === SPACE); S.current = R[Math.max(0, Math.min(k, R.length - 1))] ?? 0; } }

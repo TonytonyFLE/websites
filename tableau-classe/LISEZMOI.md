@@ -359,3 +359,9 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.40.2 (3.12.2026)
 - Texte sur la trame posé tout en haut (ou tout en bas) du tableau : l’en-tête (déplacer, couleur, ×) s’affiche à l’intérieur, en haut à droite, et la barre de mise en forme passe au-dessus quand elle sortirait en bas. Plus d’en-tête caché sous le bandeau.
+
+## v1.41.0 (3.12.2026)
+- « Appliquer un modèle » dans le menu de la page (prof et espace élève) : le fond du modèle (trame, cahier ouvert, verre) remplace celui de la page ; si la page a déjà des outils, on choisit « Fond + outils (ajoutés) » ou « Fond seulement ».
+- Nouveaux modèles intégrés : Cahier à lignes ouvert, Seyès (titre + texte sur les lignes), Petits carreaux + calculatrice.
+- Espace élève : « Enregistrer comme modèle » dans le menu de la page ; seuls les modèles avec les outils élèves sont proposés.
+- API : DidacApp.openTemplates(indexDePage), DidacApp.applyTemplate(idPage, modèle, avecOutils).
