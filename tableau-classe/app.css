@@ -1504,3 +1504,40 @@ body.exp-cap .w.w--trame .tx-tools { display: none !important; }
 .dr-selbar { position: absolute; z-index: 5; display: flex; gap: 2px; background: var(--d-blanc); border: 2px solid var(--d-noir); border-radius: 999px; padding: 2px 6px; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
 .dr-selbar[hidden] { display: none; }
 .dr-selbar .tb { font-size: 16px; }
+
+/* v1.46.1 : minuteur, Démarrer/Pause au centre de l'anneau */
+.timer-rw { position: relative; flex: none; display: grid; place-items: center; }
+.timer-rw .timer-ring { grid-area: 1 / 1; }
+.timer-play { grid-area: 1 / 1; appearance: none; border: 0; border-radius: 50%; width: 52%; aspect-ratio: 1; display: grid; place-items: center; background: var(--d-rot); color: var(--d-blanc); cursor: pointer; padding: 0; }
+.timer-play svg { width: 48%; height: 48%; fill: currentColor; }
+.timer-play[data-on="false"] svg { margin-left: 8%; }
+.timer-play:hover { filter: brightness(1.15); }
+.timer-play:focus-visible { outline: 3px solid var(--d-noir); outline-offset: 2px; }
+
+/* v1.46.1 : en-têtes étroits : les boutons texte deviennent des icônes, le titre se raccourcit */
+.w-head { container-type: inline-size; }
+.w-head > :not(.w-title) { flex: none; }
+.w-oi { display: none; }
+@container (max-width: 430px) {
+  .w-head .w-opt:has(.w-oi) { padding: 2px 7px; font-size: 15px; line-height: 1; }
+  .w-head .w-ol { display: none; } .w-head .w-oi { display: inline; }
+}
+@container (max-width: 240px) { .w-head .w-title { font-size: 10px; letter-spacing: .04em; } }
+/* v1.46.1 : horaire auto et minuteur étroits */
+.sch-left { font-size: clamp(14px, min(20cqh, calc(var(--room) / (var(--nch, 5) * .7))), 180px); }
+.w.is-compact .sch-left { font-size: clamp(14px, min(36cqh, calc(var(--room) / (var(--nch, 5) * .7))), 220px); }
+.sch-kind, .sch-next { font-size: clamp(13px, min(5.5cqw, 6cqh), 24px); }
+.sch-title { font-size: clamp(16px, min(9cqh, 10cqw), 48px); }
+@container (max-width: 340px) and (max-height: 199px) {
+  .w[data-type="timer"] .timer-ring { display: block; }
+  .w[data-type="timer"] .timer-row { --ringw: min(70cqh, 30cqw); --room: calc(100cqw - var(--ringw) - 30px); gap: 2cqw; }
+}
+@container (max-width: 340px) and (min-height: 200px) {
+  .w[data-type="timer"] .timer-row { flex-direction: column; justify-content: center; gap: 4px; padding: 6px 8px 0; --room: calc(100cqw - 20px); }
+  .w[data-type="timer"] .timer-row { --ringw: clamp(48px, min(34cqh, 55cqw), 400px); }
+  .w[data-type="timer"] .timer-ring { display: block; }
+  .w[data-type="timer"] .timer-row .timer-disp { font-size: clamp(14px, min(24cqh, calc(var(--room) / (var(--nch, 5) * .7))), 220px); }
+  .w[data-type="timer"].is-compact .timer-row .timer-disp { font-size: clamp(14px, min(34cqh, calc(var(--room) / (var(--nch, 5) * .7))), 240px); }
+}
+@container (max-height: 240px) { .w[data-type="timer"]:not(.show-set) .ctl.full-only { display: none; } }
+@container (max-width: 300px) { .w-head { gap: 4px; padding-left: 8px; } .w-head .w-opt { padding: 2px 6px; } }

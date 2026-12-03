@@ -296,13 +296,12 @@ const WIDGETS = {
     glyph: '5:00', w: 420, h: 300, compact: true, sets: true, init: () => ({ dur: 300, remaining: 300, endAt: null, compact: false }),
     mount(b, wd, ctx) {
       const st = wd.state;
-      b.innerHTML = `<div class="timer-row"><svg class="timer-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#DADADA" stroke-width="10"/><circle class="ring" cx="50" cy="50" r="42" fill="none" stroke="#88004A" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 50 50)"/></svg><div class="big" data-role="main"></div></div>
+      b.innerHTML = `<div class="timer-row"><span class="timer-rw"><svg class="timer-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#DADADA" stroke-width="10"/><circle class="ring" cx="50" cy="50" r="42" fill="none" stroke="#88004A" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 50 50)"/></svg><button class="timer-play" data-act="go"></button></span><div class="big" data-role="main"></div></div>
         <div class="ctl full-only w-set">
           ${[1, 2, 5, 10, 15].map(m => `<button class="btn btn--s btn--ghost" data-m="${m}">${m} min</button>`).join('')}
         </div>
         <div class="ctl full-only" style="padding-top:0">
           <button class="btn btn--ghost w-set" data-act="minus" aria-label="−1 min">−1</button>
-          <button class="btn" data-act="go"></button>
           <button class="btn btn--ghost" data-act="reset">${T('reset')}</button>
           <button class="btn btn--ghost w-set" data-act="plus" aria-label="+1 min">+1</button>
         </div>`;
@@ -344,7 +343,7 @@ const WIDGETS = {
         if (st.endAt && l <= 0) { st.endAt = null; st.remaining = 0; save(); ctx.el.classList.add('is-done'); if (!rang) { rang = true; beep(); } renderMain(); }
         if (!editing) { const d = $('.timer-disp', main); if (d && st.endAt && d.querySelector('.tv')) setDisp(d, fmtHMS(Math.ceil(l))); }
         ring.setAttribute('stroke-dasharray', `${st.dur ? Math.min(100, l / st.dur * 100) : 0} 100`);
-        go.textContent = st.endAt ? T('pause') : T('start');
+        const on = !!st.endAt; if (go.dataset.on !== String(on)) { go.dataset.on = on; go.innerHTML = on ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>'; go.title = on ? T('pause') : T('start'); go.setAttribute('aria-label', go.title); }
       }
       function toggle() {
         editing = false;
@@ -3815,7 +3814,7 @@ function placeEl(el, wd) { el.style.left = wd.x + 'px'; el.style.top = wd.y + 'p
 function mountWidget(wd) {
   const def = WIDGETS[wd.type]; if (!def) return;
   const el = h(`<section class="w" data-id="${wd.id}" data-type="${wd.type}" aria-label="${T('w_' + wd.type)}">
-    <div class="w-head"><span class="w-title">${T('w_' + wd.type)}</span>${def.big ? `<button class="w-opt w-max" data-act="max" aria-pressed="${!!wd.max}" title="${T('maximize')}">${wd.max ? T('reduce') : T('maximize')}</button>` : ''}${def.compact ? `<button class="w-opt" data-act="compact" aria-pressed="${!!wd.state.compact}">${wd.state.compact ? T('fullView') : T('lightView')}</button>` : ''}${def.sets ? `<button class="w-opt w-set-btn" data-act="sets" aria-pressed="false" title="${T('wSettings')}" aria-label="${T('wSettings')}">⚙︎</button>` : ''}<button class="w-opt w-mv" data-act="mvmode" title="${T('moveResize')}" aria-label="${T('moveResize')}" aria-pressed="false">⤢</button><button class="w-col" data-act="wcol" title="${T('wColor')}" aria-label="${T('wColor')}" aria-expanded="false"></button><span class="w-cols" role="group" aria-label="${T('wColor')}">${WCOLS.map(c => `<button class="sw" data-wc="${c}" style="background:var(--d-${c})" aria-label="${T('bg_' + c)}" aria-pressed="${(wd.color || 'blanc') === c}"></button>`).join('')}</span><button class="w-x" title="${T('close')}" aria-label="${T('close')}">×</button></div>
+    <div class="w-head"><span class="w-title">${T('w_' + wd.type)}</span>${def.big ? `<button class="w-opt w-max" data-act="max" aria-pressed="${!!wd.max}" title="${wd.max ? T('reduce') : T('maximize')}"><span class="w-ol">${wd.max ? T('reduce') : T('maximize')}</span><span class="w-oi" aria-hidden="true">${wd.max ? '⤡' : '⤢'}</span></button>` : ''}${def.compact ? `<button class="w-opt" data-act="compact" aria-pressed="${!!wd.state.compact}" title="${wd.state.compact ? T('fullView') : T('lightView')}"><span class="w-ol">${wd.state.compact ? T('fullView') : T('lightView')}</span><span class="w-oi" aria-hidden="true">${wd.state.compact ? '⊞' : '⊟'}</span></button>` : ''}${def.sets ? `<button class="w-opt w-set-btn" data-act="sets" aria-pressed="false" title="${T('wSettings')}" aria-label="${T('wSettings')}">⚙︎</button>` : ''}<button class="w-opt w-mv" data-act="mvmode" title="${T('moveResize')}" aria-label="${T('moveResize')}" aria-pressed="false">⤢</button><button class="w-col" data-act="wcol" title="${T('wColor')}" aria-label="${T('wColor')}" aria-expanded="false"></button><span class="w-cols" role="group" aria-label="${T('wColor')}">${WCOLS.map(c => `<button class="sw" data-wc="${c}" style="background:var(--d-${c})" aria-label="${T('bg_' + c)}" aria-pressed="${(wd.color || 'blanc') === c}"></button>`).join('')}</span><button class="w-x" title="${T('close')}" aria-label="${T('close')}">×</button></div>
     <div class="w-body"></div><div class="w-resize" title="${T('resize')}"></div></section>`);
   board.appendChild(el); placeEl(el, boxOf(wd));
   const body = $('.w-body', el);
