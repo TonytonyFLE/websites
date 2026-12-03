@@ -21,11 +21,12 @@ const monday = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDat
 const fmt = s => { const d = parseISO(s); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`; };
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/, TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const COLORS = ['gelb', 'orange', 'blau', 'gruen', 'pink', 'gris1'];
+const DIDAC_SLOTS = [['08:40', '09:20'], ['09:25', '10:05'], ['10:20', '11:00'], ['11:05', '11:45'], ['11:50', '12:30'], ['12:35', '13:30', 1], ['13:30', '14:10'], ['14:20', '15:00'], ['15:05', '15:45'], ['15:50', '16:30'], ['16:40', '17:20']].map(([s, e, k]) => ({ s, e, brk: !!k }));
 const BOXES = [0, 1, 2, 4, 8, 16]; // jours avant la prochaine révision, selon la boîte
 
 /* ---------- Textes (FR / DE / IT / EN) ---------- */
 const I = {
-  fr: { title: 'Mon cahier', home: 'Accueil', week: 'Horaire', folders: 'Dossiers', seqs: 'Mes séquences', seqsNone: 'Pas encore de séquence. Ouvre le lien que ton prof t’envoie : elle apparaîtra ici.',
+  fr: { space: 'Espace créatif', spaceHint: 'Tes pages libres pour cette matière : texte, carte mentale, dessin, images, flashcards, exercices, minuteur, dés, calculatrice…', spaceOpen: 'Ouvrir mon espace', spaceNew: 'Créer mon espace', spacePages: '{n} page(s)', spaceBack: 'Le bouton « Mon cahier » en haut te ramène ici.', slot: 'Plage horaire', otherTime: 'Autre horaire', otherTimes: 'Autres horaires', editSlots: 'Plages horaires', slotBreak: 'Pause', addSlot: 'Plage', slotReset: 'Horaires de l’école', slotsNote: 'Les cours posés sur une plage suivent ses nouveaux horaires.', title: 'Mon cahier', home: 'Accueil', week: 'Horaire', folders: 'Dossiers', seqs: 'Mes séquences', seqsNone: 'Pas encore de séquence. Ouvre le lien que ton prof t’envoie : elle apparaîtra ici.',
     open: 'Ouvrir', today: 'Aujourd’hui', nothingToday: 'Rien de prévu aujourd’hui.', holidays: 'Vacances', holidayNow: 'Vacances : {n}', toReview: 'À réviser', cardsDue: '{n} carte(s) à réviser',
     noFolder: 'Pas encore de dossier. Crée-les depuis ton horaire ou avec « + Dossier ».', addFolder: '+ Dossier', archived: 'Archivés', archive: 'Archiver', unarchive: 'Ressortir', rename: 'Renommer', del: 'Supprimer', color: 'Couleur',
     name: 'Nom', save: 'Enregistrer', cancel: 'Annuler', ok: 'OK', back: 'Retour', close: 'Fermer', edit: 'Modifier',
@@ -43,7 +44,7 @@ const I = {
     unlockT: 'Mon cahier est verrouillé', unlock: 'Ouvrir', pwWrong: 'Mot de passe incorrect.', forgot: 'Mot de passe oublié ?', forgotT: 'Le mot de passe ne peut pas être récupéré. Tu peux restaurer une sauvegarde ou tout effacer et recommencer.', wipe: 'Tout effacer', wipeQ: 'Effacer tout le cahier de cet appareil ?',
     backup: 'Sauvegarder', restore: 'Restaurer', backupHint: 'Ton cahier est seulement sur cet appareil. Sauvegarde-le régulièrement (fichier).', restoreQ: 'Remplacer ton cahier par cette sauvegarde ?', restored: 'Cahier restauré.', badFile: 'Fichier illisible.', settings: 'Réglages', privacy: 'Ton cahier reste sur cet appareil : ton prof ne le voit pas.',
     full: 'Mémoire pleine : enlève des photos ou fais une sauvegarde.', toCahier: 'Mon cahier', imgCredit: 'Image' },
-  de: { title: 'Mein Heft', home: 'Start', week: 'Stundenplan', folders: 'Ordner', seqs: 'Meine Sequenzen', seqsNone: 'Noch keine Sequenz. Öffne den Link deiner Lehrperson: Sie erscheint hier.',
+  de: { space: 'Kreativraum', spaceHint: 'Deine freien Seiten für dieses Fach: Text, Mindmap, Zeichnen, Bilder, Lernkarten, Übungen, Timer, Würfel, Rechner…', spaceOpen: 'Meinen Raum öffnen', spaceNew: 'Meinen Raum erstellen', spacePages: '{n} Seite(n)', spaceBack: 'Die Schaltfläche «Mein Heft» oben bringt dich hierher zurück.', slot: 'Zeitfenster', otherTime: 'Andere Zeit', otherTimes: 'Andere Zeiten', editSlots: 'Zeitfenster', slotBreak: 'Pause', addSlot: 'Zeitfenster', slotReset: 'Schulzeiten', slotsNote: 'Lektionen in einem Zeitfenster übernehmen dessen neue Zeiten.', title: 'Mein Heft', home: 'Start', week: 'Stundenplan', folders: 'Ordner', seqs: 'Meine Sequenzen', seqsNone: 'Noch keine Sequenz. Öffne den Link deiner Lehrperson: Sie erscheint hier.',
     open: 'Öffnen', today: 'Heute', nothingToday: 'Heute nichts geplant.', holidays: 'Ferien', holidayNow: 'Ferien: {n}', toReview: 'Zu wiederholen', cardsDue: '{n} Karte(n) zu wiederholen',
     noFolder: 'Noch kein Ordner. Erstelle sie im Stundenplan oder mit «+ Ordner».', addFolder: '+ Ordner', archived: 'Archiviert', archive: 'Archivieren', unarchive: 'Zurückholen', rename: 'Umbenennen', del: 'Löschen', color: 'Farbe',
     name: 'Name', save: 'Speichern', cancel: 'Abbrechen', ok: 'OK', back: 'Zurück', close: 'Schliessen', edit: 'Bearbeiten',
@@ -61,7 +62,7 @@ const I = {
     unlockT: 'Mein Heft ist gesperrt', unlock: 'Öffnen', pwWrong: 'Falsches Passwort.', forgot: 'Passwort vergessen?', forgotT: 'Das Passwort kann nicht wiederhergestellt werden. Du kannst eine Sicherung laden oder alles löschen und neu beginnen.', wipe: 'Alles löschen', wipeQ: 'Das ganze Heft auf diesem Gerät löschen?',
     backup: 'Sichern', restore: 'Wiederherstellen', backupHint: 'Dein Heft ist nur auf diesem Gerät. Sichere es regelmässig (Datei).', restoreQ: 'Dein Heft durch diese Sicherung ersetzen?', restored: 'Heft wiederhergestellt.', badFile: 'Datei nicht lesbar.', settings: 'Einstellungen', privacy: 'Dein Heft bleibt auf diesem Gerät: Deine Lehrperson sieht es nicht.',
     full: 'Speicher voll: Entferne Fotos oder mache eine Sicherung.', toCahier: 'Mein Heft', imgCredit: 'Bild' },
-  it: { title: 'Il mio quaderno', home: 'Inizio', week: 'Orario', folders: 'Cartelle', seqs: 'Le mie sequenze', seqsNone: 'Ancora nessuna sequenza. Apri il link del tuo docente: apparirà qui.',
+  it: { space: 'Spazio creativo', spaceHint: 'Le tue pagine libere per questa materia: testo, mappa mentale, disegno, immagini, flashcard, esercizi, timer, dadi, calcolatrice…', spaceOpen: 'Apri il mio spazio', spaceNew: 'Crea il mio spazio', spacePages: '{n} pagina/e', spaceBack: 'Il pulsante «Il mio quaderno» in alto ti riporta qui.', slot: 'Fascia oraria', otherTime: 'Altro orario', otherTimes: 'Altri orari', editSlots: 'Fasce orarie', slotBreak: 'Pausa', addSlot: 'Fascia', slotReset: 'Orari della scuola', slotsNote: 'Le lezioni in una fascia seguono i suoi nuovi orari.', title: 'Il mio quaderno', home: 'Inizio', week: 'Orario', folders: 'Cartelle', seqs: 'Le mie sequenze', seqsNone: 'Ancora nessuna sequenza. Apri il link del tuo docente: apparirà qui.',
     open: 'Apri', today: 'Oggi', nothingToday: 'Niente in programma oggi.', holidays: 'Vacanze', holidayNow: 'Vacanze: {n}', toReview: 'Da ripassare', cardsDue: '{n} carta/e da ripassare',
     noFolder: 'Ancora nessuna cartella. Creale dall’orario o con «+ Cartella».', addFolder: '+ Cartella', archived: 'Archiviate', archive: 'Archivia', unarchive: 'Ripristina', rename: 'Rinomina', del: 'Elimina', color: 'Colore',
     name: 'Nome', save: 'Salva', cancel: 'Annulla', ok: 'OK', back: 'Indietro', close: 'Chiudi', edit: 'Modifica',
@@ -80,7 +81,7 @@ const I = {
     backup: 'Salva', restore: 'Ripristina', backupHint: 'Il tuo quaderno è solo su questo dispositivo. Salvalo regolarmente (file).', restoreQ: 'Sostituire il quaderno con questo salvataggio?', restored: 'Quaderno ripristinato.', badFile: 'File illeggibile.', settings: 'Impostazioni', privacy: 'Il tuo quaderno resta su questo dispositivo: il docente non lo vede.',
     full: 'Memoria piena: togli delle foto o fai un salvataggio.', toCahier: 'Il mio quaderno', imgCredit: 'Immagine' }
 };
-I.en = { title: 'My notebook', home: 'Home', week: 'Timetable', folders: 'Folders', seqs: 'My sequences', seqsNone: 'No sequence yet. Open the link your teacher sends you: it will appear here.',
+I.en = { space: 'Creative space', spaceHint: 'Your free pages for this subject: text, mind map, drawing, images, flashcards, exercises, timer, dice, calculator…', spaceOpen: 'Open my space', spaceNew: 'Create my space', spacePages: '{n} page(s)', spaceBack: 'The “My notebook” button at the top brings you back here.', slot: 'Time slot', otherTime: 'Other time', otherTimes: 'Other times', editSlots: 'Time slots', slotBreak: 'Break', addSlot: 'Slot', slotReset: 'School times', slotsNote: 'Lessons placed in a slot follow its new times.', title: 'My notebook', home: 'Home', week: 'Timetable', folders: 'Folders', seqs: 'My sequences', seqsNone: 'No sequence yet. Open the link your teacher sends you: it will appear here.',
     open: 'Open', today: 'Today', nothingToday: 'Nothing planned today.', holidays: 'Holidays', holidayNow: 'Holidays: {n}', toReview: 'To review', cardsDue: '{n} card(s) to review',
     noFolder: 'No folder yet. Create them from your timetable or with “+ Folder”.', addFolder: '+ Folder', archived: 'Archived', archive: 'Archive', unarchive: 'Restore', rename: 'Rename', del: 'Delete', color: 'Colour',
     name: 'Name', save: 'Save', cancel: 'Cancel', ok: 'OK', back: 'Back', close: 'Close', edit: 'Edit',
@@ -98,27 +99,35 @@ I.en = { title: 'My notebook', home: 'Home', week: 'Timetable', folders: 'Folder
     unlockT: 'My notebook is locked', unlock: 'Open', pwWrong: 'Wrong password.', forgot: 'Forgot your password?', forgotT: 'The password cannot be recovered. You can restore a backup or erase everything and start again.', wipe: 'Erase everything', wipeQ: 'Erase the whole notebook from this device?',
     backup: 'Back up', restore: 'Restore', backupHint: 'Your notebook is only on this device. Back it up regularly (file).', restoreQ: 'Replace your notebook with this backup?', restored: 'Notebook restored.', badFile: 'Unreadable file.', settings: 'Settings', privacy: 'Your notebook stays on this device: your teacher cannot see it.',
     full: 'Storage full: remove photos or make a backup.', toCahier: 'My notebook', imgCredit: 'Image' };
+/* textes du cahier « façon cahier » (v0.7) : remplacent les anciens */
+Object.assign(I.fr, { recentPages: "Pages récentes", pMenu: "Options de la page", tplApply: "Appliquer un modèle", tplSave: "Enregistrer comme modèle", tplMine: "Mes modèles", tplBuiltin: "Modèles", tplMineEmpty: "Ouvre une page que tu aimes et choisis ⋯ → « Enregistrer comme modèle ».", tplApplyQ: "Cette page contient déjà des choses. Que veux-tu faire ?", tplBgOnly: "Changer seulement le fond", tplWithTools: "Fond + outils du modèle", tplSaved: "Modèle enregistré", tplDelQ: "Supprimer le modèle « {n} » ?", exportPages: "Exporter en PowerPoint / PDF", tplHint: "Choisis un modèle : tu pourras tout changer ensuite.", tpl_lines: "Page lignée", tpl_grid: "Petits carreaux", tpl_seyes: "Grands carreaux (Seyès)", tpl_blank: "Page blanche", tpl_summary: "Résumé de leçon", tpl_vocab: "Vocabulaire", tpl_mind: "Mind map", tpl_draw: "Dessin libre", tpl_project: "Exposé / projet", importFile: "Importer un fichier du prof", shelf: "Mes cahiers", hello: "Salut ! 👋", helloSub: "Choisis un cahier, écris, dessine, révise.", nPages: "{n} p.", nCards: "{n} fiches", newBook: "Nouveau cahier", reviewNow: "Réviser maintenant", tPages: "Mes pages", tCards: "Fiches", tNotes: "Brouillon", pagesHint: "Tes pages à toi : texte, dessins, cartes mentales, images, exercices… Crée une page et utilise la barre d’outils en bas.", newPage: "Nouvelle page", pageN: "Page {n}", reloadHint: "Recharge la page pour activer tes pages.", cardsHint: "Crée tes paquets de fiches et révise-les. Les étoiles montrent ce que tu sais déjà.", profHint: "Les leçons que ton prof t’a envoyées. Range-les dans ce cahier.", icon: "Image du cahier", seqs: "Du prof", seqsNone: "Rien reçu pour l’instant. Ouvre le lien que ton prof t’envoie : la leçon apparaîtra ici.", importSeq: "Importer les fiches d’une leçon du prof", importNone: "Aucune liste de fiches dans les leçons du prof.", linkSeq: "Ranger ici", seqLinked: "Leçons du prof dans ce cahier", addFolder: "+ Cahier", noFolder: "Crée ton premier cahier : un par matière, par exemple.", folders: "Mes cahiers", flash: "Fiches", addDeck: "+ Paquet de fiches", folderOf: "Cahier", folderCreate: "Créer le cahier « {n} »", folderLink: "Ranger dans un cahier existant", folderNone: "Pas de cahier", folderQ: "Le cours « {n} » n’a pas encore de cahier.", toCahier: "Mon cahier" });
+Object.assign(I.de, { recentPages: "Zuletzt bearbeitet", pMenu: "Seitenoptionen", tplApply: "Vorlage anwenden", tplSave: "Als Vorlage speichern", tplMine: "Meine Vorlagen", tplBuiltin: "Vorlagen", tplMineEmpty: "Öffne eine Seite, die dir gefällt, und wähle ⋯ → «Als Vorlage speichern».", tplApplyQ: "Auf dieser Seite ist schon etwas. Was möchtest du tun?", tplBgOnly: "Nur den Hintergrund ändern", tplWithTools: "Hintergrund + Werkzeuge der Vorlage", tplSaved: "Vorlage gespeichert", tplDelQ: "Vorlage «{n}» löschen?", exportPages: "Als PowerPoint / PDF exportieren", tplHint: "Wähle eine Vorlage: Du kannst danach alles ändern.", tpl_lines: "Liniert", tpl_grid: "Kariert", tpl_seyes: "Grosse Karos (Seyès)", tpl_blank: "Leere Seite", tpl_summary: "Zusammenfassung", tpl_vocab: "Wortschatz", tpl_mind: "Mindmap", tpl_draw: "Freies Zeichnen", tpl_project: "Vortrag / Projekt", importFile: "Datei der Lehrperson importieren", shelf: "Meine Hefte", hello: "Hallo! 👋", helloSub: "Wähle ein Heft: schreiben, zeichnen, lernen.", nPages: "{n} S.", nCards: "{n} Karten", newBook: "Neues Heft", reviewNow: "Jetzt lernen", tPages: "Meine Seiten", tCards: "Lernkarten", tNotes: "Notizblock", pagesHint: "Deine eigenen Seiten: Text, Zeichnungen, Mindmaps, Bilder, Übungen… Erstelle eine Seite und nutze die Werkzeugleiste unten.", newPage: "Neue Seite", pageN: "Seite {n}", reloadHint: "Lade die Seite neu, um deine Seiten zu aktivieren.", cardsHint: "Erstelle Kartenstapel und lerne sie. Die Sterne zeigen, was du schon kannst.", profHint: "Lektionen, die dir deine Lehrperson geschickt hat. Lege sie in dieses Heft.", icon: "Bild des Hefts", seqs: "Von der Lehrperson", seqsNone: "Noch nichts erhalten. Öffne den Link deiner Lehrperson: Die Lektion erscheint hier.", importSeq: "Karten aus einer Lektion importieren", importNone: "Keine Kartenliste in den Lektionen.", linkSeq: "Hier ablegen", seqLinked: "Lektionen in diesem Heft", addFolder: "+ Heft", noFolder: "Erstelle dein erstes Heft, zum Beispiel eines pro Fach.", folders: "Meine Hefte", flash: "Lernkarten", addDeck: "+ Kartenstapel", folderOf: "Heft", folderCreate: "Heft «{n}» erstellen", folderLink: "In ein bestehendes Heft legen", folderNone: "Kein Heft", folderQ: "Das Fach «{n}» hat noch kein Heft." });
+Object.assign(I.it, { recentPages: "Pagine recenti", pMenu: "Opzioni della pagina", tplApply: "Applica un modello", tplSave: "Salva come modello", tplMine: "I miei modelli", tplBuiltin: "Modelli", tplMineEmpty: "Apri una pagina che ti piace e scegli ⋯ → «Salva come modello».", tplApplyQ: "Questa pagina contiene già qualcosa. Cosa vuoi fare?", tplBgOnly: "Cambia solo lo sfondo", tplWithTools: "Sfondo + strumenti del modello", tplSaved: "Modello salvato", tplDelQ: "Eliminare il modello «{n}»?", exportPages: "Esporta in PowerPoint / PDF", tplHint: "Scegli un modello: potrai cambiare tutto dopo.", tpl_lines: "Pagina a righe", tpl_grid: "Quadretti", tpl_seyes: "Quadretti grandi (Seyès)", tpl_blank: "Pagina bianca", tpl_summary: "Riassunto della lezione", tpl_vocab: "Vocabolario", tpl_mind: "Mappa mentale", tpl_draw: "Disegno libero", tpl_project: "Presentazione / progetto", importFile: "Importa un file del docente", shelf: "I miei quaderni", hello: "Ciao! 👋", helloSub: "Scegli un quaderno: scrivi, disegna, ripassa.", nPages: "{n} pag.", nCards: "{n} carte", newBook: "Nuovo quaderno", reviewNow: "Ripassa ora", tPages: "Le mie pagine", tCards: "Flashcard", tNotes: "Brutta copia", pagesHint: "Le tue pagine: testo, disegni, mappe mentali, immagini, esercizi… Crea una pagina e usa la barra degli strumenti in basso.", newPage: "Nuova pagina", pageN: "Pagina {n}", reloadHint: "Ricarica la pagina per attivare le tue pagine.", cardsHint: "Crea i tuoi mazzi e ripassali. Le stelle mostrano ciò che sai già.", profHint: "Le lezioni che il docente ti ha inviato. Mettile in questo quaderno.", icon: "Immagine del quaderno", seqs: "Dal docente", seqsNone: "Ancora niente. Apri il link del docente: la lezione apparirà qui.", importSeq: "Importa le carte di una lezione", importNone: "Nessuna lista di carte nelle lezioni.", linkSeq: "Metti qui", seqLinked: "Lezioni in questo quaderno", addFolder: "+ Quaderno", noFolder: "Crea il tuo primo quaderno, per esempio uno per materia.", folders: "I miei quaderni", flash: "Flashcard", addDeck: "+ Mazzo", folderOf: "Quaderno", folderCreate: "Crea il quaderno «{n}»", folderLink: "Metti in un quaderno esistente", folderNone: "Nessun quaderno", folderQ: "La materia «{n}» non ha ancora un quaderno." });
+Object.assign(I.en, { recentPages: "Recent pages", pMenu: "Page options", tplApply: "Apply a template", tplSave: "Save as template", tplMine: "My templates", tplBuiltin: "Templates", tplMineEmpty: "Open a page you like and choose ⋯ → “Save as template”.", tplApplyQ: "This page already has content. What do you want to do?", tplBgOnly: "Change the background only", tplWithTools: "Background + template tools", tplSaved: "Template saved", tplDelQ: "Delete the template “{n}”?", exportPages: "Export to PowerPoint / PDF", tplHint: "Pick a template: you can change everything afterwards.", tpl_lines: "Lined page", tpl_grid: "Squared paper", tpl_seyes: "French ruled (Seyès)", tpl_blank: "Blank page", tpl_summary: "Lesson summary", tpl_vocab: "Vocabulary", tpl_mind: "Mind map", tpl_draw: "Free drawing", tpl_project: "Presentation / project", importFile: "Import a file from my teacher", shelf: "My notebooks", hello: "Hi! 👋", helloSub: "Pick a notebook: write, draw, review.", nPages: "{n} p.", nCards: "{n} cards", newBook: "New notebook", reviewNow: "Review now", tPages: "My pages", tCards: "Flashcards", tNotes: "Scratchpad", pagesHint: "Your own pages: text, drawings, mind maps, images, exercises… Create a page and use the toolbar at the bottom.", newPage: "New page", pageN: "Page {n}", reloadHint: "Reload the page to enable your pages.", cardsHint: "Make your decks and review them. The stars show what you already know.", profHint: "Lessons your teacher sent you. Keep them in this notebook.", icon: "Notebook picture", seqs: "From my teacher", seqsNone: "Nothing received yet. Open the link your teacher sends you: the lesson will appear here.", importSeq: "Import cards from a lesson", importNone: "No card list in the lessons.", linkSeq: "Keep here", seqLinked: "Lessons in this notebook", addFolder: "+ Notebook", noFolder: "Create your first notebook, for example one per subject.", folders: "My notebooks", flash: "Flashcards", addDeck: "+ Deck", folderOf: "Notebook", folderCreate: "Create the notebook “{n}”", folderLink: "Put in an existing notebook", folderNone: "No notebook", folderQ: "The subject “{n}” has no notebook yet." });
 const lang = () => (A.state && I[A.state.lang]) ? A.state.lang : 'fr';
 const t = (k, v) => { let s = (I[lang()] || I.fr)[k] || I.fr[k] || k; if (v) Object.keys(v).forEach(x => { s = s.replace('{' + x + '}', v[x]); }); return s; };
 
 /* ---------- État et stockage ---------- */
 let D = null, key = null, salt = null, locked = false, saveT = 0, lastAct = Date.now();
-const blank = () => ({ v: 1, folders: [], tts: [{ id: uid(), from: '2000-01-01', blocks: [] }], rdv: [], hol: [], imgSide: 'a', reverse: false });
+const blank = () => ({ v: 1, slots: DIDAC_SLOTS.map(x => Object.assign({}, x)), folders: [], tts: [{ id: uid(), from: '2000-01-01', blocks: [] }], rdv: [], hol: [], imgSide: 'a', reverse: false });
 const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 function clean(d) { // tout ce qui vient d'un fichier ou du stockage est vérifié
   const o = blank(); if (!d || typeof d !== 'object') return o;
   const imgOk = im => im && typeof im.src === 'string' && (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(im.src) && im.src.length < 160000 || /^https:\/\/(static\.arasaac\.org\/pictograms\/\d{1,7}\/\d{1,7}_(300|500)\.png|api\.openverse\.org\/v1\/images\/[0-9a-f-]{36}\/thumb\/)$/.test(im.src))
     ? { src: im.src, by: str(im.by, 160), lic: str(im.lic, 60), link: /^https:\/\/[^\s"<>]+$/.test(im.link || '') ? str(im.link, 400) : '', from: ['arasaac', 'openverse', 'photo'].includes(im.from) ? im.from : 'photo' } : null;
-  o.folders = (Array.isArray(d.folders) ? d.folders : []).slice(0, 200).map(f => ({ id: str(f.id, 40) || uid(), name: str(f.name, 80) || '?', color: COLORS.includes(f.color) ? f.color : 'gelb', archived: !!f.archived, notes: str(f.notes, 100000),
+  o.folders = (Array.isArray(d.folders) ? d.folders : []).slice(0, 200).map(f => ({ id: str(f.id, 40) || uid(), name: str(f.name, 80) || '?', color: COLORS.includes(f.color) ? f.color : 'gelb', archived: !!f.archived, notes: str(f.notes, 100000), icon: /^[a-z0-9-]{1,40}$/.test(f.icon || '') ? f.icon : 'book-reading', spaceUsed: !!f.spaceUsed,
     seqs: (Array.isArray(f.seqs) ? f.seqs : []).slice(0, 100).map(s => str(s, 80)),
     decks: (Array.isArray(f.decks) ? f.decks : []).slice(0, 100).map(k => ({ id: str(k.id, 40) || uid(), name: str(k.name, 80) || '?',
       cards: (Array.isArray(k.cards) ? k.cards : []).slice(0, 2000).map(c => ({ id: str(c.id, 40) || uid(), q: str(c.q, 400), a: str(c.a, 400), img: imgOk(c.img), box: Math.max(0, Math.min(5, +c.box || 0)), due: ISO_RE.test(c.due) ? c.due : '' })) })) }));
   const ids = new Set(o.folders.map(f => f.id));
   const tts = (Array.isArray(d.tts) ? d.tts : []).slice(0, 50).map(x => ({ id: str(x.id, 40) || uid(), from: ISO_RE.test(x.from) ? x.from : '2000-01-01',
-    blocks: (Array.isArray(x.blocks) ? x.blocks : []).slice(0, 200).filter(b => TIME_RE.test(b.start) && TIME_RE.test(b.end) && b.day >= 1 && b.day <= 6).map(b => ({ id: str(b.id, 40) || uid(), day: +b.day, start: b.start, end: b.end, name: str(b.name, 80), room: str(b.room, 40), type: b.type === 'autre' ? 'autre' : 'cours', folder: ids.has(b.folder) ? b.folder : '' })) }));
+    blocks: (Array.isArray(x.blocks) ? x.blocks : []).slice(0, 200).filter(b => TIME_RE.test(b.start) && TIME_RE.test(b.end) && b.day >= 1 && b.day <= 6).map(b => ({ id: str(b.id, 40) || uid(), day: +b.day, start: b.start, end: b.end, name: str(b.name, 80), room: str(b.room, 40), type: b.type === 'autre' ? 'autre' : 'cours', folder: ids.has(b.folder) ? b.folder : '', slot: Number.isInteger(b.slot) && b.slot >= 0 && b.slot < 40 ? b.slot : undefined })) }));
+  const sl = (Array.isArray(d.slots) ? d.slots : []).slice(0, 40).filter(x => x && TIME_RE.test(x.s) && TIME_RE.test(x.e)).map(x => ({ s: x.s, e: x.e, brk: !!x.brk }));
+  if (sl.length) o.slots = sl;
   if (tts.length) o.tts = tts.sort((a, b) => a.from < b.from ? -1 : 1);
   o.rdv = (Array.isArray(d.rdv) ? d.rdv : []).slice(0, 1000).filter(r => ISO_RE.test(r.date)).map(r => ({ id: str(r.id, 40) || uid(), date: r.date, start: TIME_RE.test(r.start) ? r.start : '', end: TIME_RE.test(r.end) ? r.end : '', name: str(r.name, 120) }));
   o.hol = (Array.isArray(d.hol) ? d.hol : []).slice(0, 100).filter(x => ISO_RE.test(x.from) && ISO_RE.test(x.to)).map(x => ({ id: str(x.id, 40) || uid(), name: str(x.name, 80), from: x.from, to: x.to }));
+  if (d.calc && typeof d.calc === 'object') o.calc = { expr: str(d.calc.expr, 400), deg: d.calc.deg !== false, hist: (Array.isArray(d.calc.hist) ? d.calc.hist : []).slice(-100).filter(x => x && typeof x === 'object').map(x => ({ e: str(x.e, 400), r: str(x.r, 200), v: typeof x.v === 'number' && isFinite(x.v) ? x.v : undefined })) };
   o.imgSide = ['a', 'q', 'off'].includes(d.imgSide) ? d.imgSide : 'a'; o.reverse = !!d.reverse;
   return o;
 }
@@ -163,6 +172,19 @@ function mount() {
   // bouton « Mon cahier » dans le bandeau (visible aussi dans une séquence)
   const b = h(`<button type="button" class="top-btn chr-topbtn" id="btnCahier">${esc(t('toCahier'))}</button>`);
   const ta = $('.top-actions'); if (ta) ta.prepend(b); b.onclick = () => show(true);
+  // langue : seulement la langue active dans le bandeau ; un clic ouvre la liste
+  const lb = h(`<div class="chr-lw"><button type="button" class="top-btn chr-lbtn" id="btnLang" aria-haspopup="true" aria-expanded="false"></button><div class="chr-lmenu" id="langMenu" role="menu" hidden></div></div>`);
+  if (ta) ta.prepend(lb);
+  const NAMES = { fr: 'Français', de: 'Deutsch', it: 'Italiano', en: 'English' };
+  const paintLang = () => { $('#btnLang').innerHTML = `${lang().toUpperCase()} <span aria-hidden="true">▾</span>`; $('#btnLang').setAttribute('aria-label', NAMES[lang()]);
+    $('#langMenu').innerHTML = ['fr', 'de', 'it', 'en'].map(l => `<button type="button" role="menuitemradio" aria-checked="${l === lang()}" data-l="${l}">${l.toUpperCase()} · ${NAMES[l]}</button>`).join(''); };
+  const closeM = () => { $('#langMenu').hidden = true; $('#btnLang').setAttribute('aria-expanded', 'false'); };
+  paintLang();
+  $('#btnLang').onclick = e => { e.stopPropagation(); const m = $('#langMenu'); m.hidden = !m.hidden; $('#btnLang').setAttribute('aria-expanded', String(!m.hidden)); };
+  $('#langMenu').onclick = e => { const x = e.target.closest('[data-l]'); if (!x) return; closeM(); setLang2(x.dataset.l); };
+  document.addEventListener('click', e => { if (!e.target.closest('.chr-lw')) closeM(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeM(); });
+  window.addEventListener('didac-lang', paintLang);
   ['click', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
   setInterval(() => { if (key && !locked && Date.now() - lastAct > LOCK_MIN * 60000) doLock(); }, 30000);
 }
@@ -170,44 +192,63 @@ function show(on) { root.hidden = !on; document.body.classList.toggle('chr-on', 
 const go = v => { view = v; render(); root.scrollTop = 0; };
 
 function shell(inner, back) {
-  const nav = [['home', t('home')], ['week', t('week')], ['folders', t('folders')]];
-  const cur = view.v === 'folder' || view.v === 'deck' || view.v === 'play' ? 'folders' : view.v;
+  const nav = [['home', t('shelf'), 'book-reading'], ['week', t('week'), 'blank-calendar']];
+  const cur = view.v === 'week' ? 'week' : 'home';
   return `<div class="chr-in">
-    <nav class="chr-nav" aria-label="${esc(t('title'))}">${nav.map(([k, l]) => `<button type="button" data-go="${k}" aria-current="${cur === k ? 'page' : 'false'}">${esc(l)}</button>`).join('')}
-      <span class="chr-sp"></span><button type="button" class="chr-ic" data-act="settings" aria-label="${esc(t('settings'))}" title="${esc(t('settings'))}">⚙</button>${key ? `<button type="button" class="chr-ic" data-act="lock" aria-label="${esc(t('lock'))}" title="${esc(t('lock'))}">🔒</button>` : ''}</nav>
+    <nav class="chr-nav" aria-label="${esc(t('title'))}">${nav.map(([k, l, ic]) => `<button type="button" data-go="${k}" aria-current="${cur === k ? 'page' : 'false'}"><span class="chr-ni">${ICO(ic, cur === k ? 'blanc' : 'couleur')}</span>${esc(l)}</button>`).join('')}
+      <span class="chr-sp"></span>${A.mountCalc ? `<button type="button" class="chr-tool" data-act="calc"><span class="chr-ni">${ICO('computer-pc-desktop')}</span><span class="chr-tl">${esc(A.T('w_calc'))}</span></button>` : ''}<button type="button" class="chr-tool" data-act="settings" aria-label="${esc(t('settings'))}"><span class="chr-ni">⚙</span><span class="chr-tl">${esc(t('settings'))}</span></button>${key ? `<button type="button" class="chr-tool" data-act="lock" aria-label="${esc(t('lock'))}"><span class="chr-ni">🔒</span></button>` : ''}</nav>
     ${back ? `<button type="button" class="chr-back" data-back="1">‹ ${esc(back)}</button>` : ''}
     ${inner}</div>`;
 }
 function render() {
   if (!root || root.hidden) return;
   if (locked) { renderLock(); return; }
-  const V = { home: vHome, week: vWeek, folders: vFolders, folder: vFolder, deck: vDeck, play: vPlay }[view.v] || vHome;
+  const V = { home: vHome, week: vWeek, folders: vHome, folder: vFolder, deck: vDeck, play: vPlay }[view.v] || vHome;
   V();
 }
+const ICO = (n, v) => (A.ICON ? A.ICON(n, v || 'couleur') : '');
+const ICONS = ['book-reading', 'dictionary-language-book', 'brain-cognitive', 'global-learning', 'paint-palette', 'music-note-1', 'computer-pc-desktop', 'lightbulb', 'star-1', 'heart', 'trophy', 'politics-speech', 'news-paper', 'camera-video', 'location-pin-3', 'magnifying-glass', 'user-multiple-group', 'graduation-cap'];
 
 /* --- Langue : même choix que le reste de la page élève (FR / DE / IT / EN) --- */
 const langBar = () => `<div class="seg-s chr-lang" role="group" aria-label="Langue / Sprache / Lingua / Language">${['fr', 'de', 'it', 'en'].map(l => `<button type="button" data-lang2="${l}" aria-pressed="${lang() === l}">${l.toUpperCase()}</button>`).join('')}</div>`;
 function setLang2(l) { const b = document.querySelector('#side [data-lang="' + l + '"]'); if (b) b.click(); }
 window.addEventListener('didac-lang', () => { const b = $('#btnCahier'); if (b) b.textContent = t('toCahier'); if (root) root.setAttribute('aria-label', t('title')); render(); });
 
-/* --- Accueil --- */
+/* --- Accueil : l'étagère de cahiers --- */
+const spaceOf = f => (A.ownSpaces ? A.ownSpaces() : []).find(x => x.id === f.id || x.courseId === 'own-' + f.id);
+const pagesOf = f => { const sp = spaceOf(f); return sp && A.state ? A.state.pages.filter(p => p.course === sp.courseId) : []; };
+const cover = f => { const np = pagesOf(f).length, nc = allCards(f).length, due = dueCount(f);
+  return `<button type="button" class="chr-cover c-${f.color}" data-folder="${esc(f.id)}"><span class="chr-spiral" aria-hidden="true"></span>
+    <span class="chr-label"><span class="chr-cico">${ICO(f.icon || 'book-reading')}</span><b>${esc(f.name)}</b></span>
+    <span class="chr-cstat">${esc(t('nPages', { n: np }))} · ${esc(t('nCards', { n: nc }))}</span>${due ? `<span class="chr-due">${due}</span>` : ''}</button>`; };
+function recentPages(n) {
+  if (!A.state) return [];
+  const live = new Map(D.folders.filter(f => !f.archived).map(f => ['own-' + f.id, f]));
+  return A.state.pages.filter(p => live.has(p.course) && (p.widgets || []).length).slice(-n).reverse().map(p => ({ p, f: live.get(p.course) }));
+}
 function vHome() {
   const td = iso(new Date()), { hol, items } = dayItems(td);
-  const act = D.folders.filter(f => !f.archived), due = act.reduce((n, f) => n + dueCount(f), 0), S = seqCourses();
-  root.innerHTML = shell(`
-    <h1 class="chr-h1">${esc(t('title'))}</h1>
-    <div class="chr-grid2">
-      <section class="chr-card"><h2>${esc(t('today'))} <small>${esc(fmt(td))}</small></h2>
-        ${hol ? `<p class="chr-hol">${esc(t('holidayNow', { n: hol.name || t('holidays') }))}</p>` : ''}
-        ${items.length ? `<ul class="chr-day">${items.map(itemLi).join('')}</ul>` : `<p class="chr-muted">${esc(t('nothingToday'))}</p>`}</section>
-      <section class="chr-card"><h2>${esc(t('toReview'))}</h2>
-        <p>${esc(t('cardsDue', { n: due }))}</p>
-        <div class="chr-chips">${act.filter(f => dueCount(f)).map(f => `<button type="button" class="chr-chip c-${f.color}" data-folder="${esc(f.id)}">${esc(f.name)} · ${dueCount(f)}</button>`).join('')}</div></section>
+  const act = D.folders.filter(f => !f.archived), arc = D.folders.filter(f => f.archived), due = act.reduce((n, f) => n + dueCount(f), 0), S = seqCourses(), R = recentPages(4);
+  root.innerHTML = shell(`<div class="chr-home">
+    <div class="chr-main">
+      <header class="chr-hello"><h1>${esc(t('hello'))}</h1><p>${esc(t('helloSub'))}</p></header>
+      <h2 class="chr-h2">${esc(t('shelf'))}</h2>
+      <div class="chr-shelf">${act.map(cover).join('')}
+        <button type="button" class="chr-cover chr-cover--new" data-act="addFolder"><span class="chr-plus">+</span><b>${esc(t('newBook'))}</b></button></div>
+      ${!act.length ? `<p class="chr-muted">${esc(t('noFolder'))}</p>` : ''}
+      ${R.length ? `<h2 class="chr-h2">${esc(t('recentPages'))}</h2><div class="chr-recent">${R.map(({ p, f }) => `<button type="button" class="chr-rpage" data-rpage="${esc(f.id)}|${esc(p.id)}">${pagePrev(p)}<b>${esc(p.name || t('newPage'))}</b><span class="chr-rbook c-${esc(f.color)}">${esc(f.name)}</span></button>`).join('')}</div>` : ''}
+      ${arc.length ? `<details class="chr-arc"><summary>${esc(t('archived'))} (${arc.length})</summary><div class="chr-shelf">${arc.map(cover).join('')}</div></details>` : ''}
     </div>
-    <section class="chr-card"><h2>${esc(t('folders'))}</h2>${folderTiles(act)}</section>
-    <section class="chr-card"><h2>${esc(t('seqs'))}</h2>
-      ${S.length ? `<div class="chr-chips">${S.map(c => `<button type="button" class="btn btn--ghost btn--s" data-seq="${esc(c.id)}">${esc(seqName(c))}</button>`).join('')}</div>` : `<p class="chr-muted">${esc(t('seqsNone'))}</p>`}</section>
-    <p class="chr-muted chr-priv">${esc(t('privacy'))}</p>${langBar()}`);
+    <aside class="chr-aside">
+      ${due ? `<button type="button" class="chr-postit" data-act="reviewDue"><b>${esc(t('cardsDue', { n: due }))}</b><span>${esc(t('reviewNow'))} →</span></button>` : ''}
+      <section class="chr-card"><div class="chr-row chr-h2row"><h2 class="chr-h2">${esc(t('today'))}</h2><button type="button" class="chr-link" data-go="week">${esc(t('week'))} →</button></div>
+        ${hol ? `<span class="chr-hol">${esc(t('holidayNow', { n: hol.name || t('holidays') }))}</span>` : ''}
+        ${items.length ? `<ul class="chr-day">${items.map(itemLi).join('')}</ul>` : `<p class="chr-muted">${esc(t('nothingToday'))}</p>`}</section>
+      <section class="chr-card"><div class="chr-row chr-h2row"><h2 class="chr-h2">${esc(t('seqs'))}</h2></div>
+        ${S.length ? `<div class="chr-mail">${S.map(c => `<button type="button" class="chr-letter" data-seq="${esc(c.id)}"><span class="chr-cico">${ICO('mail-send-envelope')}</span><b>${esc(seqName(c))}</b></button>`).join('')}</div>` : `<p class="chr-muted">${esc(t('seqsNone'))}</p>`}
+        <label class="btn btn--ghost btn--s chr-import" ${A.receiveFile ? '' : 'hidden'}>${esc(t('importFile'))}<input type="file" accept=".didac,.json,application/json" hidden data-role="impfile"></label></section>
+      <p class="chr-muted chr-priv">${esc(t('privacy'))}</p>
+    </aside></div>`);
   wire();
 }
 const itemLi = it => {
@@ -215,43 +256,87 @@ const itemLi = it => {
   return `<li class="chr-it ${it.isRdv ? 'is-rdv' : it.type === 'autre' ? 'is-autre' : 'c-' + (f ? f.color : 'gris1')}" ${f ? `data-folder="${esc(f.id)}"` : ''}>
     <span class="chr-time">${esc(it.start || '')}${it.end ? '–' + esc(it.end) : ''}</span><b>${esc(it.name || (f && f.name) || '')}</b>${it.room ? `<span class="chr-room">${esc(it.room)}</span>` : ''}${it.isRdv ? `<span class="chr-tag">${esc(t('rdv'))}</span>` : ''}</li>`;
 };
-const folderTiles = L => L.length ? `<div class="chr-tiles">${L.map(f => `<button type="button" class="chr-tile c-${f.color}" data-folder="${esc(f.id)}"><b>${esc(f.name)}</b><span>${esc(t('cards', { n: allCards(f).length }))}${dueCount(f) ? ' · ' + esc(t('review', { n: dueCount(f) })) : ''}</span></button>`).join('')}</div>`
-  : `<p class="chr-muted">${esc(t('noFolder'))}</p>`;
 
 /* --- Horaire --- */
+/* Plages horaires (comme l'emploi du temps du prof) : modifiables, horaires de l'école par défaut.
+   Un bloc posé sur une plage garde son numéro (b.slot) : si la plage change, le bloc suit. */
+const slotOf = it => { if (Number.isInteger(it.slot) && D.slots[it.slot] && !D.slots[it.slot].brk) return it.slot; const i = D.slots.findIndex(sl => !sl.brk && it.start && sl.s <= it.start && it.start < sl.e); return i; };
+let dayPick = 0; // téléphone : un jour à la fois
 function vWeek() {
   const days = [1, 2, 3, 4, 5, 6].map(n => iso(addDays(weekStart, n - 1)));
   const tt = ttAt(days[0]), hol = days.map(holAt).find(Boolean);
-  const showSat = days[5] && (ttAt(days[5]).blocks.some(b => b.day === 6) || D.rdv.some(r => r.date === days[5]));
+  const showSat = ttAt(days[5]).blocks.some(b => b.day === 6) || D.rdv.some(r => r.date === days[5]);
+  const nd = showSat ? 6 : 5, phone = window.matchMedia('(max-width: 600px)').matches;
+  if (phone && !dayPick) { const w = (new Date().getDay() + 6) % 7; dayPick = w < nd ? w + 1 : 1; }
+  const vis = phone ? [Math.min(dayPick, nd)] : [...Array(nd)].map((x, i) => i + 1);
+  const items = vis.map(dn => dayItems(days[dn - 1]).items);
+  const cell = (k, i) => { const L = items[k].filter(it => slotOf(it) === i);
+    return L.length ? L.map(it => itemLi(it).replace('<li ', `<li data-edit="${esc(it.id)}" data-kind="${it.isRdv ? 'rdv' : 'block'}" tabindex="0" `)).join('')
+      : `<li><button type="button" class="chr-add" data-addat="${vis[k]}-${i}" aria-label="${esc(t('addBlock'))} ${esc(t('day' + vis[k]))} ${esc(D.slots[i].s)}">+</button></li>`; };
+  const other = items.map(L => L.filter(it => slotOf(it) < 0));
   root.innerHTML = shell(`
     <div class="chr-weekbar"><button type="button" class="btn btn--ghost btn--s" data-wk="-1" aria-label="‹">‹</button><b>${esc(t('weekOf', { d: fmt(days[0]) }))}</b><button type="button" class="btn btn--ghost btn--s" data-wk="1" aria-label="›">›</button>
       <button type="button" class="btn btn--ghost btn--s" data-wk="0">${esc(t('today'))}</button></div>
     ${hol ? `<p class="chr-hol">${esc(t('holidayNow', { n: hol.name || t('holidays') }))} (${esc(fmt(hol.from))} – ${esc(fmt(hol.to))})</p>` : ''}
-    <div class="chr-week">${days.slice(0, showSat ? 6 : 5).map((d, i) => { const { items } = dayItems(d);
-      return `<section class="chr-wd ${d === iso(new Date()) ? 'is-today' : ''}"><h3>${esc(t('day' + (i + 1)))} <small>${esc(fmt(d).slice(0, 5))}</small></h3>
-        <ul class="chr-day">${items.map(it => itemLi(it).replace('<li ', `<li data-edit="${esc(it.id)}" data-kind="${it.isRdv ? 'rdv' : 'block'}" tabindex="0" `)).join('')}</ul></section>`; }).join('')}</div>
+    ${phone ? `<div class="seg-s chr-days" role="group">${[...Array(nd)].map((x, i) => `<button type="button" data-dpick="${i + 1}" aria-pressed="${vis[0] === i + 1}">${esc(t('day' + (i + 1)).slice(0, 2))}</button>`).join('')}</div>` : ''}
+    <div class="chr-tt" style="--nd:${vis.length}">
+      <div class="chr-tth"></div>${vis.map(dn => `<div class="chr-tth ${days[dn - 1] === iso(new Date()) ? 'is-today' : ''}"><b>${esc(t('day' + dn))}</b> <small>${esc(fmt(days[dn - 1]).slice(0, 5))}</small></div>`).join('')}
+      ${D.slots.map((sl, i) => sl.brk ? `<div class="chr-brk" style="grid-column:1/-1">${esc(sl.s)}–${esc(sl.e)} · ${esc(t('slotBreak'))}</div>`
+        : `<div class="chr-tts">${esc(sl.s)}<br>${esc(sl.e)}</div>${vis.map((dn, k) => `<ul class="chr-day chr-ttc">${cell(k, i)}</ul>`).join('')}`).join('')}
+      ${other.some(L => L.length) ? `<div class="chr-tts">${esc(t('otherTimes'))}</div>${other.map(L => `<ul class="chr-day chr-ttc">${L.map(it => itemLi(it).replace('<li ', `<li data-edit="${esc(it.id)}" data-kind="${it.isRdv ? 'rdv' : 'block'}" tabindex="0" `)).join('')}</ul>`).join('')}` : ''}
+    </div>
     <div class="chr-row"><button type="button" class="btn btn--s" data-act="addBlock">${esc(t('addBlock'))}</button><button type="button" class="btn btn--ghost btn--s" data-act="addRdv">${esc(t('addRdv'))}</button>
+      <button type="button" class="btn btn--ghost btn--s" data-act="slots">${esc(t('editSlots'))}</button>
       <button type="button" class="btn btn--ghost btn--s" data-act="hol">${esc(t('holTitle'))}</button><button type="button" class="btn btn--ghost btn--s" data-act="newTt">${esc(t('newTt'))}</button></div>
     <p class="chr-muted">${esc(t('ttFrom', { d: tt.from === '2000-01-01' ? '–' : fmt(tt.from) }))}</p>`);
   wire();
 }
-function blockDlg(b) {
-  const tt = ttAt(iso(weekStart)), isNew = !b; b = b || { day: 1, start: '08:00', end: '08:45', name: '', room: '', type: 'cours', folder: '' };
+function slotsDlg() {
+  let L = D.slots.map(x => Object.assign({}, x));
+  const draw = body => { $('#csl', body).innerHTML = L.map((sl, i) => `<tr><td><input class="inp" type="time" data-i="${i}" data-k="s" value="${esc(sl.s)}"></td><td><input class="inp" type="time" data-i="${i}" data-k="e" value="${esc(sl.e)}"></td>
+      <td class="num"><input type="checkbox" data-i="${i}" data-k="brk" ${sl.brk ? 'checked' : ''} aria-label="${esc(t('slotBreak'))}"></td><td><button type="button" class="chr-x" data-del="${i}" aria-label="${esc(t('del'))}">✕</button></td></tr>`).join(''); };
+  const map = []; L.forEach((x, i) => map.push(i)); // ancien numéro → nouveau
+  A.openDlg(`<h2>${esc(t('editSlots'))}</h2><p class="lbl-s">${esc(t('slotsNote'))}</p>
+    <table class="chr-sltab"><thead><tr><th>${esc(t('start'))}</th><th>${esc(t('end'))}</th><th>${esc(t('slotBreak'))}</th><th></th></tr></thead><tbody id="csl"></tbody></table>
+    <div class="row"><button type="button" class="btn btn--ghost btn--s" id="cslAdd">+ ${esc(t('addSlot'))}</button><button type="button" class="btn btn--ghost btn--s" id="cslReset">${esc(t('slotReset'))}</button><span style="flex:1"></span>
+      <button class="btn btn--ghost" data-act="closeDlg">${esc(t('cancel'))}</button><button class="btn" id="cslOk">${esc(t('save'))}</button></div>`, body => {
+    draw(body);
+    const upd = e => { const x = e.target; if (x.dataset.k) L[+x.dataset.i][x.dataset.k] = x.type === 'checkbox' ? x.checked : x.value; }; body.addEventListener('input', upd); body.addEventListener('change', upd);
+    body.addEventListener('click', e => { const x = e.target.closest('[data-del]'); if (!x) return; const i = +x.dataset.del; L.splice(i, 1);
+      map.forEach((v, k) => { if (v === i) map[k] = -1; else if (v > i) map[k] = v - 1; }); draw(body); });
+    $('#cslAdd', body).onclick = () => { const last = L[L.length - 1]; L.push({ s: last ? last.e : '08:00', e: last ? last.e : '08:45', brk: false }); draw(body); };
+    $('#cslReset', body).onclick = () => { L = DIDAC_SLOTS.map(x => Object.assign({}, x)); map.forEach((v, k) => { map[k] = k < L.length ? k : -1; }); draw(body); };
+    $('#cslOk', body).onclick = () => {
+      L = L.filter(x => TIME_RE.test(x.s) && TIME_RE.test(x.e)); if (!L.length) return;
+      D.slots = L.map(x => ({ s: x.s, e: x.e < x.s ? x.s : x.e, brk: !!x.brk }));
+      D.tts.forEach(tt => tt.blocks.forEach(b => { if (!Number.isInteger(b.slot)) return; const n = map[b.slot];
+        if (n == null || n < 0 || !D.slots[n] || D.slots[n].brk) { delete b.slot; return; } b.slot = n; b.start = D.slots[n].s; b.end = D.slots[n].e; }));
+      save(); A.closeDlg(); render(); };
+  });
+}
+function blockDlg(b, at) {
+  const tt = ttAt(iso(weekStart)), isNew = !b;
+  if (!b) { const sl = at && D.slots[at.slot]; b = { day: at ? at.day : 1, start: sl ? sl.s : '08:00', end: sl ? sl.e : '08:45', name: '', room: '', type: 'cours', folder: '' }; if (sl) b.slot = at.slot; }
+  const cur = Number.isInteger(b.slot) ? b.slot : -1;
   A.openDlg(`<h2>${esc(t('block'))}</h2>
     <label class="field"><span>${esc(t('name'))}</span><input class="inp" id="cbName" maxlength="80" value="${esc(b.name)}" list="cbNames"></label>
     <datalist id="cbNames">${D.folders.map(f => `<option value="${esc(f.name)}">`).join('')}</datalist>
     <div class="chr-f3"><label class="field"><span>${esc(t('day'))}</span><select class="inp" id="cbDay">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}" ${b.day === n ? 'selected' : ''}>${esc(t('day' + n))}</option>`).join('')}</select></label>
-      <label class="field"><span>${esc(t('start'))}</span><input class="inp" type="time" id="cbS" value="${esc(b.start)}"></label><label class="field"><span>${esc(t('end'))}</span><input class="inp" type="time" id="cbE" value="${esc(b.end)}"></label></div>
+      <label class="field"><span>${esc(t('slot'))}</span><select class="inp" id="cbSlot">${D.slots.map((sl, i) => sl.brk ? '' : `<option value="${i}" ${cur === i ? 'selected' : ''}>${esc(sl.s)}–${esc(sl.e)}</option>`).join('')}<option value="-1" ${cur < 0 ? 'selected' : ''}>${esc(t('otherTime'))}</option></select></label></div>
+    <div class="chr-f3" id="cbTimes" ${cur >= 0 ? 'hidden' : ''}><label class="field"><span>${esc(t('start'))}</span><input class="inp" type="time" id="cbS" value="${esc(b.start)}"></label><label class="field"><span>${esc(t('end'))}</span><input class="inp" type="time" id="cbE" value="${esc(b.end)}"></label></div>
     <div class="seg-s" role="group" aria-label="${esc(t('type'))}"><button type="button" data-ty="cours" aria-pressed="${b.type === 'cours'}">${esc(t('tCours'))}</button><button type="button" data-ty="autre" aria-pressed="${b.type === 'autre'}">${esc(t('tAutre'))}</button></div>
     <label class="field"><span>${esc(t('room'))}</span><input class="inp" id="cbRoom" maxlength="40" value="${esc(b.room)}"></label>
     <div class="row row--end">${isNew ? '' : `<button class="btn btn--ghost" id="cbDel">${esc(t('del'))}</button>`}<button class="btn btn--ghost" data-act="closeDlg">${esc(t('cancel'))}</button><button class="btn" id="cbOk">${esc(t('save'))}</button></div>`, body => {
     let ty = b.type;
+    $('#cbSlot', body).onchange = e => { $('#cbTimes', body).hidden = +e.target.value >= 0; };
     body.querySelectorAll('[data-ty]').forEach(x => x.onclick = () => { ty = x.dataset.ty; body.querySelectorAll('[data-ty]').forEach(y => y.setAttribute('aria-pressed', y === x)); });
-    if (!isNew) $('#cbDel', body).onclick = () => A.confirmBox(esc(t('delBlockQ')), t('del')).then(ok => { if (!ok) return; tt.blocks = tt.blocks.filter(x => x.id !== b.id); save(); render(); });
+    if (!isNew) $('#cbDel', body).onclick = () => A.confirmBox(esc(t('delBlockQ')), t('del')).then(ok => { if (!ok) return; D.tts.forEach(z => { z.blocks = z.blocks.filter(x => x.id !== b.id); }); save(); render(); });
     $('#cbOk', body).onclick = () => {
-      const name = $('#cbName', body).value.trim(), s = $('#cbS', body).value, e = $('#cbE', body).value;
+      const name = $('#cbName', body).value.trim(), si = +$('#cbSlot', body).value, sl = D.slots[si];
+      const s = si >= 0 && sl ? sl.s : $('#cbS', body).value, e = si >= 0 && sl ? sl.e : $('#cbE', body).value;
       if (!name || !TIME_RE.test(s) || !TIME_RE.test(e)) { $('#cbName', body).focus(); return; }
       const nb = Object.assign(b, { id: b.id || uid(), day: +$('#cbDay', body).value, start: s, end: e < s ? s : e, name, room: $('#cbRoom', body).value.trim(), type: ty });
+      if (si >= 0 && sl) nb.slot = si; else delete nb.slot;
       if (ty === 'autre') nb.folder = '';
       if (isNew) tt.blocks.push(nb);
       save(); A.closeDlg();
@@ -310,43 +395,160 @@ function newTtDlg() {
   });
 }
 
-/* --- Dossiers --- */
-function vFolders() {
-  const act = D.folders.filter(f => !f.archived), arc = D.folders.filter(f => f.archived);
-  root.innerHTML = shell(`<h1 class="chr-h1">${esc(t('folders'))}</h1>${folderTiles(act)}
-    <div class="chr-row"><button type="button" class="btn btn--s" data-act="addFolder">${esc(t('addFolder'))}</button></div>
-    ${arc.length ? `<h2 class="chr-h2">${esc(t('archived'))}</h2>${folderTiles(arc)}` : ''}`);
-  wire();
-}
+/* --- Un cahier ouvert : couverture à gauche, intercalaires et pages à droite --- */
+function vFolders() { vHome(); }
 function vFolder() {
-  const f = folder(view.id); if (!f) { go({ v: 'folders' }); return; }
-  const tab = view.tab || 'flash', S = seqCourses(), linked = S.filter(c => f.seqs.includes(c.id));
-  root.innerHTML = shell(`
-    <header class="chr-fh c-${f.color}"><h1>${esc(f.name)}</h1><div class="chr-row">
-      <button type="button" class="btn btn--ghost btn--s" data-act="fEdit">${esc(t('edit'))}</button>
-      <button type="button" class="btn btn--ghost btn--s" data-act="fArch">${esc(f.archived ? t('unarchive') : t('archive'))}</button></div></header>
-    <div class="seg-s chr-tabs" role="tablist">${[['flash', t('flash')], ['notes', t('notes')], ['seqs', t('seqs')]].map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-pressed="${tab === k}">${esc(l)}</button>`).join('')}</div>
-    ${tab === 'notes' ? `<textarea class="inp chr-notes" id="chNotes" placeholder="${esc(t('notesPh'))}">${esc(f.notes)}</textarea>`
-    : tab === 'seqs' ? `${linked.length ? `<div class="chr-chips">${linked.map(c => `<span class="chr-chip-w"><button type="button" class="btn btn--ghost btn--s" data-seq="${esc(c.id)}">${esc(seqName(c))}</button><button type="button" class="chr-x" data-unseq="${esc(c.id)}" aria-label="${esc(t('del'))}">✕</button></span>`).join('')}</div>` : `<p class="chr-muted">${esc(S.length ? t('seqLinked') + ' : –' : t('seqsNone'))}</p>`}
-        ${S.filter(c => !f.seqs.includes(c.id)).length ? `<div class="chr-row"><select class="inp" id="chSeqSel">${S.filter(c => !f.seqs.includes(c.id)).map(c => `<option value="${esc(c.id)}">${esc(seqName(c))}</option>`).join('')}</select><button type="button" class="btn btn--s" data-act="linkSeq">${esc(t('linkSeq'))}</button></div>` : ''}`
-    : `${f.decks.length ? `<div class="chr-tiles">${f.decks.map(k => { const n = k.cards.filter(isDue).length; return `<button type="button" class="chr-tile chr-deck" data-deck="${esc(k.id)}"><b>${esc(k.name)}</b><span>${esc(t('cards', { n: k.cards.length }))}${n ? ' · ' + esc(t('review', { n })) : ''}</span></button>`; }).join('')}</div>` : `<p class="chr-muted">${esc(t('noDeck'))}</p>`}
-       <div class="chr-row"><button type="button" class="btn btn--s" data-act="addDeck">${esc(t('addDeck'))}</button><button type="button" class="btn btn--ghost btn--s" data-act="importSeq">${esc(t('importSeq'))}</button></div>`}`, t('folders'));
+  const f = folder(view.id); if (!f) { go({ v: 'home' }); return; }
+  const tab = view.tab || 'pages', S = seqCourses(), linked = S.filter(c => f.seqs.includes(c.id));
+  const TABS = [['pages', t('tPages'), 'pencil'], ['cards', t('tCards'), 'cards'], ['notes', t('tNotes'), 'chat-bubble-square-write'], ['prof', t('seqs'), 'class-lesson']];
+  let body = '';
+  if (tab === 'pages') {
+    const P = pagesOf(f);
+    body = A.openSpace ? `<p class="chr-hint">${esc(t('pagesHint'))}</p>${P.length && A.exportDlg ? `<div class="chr-row"><button type="button" class="btn btn--ghost btn--s" data-act="exportPages">⇩ ${esc(t('exportPages'))}</button></div>` : ''}<div class="chr-sheets">
+      <button type="button" class="chr-sheet chr-sheet--new" data-act="newPage"><span class="chr-plus">+</span><b>${esc(t('newPage'))}</b></button>
+      ${P.map((p, i) => `<div class="chr-sheetw"><button type="button" class="chr-sheet" data-page="${esc(p.id)}"><b>${esc(p.name || t('pageN', { n: i + 1 }))}</b>${pagePrev(p)}</button>${tplOk() ? `<button type="button" class="chr-sheet-m" data-pmenu="${esc(p.id)}" title="${esc(t('pMenu'))}" aria-label="${esc(t('pMenu'))}">⋯</button>` : ''}</div>`).join('')}</div>`
+      : `<p class="chr-muted">${esc(t('reloadHint'))}</p>`;
+  } else if (tab === 'cards') {
+    const n = allCards(f).filter(isDue).length;
+    body = `<p class="chr-hint">${esc(t('cardsHint'))}</p><div class="chr-sheets">
+      <button type="button" class="chr-stack chr-stack--new" data-act="addDeck"><span class="chr-plus">+</span><b>${esc(t('addDeck').replace('+ ', ''))}</b></button>
+      ${f.decks.map(k => { const d = k.cards.filter(isDue).length, known = k.cards.filter(c => c.box >= 3).length;
+        return `<button type="button" class="chr-stack" data-deck="${esc(k.id)}"><b>${esc(k.name)}</b><span>${esc(t('cards', { n: k.cards.length }))}</span>
+          <span class="chr-stars" aria-label="${known}/${k.cards.length}">${'★'.repeat(Math.round(5 * known / Math.max(1, k.cards.length)))}${'☆'.repeat(5 - Math.round(5 * known / Math.max(1, k.cards.length)))}</span>${d ? `<span class="chr-due">${d}</span>` : ''}</button>`; }).join('')}</div>
+      <div class="chr-row"><button type="button" class="btn btn--ghost btn--s" data-act="importSeq">${esc(t('importSeq'))}</button></div>`;
+  } else if (tab === 'notes') {
+    body = `<textarea class="chr-paper" id="chNotes" placeholder="${esc(t('notesPh'))}">${esc(f.notes)}</textarea>`;
+  } else {
+    body = `<p class="chr-hint">${esc(t('profHint'))}</p><div class="chr-row"><label class="btn btn--ghost btn--s chr-import" ${A.receiveFile ? '' : 'hidden'}>${esc(t('importFile'))}<input type="file" accept=".didac,.json,application/json" hidden data-role="impfile"></label></div>${linked.length ? `<div class="chr-mail">${linked.map(c => `<span class="chr-letter-w"><button type="button" class="chr-letter" data-seq="${esc(c.id)}"><span class="chr-cico">${ICO('mail-send-envelope')}</span><b>${esc(seqName(c))}</b></button><button type="button" class="chr-x" data-unseq="${esc(c.id)}" aria-label="${esc(t('del'))}">✕</button></span>`).join('')}</div>` : ''}
+      ${S.filter(c => !f.seqs.includes(c.id)).length ? `<div class="chr-row"><select class="inp" id="chSeqSel">${S.filter(c => !f.seqs.includes(c.id)).map(c => `<option value="${esc(c.id)}">${esc(seqName(c))}</option>`).join('')}</select><button type="button" class="btn btn--s" data-act="linkSeq">${esc(t('linkSeq'))}</button></div>` : (linked.length ? '' : `<p class="chr-muted">${esc(t('seqsNone'))}</p>`)}`;
+  }
+  root.innerHTML = shell(`<div class="chr-book">
+    <aside class="chr-left"><div class="chr-band c-${f.color}"><span class="chr-cico">${ICO(f.icon || 'book-reading')}</span><b>${esc(f.name)}</b></div>
+      <div class="chr-dividers" role="tablist">${TABS.map(([k, l, ic], i) => `<button type="button" role="tab" class="chr-div d${i}" data-tab="${k}" aria-selected="${tab === k}"><span class="chr-ni">${ICO(ic)}</span><span>${esc(l)}</span><small>${esc(tabCount(f, k))}</small></button>`).join('')}</div>
+      <span class="chr-bacts"><button type="button" class="chr-mini" data-act="fEdit">✎ ${esc(t('edit'))}</button><button type="button" class="chr-mini" data-act="fArch">${esc(f.archived ? t('unarchive') : t('archive'))}</button></span></aside>
+    <span class="chr-binding" aria-hidden="true"></span>
+    <section class="chr-right"><h2 class="chr-ptitle">${esc((TABS.find(x => x[0] === tab) || [])[1] || '')}</h2>${body}</section></div>`, t('shelf'));
   wire();
   const ta = $('#chNotes', root); if (ta) ta.addEventListener('input', () => { f.notes = ta.value.slice(0, 100000); save(); });
+}
+const tabCount = (f, k) => k === 'pages' ? String(pagesOf(f).length) : k === 'cards' ? String(allCards(f).length) : k === 'prof' ? String(seqCourses().filter(c => f.seqs.includes(c.id)).length) : '';
+/* Modèles de pages : fond « trame de cahier » + outils déjà posés (DidacApp.addPage(name, {bg, widgets})) */
+const TPLS = [
+  { k: 'lines', bg: 'lignes', w: [{ type: 'text', box: [.047, .05, .41, .9], st: { onTrame: true } }, { type: 'text', box: [.54, .05, .42, .9], st: { onTrame: true } }] },
+  { k: 'grid', bg: 'carreaux', w: [{ type: 'text', box: [.047, .05, .41, .9], st: { onTrame: true } }, { type: 'text', box: [.54, .05, .42, .9], st: { onTrame: true } }] },
+  { k: 'seyes', bg: 'seyes', w: [{ type: 'text', box: [.047, .05, .41, .9], st: { onTrame: true } }, { type: 'text', box: [.54, .05, .42, .9], st: { onTrame: true } }] },
+  { k: 'blank', bg: 'blanc', w: [] },
+  { k: 'summary', bg: 'lignes', w: [{ type: 'text', box: [.047, .05, .41, .9], st: { onTrame: true } }, { type: 'image', box: [.54, .05, .42, .5] }] },
+  { k: 'vocab', bg: 'carreaux', w: [{ type: 'flash', box: [.04, .05, .42, .6] }, { type: 'text', box: [.54, .05, .42, .9], st: { onTrame: true } }] },
+  { k: 'mind', bg: 'points', w: [{ type: 'mind', box: [.03, .04, .94, .92] }] },
+  { k: 'draw', bg: 'blanc', w: [{ type: 'draw', box: [.03, .04, .94, .92] }] },
+  { k: 'project', bg: 'lignes', w: [{ type: 'text', box: [.047, .05, .41, .9], st: { onTrame: true } }, { type: 'image', box: [.54, .05, .42, .42] }, { type: 'timer', box: [.54, .52, .24, .4] }] }
+];
+const tplOk = () => !!(A.addPage && A.addPage.length >= 2) || !!A.pageTemplates;
+const TBG = ['lignes', 'carreaux', 'seyes', 'points', 'blanc'];
+const myTpls = () => ((A.state && A.state.templates) || []).filter(x => x && Array.isArray(x.widgets)).map(x => ({ id: x.id, name: x.name, bg: x.bg, bgImg: x.bgImg, book: !!x.book, mine: true,
+  w: x.widgets.filter(z => Array.isArray(z)).map(([type, a, b, c, d, st]) => ({ type, box: [a, b, c, d], st })) }));
+const tplName = x => x.mine ? x.name : t('tpl_' + x.k);
+/* Aperçu automatique : un bloc par outil, à sa place, couleur de sa famille + son icône */
+const CATC = A.CAT_COLOR || { clock: 'pink', timer: 'pink', stopwatch: 'pink', pomodoro: 'pink', countdown: 'pink', schedule: 'pink', roster: 'gruen', random: 'gruen', groups: 'gruen', seats: 'gruen', homework: 'gruen', plan: 'gruen',
+  exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb', text: 'blau', mind: 'blau', image: 'blau', pdf: 'blau', embed: 'blau', work: 'orange', light: 'orange', rec: 'orange', calc: 'orange', draw: 'orange', sticker: 'gelb' };
+const PCOL = ['gelb', 'blau', 'gruen', 'pink', 'orange', 'rot', 'gris1', 'gris2', 'blanc'];
+function wIcon(type) { const W = (A.WIDGETS || {})[type]; if (!W) return ''; return W.icon ? (A.ICON(W.icon) || '') : `<b class="twg">${esc(W.glyph || '')}</b>`; }
+function miniPrev(bg, list) {
+  const pc = v => Math.max(0, Math.min(100, (+v || 0) * 100)).toFixed(1);
+  return `<span class="chr-tplp bg-${TBG.includes(bg) ? bg : 'blanc'}">${list.slice(0, 16).map(w => { const tr = w.st && w.st.onTrame, c = PCOL.includes(w.color) ? w.color : w.st && PCOL.includes(w.st._color) ? w.st._color : (CATC[w.type] || 'gris1');
+    return `<i class="tw${tr ? ' tw-trame' : ''}" style="left:${pc(w.box[0])}%;top:${pc(w.box[1])}%;width:${pc(w.box[2])}%;height:${pc(w.box[3])}%${tr ? '' : `;background:var(--d-${c})`}">${tr ? '' : `<span class="twi">${wIcon(w.type)}</span>`}</i>`; }).join('')}</span>`;
+}
+function pagePrev(p) {
+  const bd = document.querySelector('.board'), rb = bd ? bd.getBoundingClientRect() : { width: 1400, height: 800 };
+  const W = p.ref && p.ref.w > 50 ? p.ref.w : Math.max(600, rb.width), H = p.ref && p.ref.h > 50 ? p.ref.h : Math.max(400, rb.height);
+  return miniPrev(p.bg, (p.widgets || []).map(w => ({ type: w.type, color: w.color, st: w.state, box: [w.x / W, w.y / H, w.w / W, w.h / H] })));
+}
+function tplCard(x) {
+  return `<span class="chr-tplw"><button type="button" class="chr-tpl" data-tpl="${esc(x.mine ? x.id : x.k)}">
+      ${miniPrev(x.bg, x.w)}<b>${esc(tplName(x))}</b></button>${x.mine ? `<button type="button" class="chr-tpl-x" data-tpldel="${esc(x.id)}" aria-label="${esc(t('del'))} ${esc(x.name)}">×</button>` : ''}</span>`;
+}
+// tplDlg(f) : nouvelle page ; tplDlg(f, pageId) : appliquer à une page existante
+function tplDlg(f, pid) {
+  const M = myTpls();
+  A.openDlg(`<h2>${esc(t(pid ? 'tplApply' : 'newPage'))}</h2><p class="lbl-s">${esc(t('tplHint'))}</p>
+    <h3 class="chr-tplh">${esc(t('tplBuiltin'))}</h3><div class="chr-tpls">${TPLS.map(tplCard).join('')}</div>
+    <h3 class="chr-tplh">${esc(t('tplMine'))}</h3>${M.length ? `<div class="chr-tpls">${M.map(tplCard).join('')}</div>` : `<p class="lbl-s">${esc(t('tplMineEmpty'))}</p>`}
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${esc(t('cancel'))}</button></div>`, body => {
+    body.onclick = e => {
+      const del = e.target.closest('[data-tpldel]');
+      if (del) { const x = M.find(z => z.id === del.dataset.tpldel); if (!x) return;
+        A.confirmBox(esc(t('tplDelQ', { n: x.name })), t('del')).then(ok => { if (ok) { A.state.templates = A.state.templates.filter(z => z.id !== x.id); A.save(); } tplDlg(f, pid); }); return; }
+      const b = e.target.closest('[data-tpl]'); if (!b) return;
+      const x = TPLS.find(z => z.k === b.dataset.tpl) || M.find(z => z.id === b.dataset.tpl); if (!x) return;
+      A.closeDlg(); if (pid) applyTpl(f, pid, x); else openPage(f, null, x);
+    };
+  }, true);
+}
+const tplWidgets = x => x.w.map(w => ({ type: w.type, box: w.box, state: JSON.parse(JSON.stringify(w.st || {})) }));
+function applyTpl(f, pid, x) {
+  if (!A.openSpace || !A.openSpace({ id: f.id, name: f.name })) return;
+  const S = A.state, p = S.pages.find(q => q.id === pid); if (!p) return;
+  const run = tools => {
+    if (tools && x.w.length) {
+      const id2 = A.addPage('', { bg: x.bg, book: x.book !== false, widgets: tplWidgets(x) }), j = S.pages.findIndex(q => q.id === id2);
+      if (j >= 0) { const p2 = S.pages[j], r2 = p2.ref || { w: 1, h: 1 }, r = p.ref || r2, sx = r.w / r2.w, sy = r.h / r2.h;
+        (p2.widgets || []).forEach(w => { w.x = Math.round(w.x * sx); w.y = Math.round(w.y * sy); w.w = Math.round(w.w * sx); w.h = Math.round(w.h * sy); });
+        p.widgets = (p.widgets || []).concat(p2.widgets || []); if (!p.ref) p.ref = r2; S.pages.splice(j, 1); }
+    }
+    p.bg = x.bg === 'image' && !x.bgImg ? 'blanc' : (x.bg || 'blanc'); if (x.bg === 'image') p.bgImg = x.bgImg; p.book = x.book !== false;
+    A.save(); A.goPage(pid); f.spaceUsed = true; save(); show(false);
+  };
+  if (!(p.widgets || []).length || !x.w.length) { run(true); return; }
+  A.openDlg(`<h2>${esc(t('tplApply'))}</h2><p>${esc(t('tplApplyQ'))}</p><div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${esc(t('cancel'))}</button>
+    <button class="btn btn--ghost" data-r="0">${esc(t('tplBgOnly'))}</button><button class="btn" data-r="1">${esc(t('tplWithTools'))}</button></div>`, body => {
+    body.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { A.closeDlg(); run(b.dataset.r === '1'); });
+  });
+}
+function saveTpl(pid) {
+  const S = A.state, p = S.pages.find(q => q.id === pid); if (!p) return;
+  const bd = document.querySelector('.board'), rb = bd ? bd.getBoundingClientRect() : { width: 1400, height: 800 }, W = p.ref && p.ref.w > 50 ? p.ref.w : Math.max(600, rb.width), H = p.ref && p.ref.h > 50 ? p.ref.h : Math.max(400, rb.height);
+  const reset = { random: { drawn: [], last: null }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, pomodoro: { endAt: null }, flash: { pos: 0, known: [], flipped: false } };
+  nameDlg(t('tplSave'), p.name || '', n => {
+    const widgets = (p.widgets || []).map(w => [w.type, +(w.x / W).toFixed(3), +(w.y / H).toFixed(3), +(w.w / W).toFixed(3), +(w.h / H).toFixed(3), Object.assign(JSON.parse(JSON.stringify(w.state || {})), reset[w.type] || {})]);
+    S.templates = S.templates || []; S.templates.push({ id: A.uid(), name: n, bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, book: p.book || undefined, widgets, created: Date.now() });
+    A.save(); render();
+  });
+}
+function pageMenu(f, pid) {
+  A.openDlg(`<h2>${esc(t('pMenu'))}</h2><div class="chr-pmenu"><button class="btn btn--ghost" data-m="apply">${esc(t('tplApply'))}</button><button class="btn btn--ghost" data-m="save">${esc(t('tplSave'))}</button></div>
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${esc(t('close'))}</button></div>`, body => {
+    body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { A.closeDlg(); if (b.dataset.m === 'apply') tplDlg(f, pid); else saveTpl(pid); });
+  });
+}
+function openPage(f, pageId, tpl) {
+  if (tpl && A.openSpace && A.openSpace({ id: f.id, name: f.name })) {
+    const P = pagesOf(f), blankFirst = P.length === 1 && !(P[0].widgets || []).length && !f.spaceUsed;
+    let id = null; try { id = A.addPage(tplName(tpl), { bg: tpl.bg === 'image' ? 'blanc' : tpl.bg, book: tpl.book !== false, widgets: tplWidgets(tpl) }); } catch (e) { id = null; }
+    if (id && blankFirst) { const S = A.state, i = S.pages.findIndex(p => p.id === P[0].id && !(p.widgets || []).length); if (i >= 0 && S.pages.length > 1) { S.pages.splice(i, 1); if (A.save) A.save(); } }
+    if (id) A.goPage(id); f.spaceUsed = true; save(); show(false); return;
+  }
+  if (!A.openSpace || !A.openSpace({ id: f.id, name: f.name })) return;
+  if (pageId) A.goPage(pageId);
+  else { const P = pagesOf(f); const blankFirst = P.length === 1 && !(P[0].widgets || []).length && !f.spaceUsed;
+    if (!blankFirst) { const id = A.addPage(''); A.goPage(id); } f.spaceUsed = true; save(); }
+  show(false);
 }
 function folderDlg(f) {
   const isNew = !f;
   A.openDlg(`<h2>${esc(isNew ? t('addFolder').replace('+ ', '') : t('edit'))}</h2>
     <label class="field"><span>${esc(t('name'))}</span><input class="inp" id="cfName" maxlength="80" value="${esc(f ? f.name : '')}"></label>
+    <p class="lbl-s">${esc(t('icon'))}</p><div class="chr-icons">${ICONS.map(n => `<button type="button" class="chr-icb" data-ic="${n}" aria-pressed="${(f && f.icon || 'book-reading') === n}" aria-label="${n}">${ICO(n)}</button>`).join('')}</div>
     <p class="lbl-s">${esc(t('color'))}</p><div class="chr-colors">${COLORS.map(c => `<button type="button" class="chr-sw c-${c}" data-c="${c}" aria-pressed="${(f ? f.color : '') === c}" aria-label="${c}"></button>`).join('')}</div>
     <div class="row row--end">${isNew ? '' : `<button class="btn btn--ghost" id="cfDel">${esc(t('del'))}</button>`}<button class="btn btn--ghost" data-act="closeDlg">${esc(t('cancel'))}</button><button class="btn" id="cfOk">${esc(t('save'))}</button></div>`, body => {
-    let col = f ? f.color : '';
+    let col = f ? f.color : '', ic = f ? f.icon || 'book-reading' : 'book-reading';
+    body.querySelectorAll('[data-ic]').forEach(x => x.onclick = () => { ic = x.dataset.ic; body.querySelectorAll('[data-ic]').forEach(y => y.setAttribute('aria-pressed', y === x)); });
     body.querySelectorAll('[data-c]').forEach(x => x.onclick = () => { col = x.dataset.c; body.querySelectorAll('[data-c]').forEach(y => y.setAttribute('aria-pressed', y === x)); });
     if (!isNew) $('#cfDel', body).onclick = () => A.confirmBox(esc(t('delQ', { n: f.name })), t('del')).then(ok => { if (!ok) return;
-      D.folders = D.folders.filter(x => x !== f); D.tts.forEach(tt => tt.blocks.forEach(b => { if (b.folder === f.id) b.folder = ''; })); save(); go({ v: 'folders' }); });
+      D.folders = D.folders.filter(x => x !== f); D.tts.forEach(tt => tt.blocks.forEach(b => { if (b.folder === f.id) b.folder = ''; })); save(); go({ v: 'home' }); });
     $('#cfOk', body).onclick = () => { const n = $('#cfName', body).value.trim(); if (!n) return;
-      if (isNew) { const nf = newFolder(n); if (col) nf.color = col; save(); A.closeDlg(); go({ v: 'folder', id: nf.id }); }
-      else { f.name = n; if (col) f.color = col; save(); A.closeDlg(); render(); } };
+      if (isNew) { const nf = newFolder(n); if (col) nf.color = col; nf.icon = ic; save(); A.closeDlg(); go({ v: 'folder', id: nf.id }); }
+      else { f.name = n; if (col) f.color = col; f.icon = ic; save(); A.closeDlg(); render(); } };
     $('#cfName', body).focus();
   });
 }
@@ -432,6 +634,15 @@ function answer(k, ok) {
   P.flipped = false; save(); render();
 }
 
+/* --- Calculatrice (celle du tableau, historique gardé dans le cahier) --- */
+function calcDlg() {
+  if (!A.mountCalc) return;
+  if (!D.calc || typeof D.calc !== 'object') D.calc = { expr: '', hist: [], deg: true };
+  A.openDlg(`<h2>${esc(A.T('w_calc'))}</h2><div class="chr-calc" id="chCalc"></div><div class="row row--end"><button class="btn" data-act="closeDlg">${esc(t('close'))}</button></div>`, body => {
+    A.mountCalc($('#chCalc', body), D.calc, save); const ci = $('.sc-in', body); if (ci) setTimeout(() => ci.focus(), 30);
+  }, true);
+}
+
 /* --- Verrou, réglages, sauvegarde --- */
 function renderLock() {
   root.innerHTML = `<div class="chr-in"><div class="chr-card chr-lock"><h1 class="chr-h1">🔒 ${esc(t('unlockT'))}</h1>
@@ -492,22 +703,38 @@ function restoreFile(file) {
 function openSeq(id) {
   let cur = null; try { cur = sessionStorage.getItem('student-course'); } catch (e) { }
   if (cur === id && document.body.classList.contains('student') && !$('#stuNone')) { show(false); return; }
-  try { sessionStorage.setItem('student-course', id); sessionStorage.setItem('cahier-skip', '1'); } catch (e) { }
+  try { sessionStorage.removeItem('student-space'); sessionStorage.setItem('student-course', id); sessionStorage.setItem('cahier-skip', '1'); } catch (e) { }
   location.reload();
 }
 
 /* --- Clics --- */
+async function importFile(file) {
+  if (!file || !A.receiveFile) return;
+  const fid = view.v === 'folder' ? view.id : null;
+  const before = new Set(seqCourses().map(c => c.id));
+  let id = null; try { id = await A.receiveFile(file); } catch (e) { id = null; }
+  // le nouveau cours du prof est rangé dans le cahier ouvert
+  const nw = id || (seqCourses().find(c => !before.has(c.id)) || {}).id;
+  if (nw && fid) { const f = folder(fid); if (f && !f.seqs.includes(nw)) { f.seqs.push(nw); save(); } }
+  if (nw && document.body.classList.contains('student') && !document.body.classList.contains('space')) show(false);
+}
 function wire() {
+  root.onchange = e => { if (e.target.dataset && e.target.dataset.role === 'impfile') { const f = e.target.files[0]; e.target.value = ''; importFile(f); } };
   root.onclick = e => {
     const x = e.target.closest('button, [data-edit], [data-folder]'); if (!x || !root.contains(x)) return;
     const d = x.dataset;
     if (d.go) { go({ v: d.go }); return; }
     if (d.lang2) { setLang2(d.lang2); return; }
-    if (d.back) { if (view.v === 'play') { P = null; go({ v: 'deck', id: view.id, deck: view.deck }); } else if (view.v === 'deck') go({ v: 'folder', id: view.id }); else go({ v: 'folders' }); return; }
+    if (d.addat) { const [dy, sl] = d.addat.split('-').map(Number); blockDlg(null, { day: dy, slot: sl }); return; }
+    if (d.dpick) { dayPick = +d.dpick; render(); return; }
+    if (d.back) { if (view.v === 'play') { P = null; go({ v: 'deck', id: view.id, deck: view.deck }); } else if (view.v === 'deck') go({ v: 'folder', id: view.id, tab: 'cards' }); else go({ v: 'home' }); return; }
     if (d.seq) { openSeq(d.seq); return; }
     if (d.edit) { const tt = ttAt(iso(weekStart)); if (d.kind === 'rdv') rdvDlg(D.rdv.find(r => r.id === d.edit)); else { const b = tt.blocks.find(b => b.id === d.edit) || D.tts.flatMap(z => z.blocks).find(b => b.id === d.edit); if (b) blockDlg(b); } return; }
     if (d.folder) { go({ v: 'folder', id: d.folder }); return; }
     if (d.tab) { view.tab = d.tab; render(); return; }
+    if (d.rpage) { const [fi, pi] = d.rpage.split('|'), ff = folder(fi); if (ff) openPage(ff, pi); return; }
+    if (d.pmenu) { pageMenu(folder(view.id), d.pmenu); return; }
+    if (d.page) { openPage(folder(view.id), d.page); return; }
     if (d.deck) { go({ v: 'deck', id: view.id, deck: d.deck }); return; }
     if (d.card) { const k = folder(view.id).decks.find(z => z.id === view.deck); cardDlg(k, k.cards.find(c => c.id === d.card)); return; }
     if (d.unseq) { const f = folder(view.id); f.seqs = f.seqs.filter(s => s !== d.unseq); save(); render(); return; }
@@ -515,19 +742,24 @@ function wire() {
     const f = view.id && folder(view.id), k = f && f.decks.find(z => z.id === view.deck);
     switch (d.act) {
       case 'settings': settingsDlg(); break;
+      case 'calc': calcDlg(); break;
       case 'lock': doLock(); break;
       case 'addBlock': blockDlg(null); break;
       case 'addRdv': rdvDlg(null); break;
       case 'hol': holDlg(); break;
+      case 'slots': slotsDlg(); break;
       case 'newTt': newTtDlg(); break;
       case 'addFolder': folderDlg(null); break;
       case 'fEdit': folderDlg(f); break;
+      case 'newPage': if (tplOk()) tplDlg(f); else openPage(f, null); break;
+      case 'exportPages': { if (!A.openSpace({ id: f.id, name: f.name })) break; const sp = spaceOf(f); show(false); if (sp) setTimeout(() => A.exportDlg(sp.courseId), 60); break; }
+      case 'reviewDue': { const L = D.folders.filter(x => !x.archived && dueCount(x)); const ff = L[0]; if (!ff) break; const kk = ff.decks.find(z => z.cards.some(isDue)); view = { v: 'deck', id: ff.id, deck: kk.id }; startPlay(kk, false); break; }
       case 'fArch': f.archived = !f.archived; save(); render(); break;
       case 'linkSeq': { const s = $('#chSeqSel', root).value; if (s && !f.seqs.includes(s)) f.seqs.push(s); save(); render(); break; }
       case 'addDeck': nameDlg(t('addDeck').replace('+ ', ''), '', n => { const nk = { id: uid(), name: n, cards: [] }; f.decks.push(nk); save(); go({ v: 'deck', id: f.id, deck: nk.id }); }); break;
       case 'importSeq': importDlg(f); break;
       case 'dRen': nameDlg(t('rename'), k.name, n => { k.name = n; save(); render(); }); break;
-      case 'dDel': A.confirmBox(esc(t('delQ', { n: k.name })), t('del')).then(ok => { if (ok) { f.decks = f.decks.filter(z => z !== k); save(); go({ v: 'folder', id: f.id }); } }); break;
+      case 'dDel': A.confirmBox(esc(t('delQ', { n: k.name })), t('del')).then(ok => { if (ok) { f.decks = f.decks.filter(z => z !== k); save(); go({ v: 'folder', id: f.id, tab: 'cards' }); } }); break;
       case 'addCard': cardDlg(k, null); break;
       case 'play': startPlay(k, false); break;
       case 'playAll': startPlay(k, true); break;
@@ -544,7 +776,7 @@ function wire() {
 load(); mount();
 window.addEventListener('beforeunload', () => { if (saveT && D) { clearTimeout(saveT); if (!key) try { localStorage.setItem(KEY, JSON.stringify({ v: 1, plain: D })); } catch (e) { } } });
 window.addEventListener('storage', e => { if (e.key === KEY && !key) { load(); render(); } });
-let skip = false; try { skip = sessionStorage.getItem('cahier-skip') === '1'; sessionStorage.removeItem('cahier-skip'); } catch (e) { }
+let skip = false; try { skip = sessionStorage.getItem('cahier-skip') === '1' || !!sessionStorage.getItem('student-space'); sessionStorage.removeItem('cahier-skip'); } catch (e) { }
 const E0 = String(window.DIDAC_ENTRY != null ? window.DIDAC_ENTRY : location.search + location.hash);
 // lien de séquence (?cours= ou #share=) : la séquence d'abord ; sinon le cahier s'ouvre
 show(!(skip || /[?&]cours=/.test(E0) || /#share=/.test(E0)));
