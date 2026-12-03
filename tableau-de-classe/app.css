@@ -1464,6 +1464,9 @@ body.exp-cap .w.w--trame .tx-tools { display: none !important; }
 .ex-order.is-words .ex-row.is-over-a .ex-item { box-shadow: 4px 0 0 0 var(--d-rot); }
 .ex-ghost { position: fixed; left: 0; top: 0; transform-origin: 0 0; z-index: 9999; pointer-events: none; margin: 0; box-sizing: border-box; border-color: var(--d-rot) !important; box-shadow: 0 8px 20px rgba(0,0,0,.25); cursor: grabbing; white-space: nowrap; overflow: hidden; }
 
+/* v1.45.3 : dé personnalisé */
+.dice-faces { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */

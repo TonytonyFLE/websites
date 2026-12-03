@@ -381,3 +381,5 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - v1.45.1 (3.12.2026) : exercices à trous et tableaux avec banque de mots : la banque est en haut, toujours visible ; seul le texte défile.
 
 - v1.45.2 (3.12.2026) : « Remettre dans l’ordre » : glisser-déposer (pointeur, souris et tactile ; l’élément est déplacé, les autres se décalent) ; clic-clic pour échanger et ↑↓ toujours là. Texte lacunaire / tableau : choix « Mots cliquables / Mots cachés » dans l’éditeur, bouton « Cacher les mots / Montrer les mots » pendant l’exercice.
+
+- v1.45.3 (3.12.2026) : dé « Personnalisé » : nombre de faces au choix (2 à 1000), face carrée avec le chiffre ; réglage dans ⚙.

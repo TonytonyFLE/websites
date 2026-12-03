@@ -767,20 +767,24 @@ const WIDGETS = {
     icon: 'dices-entertainment-gaming-dices', w: 420, h: 320, sets: true, init: () => ({ kind: 'd6', count: 1, values: [6] }),
     mount(b, wd) {
       const st = wd.state; st.kind = st.kind || 'd6';
-      const KINDS = { d4: 4, d6: 6, d8: 8, d10: 10, d12: 12, d20: 20, coin: 2 };
+      const KINDS = { d4: 4, d6: 6, d8: 8, d10: 10, d12: 12, d20: 20, coin: 2, custom: 0 };
+      const sides = () => st.kind === 'custom' ? Math.max(2, Math.min(1000, Math.round(+st.faces) || 6)) : KINDS[st.kind];
       const SHAPES = { d4: '50,6 95,90 5,90', d8: '50,3 95,50 50,97 5,50', d10: '50,3 95,42 50,97 5,42', d12: '50,3 96,36 79,92 21,92 4,36', d20: '50,2 93,26 93,74 50,98 7,74 7,26' };
       const PIPS = { 1: [5], 2: [3, 7], 3: [3, 5, 7], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
       const face = v => {
         if (st.kind === 'd6') return `<div class="die" role="img" aria-label="${v}">${Array.from({ length: 9 }, (_, i) => PIPS[v].includes(i + 1) ? '<i></i>' : '<span></span>').join('')}</div>`;
         if (st.kind === 'coin') { const l = v === 1 ? T('heads') : T('tails'); return `<div class="die die--coin" role="img" aria-label="${l}"><span>${l}</span></div>`; }
+        if (st.kind === 'custom') { const fs = v > 99 ? 28 : v > 9 ? 36 : 44;
+          return `<svg class="die die--poly" viewBox="0 0 100 100" role="img" aria-label="${v}"><rect x="6" y="6" width="88" height="88" rx="18" fill="#fff" stroke="#000" stroke-width="4"/><text x="50" y="${50 + fs * .36}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#88004A">${v}</text></svg>`; }
         const ty = st.kind === 'd4' ? 70 : 58;
         return `<svg class="die die--poly" viewBox="0 0 100 100" role="img" aria-label="${v}"><polygon points="${SHAPES[st.kind]}" fill="#fff" stroke="#000" stroke-width="4" stroke-linejoin="round"/><text x="50" y="${ty}" text-anchor="middle" font-size="${v > 9 ? 30 : 36}" font-weight="700" fill="#88004A">${v}</text></svg>`;
       };
-      const roll = () => Array.from({ length: st.count }, () => 1 + Math.floor(Math.random() * KINDS[st.kind]));
+      const roll = () => Array.from({ length: st.count }, () => 1 + Math.floor(Math.random() * sides()));
       function render(anim) {
         const sum = st.values.reduce((a, c) => a + c, 0);
         b.innerHTML = `<div class="big"><div><div class="dice-row" data-n="${st.values.length}">${st.values.map(face).join('')}</div>${st.count > 1 && st.kind !== 'coin' ? `<div class="dice-sum">${T('total')} : ${sum}</div>` : ''}</div></div>
-          <div class="ctl"><span class="w-set w-set--in"><select class="inp" data-role="kind" aria-label="${T('diceType')}">${Object.keys(KINDS).map(k => `<option value="${k}" ${k === st.kind ? 'selected' : ''}>${k === 'coin' ? T('coin') : k.toUpperCase().replace('D', T('dieShort'))}</option>`).join('')}</select>
+          <div class="ctl"><span class="w-set w-set--in"><select class="inp" data-role="kind" aria-label="${T('diceType')}">${Object.keys(KINDS).map(k => `<option value="${k}" ${k === st.kind ? 'selected' : ''}>${k === 'coin' ? T('coin') : k === 'custom' ? T('diceCustom') : k.toUpperCase().replace('D', T('dieShort'))}</option>`).join('')}</select>
+          ${st.kind === 'custom' ? `<label class="dice-faces">${T('diceFaces')} <input class="inp" type="number" min="2" max="1000" value="${sides()}" data-role="faces" style="width:5em"></label>` : ''}
           <select class="inp" data-role="count" aria-label="${T('dice')}">${[1, 2, 3, 4, 5, 6].map(n => `<option ${n === st.count ? 'selected' : ''}>${n}</option>`).join('')}</select></span>
           <button class="btn" data-act="roll">${st.kind === 'coin' ? T('flip') : T('roll')}</button></div>`;
         if (anim) b.querySelectorAll('.die').forEach(d => d.classList.add('is-roll'));
@@ -788,10 +792,11 @@ const WIDGETS = {
       b.addEventListener('change', e => {
         if (e.target.dataset.role === 'count') st.count = +e.target.value;
         if (e.target.dataset.role === 'kind') st.kind = e.target.value;
+        if (e.target.dataset.role === 'faces') { st.faces = sides.call(null, st.faces = e.target.value); e.target.value = st.faces; }
         st.values = roll(); save(); render(true);
       });
       b.addEventListener('click', e => { if (e.target.closest('[data-act=roll]')) { st.values = roll(); save(); render(true); } });
-      if (st.values.some(v => v > KINDS[st.kind])) st.values = roll();
+      if (st.values.some(v => v > sides())) st.values = roll();
       render();
     }
   },
