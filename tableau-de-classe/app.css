@@ -1329,7 +1329,7 @@ body.exp-cap .w-x, body.exp-cap .w-col, body.exp-cap .w-cols, body.exp-cap .w-re
 .w.w--trame .tx-tools { position: absolute; left: 0; top: 100%; z-index: 3; background: var(--d-blanc); border: 1px solid var(--d-gris1); border-radius: 0 0 10px 10px; box-shadow: 0 6px 16px rgba(0,0,0,.15); opacity: 0; pointer-events: none; transition: opacity .15s; }
 .w.w--trame:hover .tx-tools, .w.w--trame:focus-within .tx-tools { opacity: 1; pointer-events: auto; }
 .w.w--trame:hover, .w.w--trame:focus-within { outline: 1px dashed var(--d-gris3); outline-offset: 0; }
-.w.w--trame .tx-area { padding-left: 4px; padding-right: 4px; padding-bottom: 0; overflow: hidden; background: transparent; }
+.w.w--trame .tx-area { padding-left: 4px; padding-right: 4px; padding-bottom: 0; overflow: hidden auto; scrollbar-width: thin; background: transparent; }
 .w.w--trame .tx-area :is(p, div, ul, ol, li) { margin-top: 0; margin-bottom: 0; }
 .w.w--trame .w-resize { opacity: 0; }
 .w.w--trame:hover .w-resize, .w.w--trame:focus-within .w-resize { opacity: 1; }
