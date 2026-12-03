@@ -1342,3 +1342,8 @@ body.exp-cap .w-x, body.exp-cap .w-col, body.exp-cap .w-cols, body.exp-cap .w-re
 .tx-trame[aria-pressed="true"] { background: var(--d-gris1); font-weight: 700; }
 body.exp-cap .w.w--trame { outline: 0 !important; }
 body.exp-cap .w.w--trame .tx-tools { display: none !important; }
+
+/* sur la trame, outil collé en haut ou en bas du tableau : en-tête et barre restent visibles (à l'intérieur) */
+.w.w--trame.w--tr-top > .w-head, .w.w--trame.w--tr-bot > .w-head { bottom: auto; top: 0; left: auto; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 4; }
+.w.w--trame.w--tr-bot .tx-tools { top: auto; bottom: 100%; border-radius: 10px 10px 0 0; }
+.w.w--trame.w--tr-top.w--tr-bot .tx-tools { bottom: 0; border-radius: 10px; }

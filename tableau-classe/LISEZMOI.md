@@ -356,3 +356,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.40.1 (3.12.2026)
 - Texte sur la trame en vue téléphone (disposition auto) : le texte commence à droite de la marge rose, comme sur ordinateur.
+
+## v1.40.2 (3.12.2026)
+- Texte sur la trame posé tout en haut (ou tout en bas) du tableau : l’en-tête (déplacer, couleur, ×) s’affiche à l’intérieur, en haut à droite, et la barre de mise en forme passe au-dessus quand elle sortirait en bas. Plus d’en-tête caché sous le bandeau.

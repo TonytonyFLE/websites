@@ -881,10 +881,11 @@ const WIDGETS = {
       const trame = () => {
         const w = b.closest('.w'), on = !!st.onTrame; if (w) w.classList.toggle('w--trame', on);
         const tb = $('[data-act=trame]', b); if (tb) tb.setAttribute('aria-pressed', on);
-        if (!on) { area.style.lineHeight = ''; area.style.paddingTop = ''; area.style.paddingLeft = ''; return; }
+        if (!on) { area.style.lineHeight = ''; area.style.paddingTop = ''; area.style.paddingLeft = ''; if (w) w.classList.remove('w--tr-top', 'w--tr-bot'); return; }
         const L = trameLine(), lh = Math.max(1, Math.ceil(st.size * 1.15 / L)) * L;
         const bx = boxOf(wd) || {}, y0 = bx.y || 0, off = ((L - (y0 % L)) % L + L) % L, padL = TRAME_LINE[(page() || {}).bg] && (bx.x || 0) < TRAME_MARGIN ? TRAME_MARGIN + 6 - (bx.x || 0) : 0;
-        area.style.paddingLeft = padL ? padL + 'px' : ''; // disposition auto (téléphone) : le texte commence à droite de la marge rose // outil pas posé sur une ligne (ex. disposition auto du téléphone) : on décale le texte
+        area.style.paddingLeft = padL ? padL + 'px' : '';
+        if (w) { const bh = PH ? Infinity : board.clientHeight / (ZS || 1); w.classList.toggle('w--tr-top', (bx.y || 0) < 48); w.classList.toggle('w--tr-bot', (bx.y || 0) + (bx.h || 0) + 60 > bh); } // en-tête / barre qui sortiraient du tableau : ramenés à l'intérieur // disposition auto (téléphone) : le texte commence à droite de la marge rose // outil pas posé sur une ligne (ex. disposition auto du téléphone) : on décale le texte
         area.style.lineHeight = lh + 'px'; area.style.paddingTop = (off + Math.max(0, lh - baselineTop(st.size, lh) - Math.round(st.size * .04))) + 'px';
       };
       requestAnimationFrame(() => { const w = b.closest('.w'); if (w) w.trame = trame; trame(); }); if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(trame);
