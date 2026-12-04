@@ -198,7 +198,7 @@ function updStuNav() {
     n.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b || b.disabled) return; const cc = STUDENT || (S.pages[S.current] || {}).course, LL = S.pages.map((p, i) => i).filter(i => S.pages[i].course === cc), kk = LL.indexOf(S.current), j = LL[kk + +b.dataset.go];
       if (j !== undefined) { S.current = j; save(); renderBoard(); renderTabs(); } });
   }
-  const slot = (!STUDENT || SPACE) && !document.body.classList.contains('dock-hidden') && !document.body.classList.contains('dock-away') ? document.getElementById('dockNav') : null;
+  const slot = (!STUDENT || SPACE) && !(SPACE && innerWidth <= 640) && !document.body.classList.contains('dock-hidden') && !document.body.classList.contains('dock-away') ? document.getElementById('dockNav') : null;
   if (slot && n.parentElement !== slot) slot.appendChild(n); else if (!slot && n.parentElement !== document.body) document.body.appendChild(n);
   n.className = 'stu-nav' + (STUDENT && !SPACE ? '' : ' stu-nav--prof') + (slot ? ' stu-nav--dock' : ''); n.setAttribute('aria-label', T('pagesTitle'));
   n.innerHTML = `<button class="btn btn--ghost" data-go="-1" ${k <= 0 ? 'disabled' : ''}>‹ ${T('prevPage')}</button>
@@ -5189,9 +5189,21 @@ document.addEventListener('pointerdown', e => { const pop = $('#bgPop'); if (pop
 document.addEventListener('keydown', e => { const pop = $('#bgPop'); if (e.key === 'Escape' && pop && !pop.hidden) { pop.hidden = true; const b = $('[data-act=bgpop]'); if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); } } });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('.w.is-mv')) board.querySelectorAll('.w.is-mv').forEach(x => { x.classList.remove('is-mv'); const bb = $('.w-mv', x); if (bb) bb.setAttribute('aria-pressed', 'false'); }); }, true);
 const PHONE_SVG = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="1.5" width="10" height="17" rx="2.2"/><path d="M9 15.5h2" stroke-linecap="round"/></svg>';
+/* page élève (espace créatif) : outils rangés en 5 familles, chacune ouvre un petit menu au-dessus de la barre,
+   pour que Précédente / Suivante restent visibles même avec beaucoup d'outils */
+const SPACE_FAM = [['write', 'gelb', ['text', 'mind', 'draw', 'image', 'sticker']], ['play', 'gruen', ['flash', 'exo', 'jeo', 'guess', 'bac', 'story', 'dice']],
+  ['time', 'pink', ['timer', 'stopwatch', 'pomodoro']], ['org', 'blau', ['kanban', 'plan', 'random']], ['tools', 'orange', ['calc', 'rec']]];
+function spaceFamBtns() {
+  const got = new Set(), fams = SPACE_FAM.map(([f, c, L]) => { const M = L.filter(k => WIDGETS[k] && STUDENT_TOOLS.includes(k)); M.forEach(k => got.add(k)); return [f, c, M]; });
+  const rest = STUDENT_TOOLS.filter(k => WIDGETS[k] && !got.has(k)); if (rest.length) fams[fams.length - 1][2].push(...rest);
+  return fams.filter(x => x[2].length).map(([f, c, M]) => `<button class="tool tool--fam" data-sfam="${f}" aria-expanded="false" aria-controls="famPop" title="${M.map(k => T('w_' + k)).join(', ')}"><span class="fam-dot" style="background:var(--d-${c})">${toolVis(M[0])}</span><span>${T('sf_' + f)} ▴</span></button>`).join('')
+    + `<div class="fam-pop" id="famPop" role="group" hidden>${fams.map(([f, c, M]) => `<div class="fam-list" data-fl="${f}" hidden>${M.map(k => `<button class="tool" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>`).join('')}</div>`).join('')}</div>`;
+}
+function famClose() { const p = $('#famPop'); if (p) p.hidden = true; document.querySelectorAll('[data-sfam]').forEach(b => b.setAttribute('aria-expanded', 'false')); }
+document.addEventListener('pointerdown', e => { const p = $('#famPop'); if (p && !p.hidden && !e.target.closest('#famPop, [data-sfam]')) famClose(); });
 function renderDock() {
   const p = page();
-  $('#dock').innerHTML = `<button class="tool tool--hide" data-act="hideDock" title="${T('hideDock')}">${DOCK_SVG(false)}<span>${T('hideDockShort')}</span></button><button class="tool tool--pin" data-act="dockPin" aria-pressed="${S.dockAuto === false}" title="${S.dockAuto === false ? T('dockPinOn') : T('dockPinOff')}">${PIN_SVG}<span>${S.dockAuto === false ? T('dockPinned') : T('dockAuto')}</span></button><span class="dock-sep"></span>` + favs().map(k => `<button class="tool" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>`).join('')
+  $('#dock').innerHTML = `<button class="tool tool--hide" data-act="hideDock" title="${T('hideDock')}">${DOCK_SVG(false)}<span>${T('hideDockShort')}</span></button><button class="tool tool--pin" data-act="dockPin" aria-pressed="${S.dockAuto === false}" title="${S.dockAuto === false ? T('dockPinOn') : T('dockPinOff')}">${PIN_SVG}<span>${S.dockAuto === false ? T('dockPinned') : T('dockAuto')}</span></button><span class="dock-sep"></span>` + (SPACE ? spaceFamBtns() : favs().map(k => `<button class="tool" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>`).join(''))
     + `<button class="tool tool--all" data-act="allTools" title="${T('allToolsHint')}">${ALL_SVG}<span>${T('allTools')}</span></button>` + `<span class="sp"></span><span id="dockNav" class="dock-nav"></span><span class="dock-sep"></span>
     <div class="bgpick"><button type="button" class="bg-cur" data-act="bgpop" aria-expanded="false" aria-controls="bgPop" title="${T('background')}"><span class="bg-dot" style="background:${p.bg === 'image' ? 'linear-gradient(135deg, #29B8D8, #8CC63F 50%, #F5C300)' : ((BGS.find(b => b[0] === p.bg) || BGS[0])[1])}"></span><span class="lbl-s">${T('background')}</span></button>
     <div class="bg-pop" id="bgPop" role="group" aria-label="${T('background')}" hidden>${BGS.map(([k, c]) => `<button class="sw" style="background:${c}" data-bg="${k}" aria-pressed="${p.bg === k}" aria-label="${T('bg_' + k)}" title="${T('bg_' + k)}"></button>`).join('')}
@@ -5214,7 +5226,7 @@ function dockWake() {
 }
 function dockSleep() {
   if (!dockAutoOn()) return;
-  const d = $('#dock'); if (d && (d.matches(':hover') || d.querySelector(':focus-visible') || ($('#bgPop') && !$('#bgPop').hidden) || document.querySelector('.tools-dlg[open], dialog[open]'))) { dockIdle = setTimeout(dockSleep, 5000); return; }
+  const d = $('#dock'); if (d && (d.matches(':hover') || d.querySelector(':focus-visible') || ($('#bgPop') && !$('#bgPop').hidden) || ($('#famPop') && !$('#famPop').hidden) || document.querySelector('.tools-dlg[open], dialog[open]'))) { dockIdle = setTimeout(dockSleep, 5000); return; }
   document.body.classList.add('dock-away'); updStuNav();
 }
 document.addEventListener('pointermove', e => { if (!dockAutoOn()) return; if (e.clientY > innerHeight - 70 || (e.target.closest && e.target.closest('#dock'))) dockWake(); }, { passive: true });
@@ -5265,7 +5277,11 @@ function applyTop() {
 { let lastProf = false; // l'espace prof (prof.js) bascule la classe prof-open : le bandeau y redevient fixe
   new MutationObserver(() => { const o = document.body.classList.contains('prof-open'); if (o !== lastProf) { lastProf = o; applyTop(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
 $('#dock').addEventListener('click', e => {
-  const a = e.target.closest('[data-add]'); if (a) { addWidget(a.dataset.add); return; }
+  const a = e.target.closest('[data-add]'); if (a) { famClose(); addWidget(a.dataset.add); return; }
+  const sf = e.target.closest('[data-sfam]');
+  if (sf) { const pop = $('#famPop'), was = sf.getAttribute('aria-expanded') === 'true'; famClose(); if (was || !pop) return;
+    pop.querySelectorAll('[data-fl]').forEach(l => l.hidden = l.dataset.fl !== sf.dataset.sfam); pop.hidden = false; sf.setAttribute('aria-expanded', 'true');
+    const r = sf.getBoundingClientRect(); pop.style.bottom = Math.round(innerHeight - r.top + 8) + 'px'; pop.style.left = Math.round(Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8))) + 'px'; return; }
   if (e.target.closest('[data-act=hideDock]')) { S.dockHidden = true; save(); applyDock(); updStuNav(); return; }
   if (e.target.closest('[data-act=dockPin]')) { S.dockAuto = S.dockAuto === false; save(); applyDock(); renderDock(); updStuNav(); return; }
   if (e.target.closest('[data-act=allTools]')) { openTools(); return; }
@@ -5774,6 +5790,26 @@ function acceptShare(pkg, group) {
   save(true);
   return c.id;
 }
+/* Mon cahier : pages venues d'une sauvegarde (fichier importé) → copies nettoyées comme dans acceptShare.
+   Rien n'est inséré : renvoie [{ id, name, pinned, ref?, glass?, book?, bg, bgImg?, widgets }] ou null. Les listes inconnues sont détachées. */
+function cleanPages(pages) {
+  if (!Array.isArray(pages) || !pages.length) return null;
+  const n = v => Number.isFinite(+v) ? Math.round(+v) : 0;
+  const out = pages.slice(0, 200).filter(pg => pg && typeof pg === 'object').map(pg => {
+    const p = { id: uid(), name: String(pg.name || '').slice(0, 120), pinned: pg.pinned !== false, bg: SHARE_BGS.includes(pg.bg) ? pg.bg : 'blanc', widgets: [] };
+    if (pg.ref && +pg.ref.w > 50 && +pg.ref.h > 50 && +pg.ref.w < 10000 && +pg.ref.h < 10000) p.ref = { w: Math.round(+pg.ref.w), h: Math.round(+pg.ref.h) };
+    if (pg.glass === true) p.glass = true; if (pg.book === true) p.book = true;
+    if (p.bg === 'image') { if (DATA_IMG.test(pg.bgImg || '')) p.bgImg = pg.bgImg; else p.bg = 'blanc'; }
+    p.widgets = (Array.isArray(pg.widgets) ? pg.widgets : []).slice(0, 60).filter(w => w && WIDGETS[w.type] && (!SPACE || STUDENT_TOOLS.includes(w.type))).map(w => {
+      const st = cleanState(w.type, w.state); if (st.listId && !listById(st.listId)) st.listId = '';
+      if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId && !listById(t.listId)) t.listId = ''; });
+      const m = w.m && typeof w.m === 'object' ? { x: n(w.m.x), y: n(w.m.y), w: n(w.m.w), h: n(w.m.h) } : null; if (m) phClamp(m);
+      return Object.assign({ id: uid(), type: w.type, x: n(w.x), y: n(w.y), w: Math.max(180, n(w.w)), h: Math.max(120, n(w.h)), z: ++S.z, state: st }, WCOLS.includes(w.color) && w.color !== 'blanc' ? { color: w.color } : {}, w.clear === true && CLEAR_TYPES.includes(w.type) ? { clear: true } : {}, m ? { m } : {});
+    });
+    return p;
+  });
+  return out.length ? out : null;
+}
 function shareDlg(courseId) {
   const cid = courseId || curCourse(), c = courseById(cid), mineIdx = S.pages.map((p, i) => i).filter(i => S.pages[i].course === cid);
   const isStudent = c && c.shared && c.shared.from === 'prof';
@@ -5921,6 +5957,7 @@ window.DidacApp = {
   get state() { return S; }, WIDGETS, classById, save, addWidget, iconPicker, exportBoard,
   mountCalc, SciCalc, // calculatrice scientifique réutilisable (Mon cahier)
   receiveFile, // page élève : importer un fichier .didac du prof
+  cleanPages, // Mon cahier : pages d'une sauvegarde importée, nettoyées comme à la réception d'un partage
   openSpace, ownSpaces, leaveSpace, get space() { return SPACE; }, STUDENT_TOOLS, // espace créatif de l'élève (Mon cahier)
   exoLibrary, exoUse, // Mes exercices (onglet de l'espace prof)
   imgPicker, cleanImgs, // recherche d'images (flashcards), réutilisée par Mon cahier (eleve/cahier.js)

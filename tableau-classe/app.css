@@ -2044,3 +2044,18 @@ body.prof-open .dock, body.prof-open.dock-away::after { display: none !important
 .lk-code { font: 700 clamp(20px, 3vw, 30px)/1.4 ui-monospace, Menlo, monospace; letter-spacing: .08em; padding: 14px 18px; border: 2px solid var(--d-noir); border-radius: 12px; text-align: center; user-select: all; overflow-wrap: anywhere; }
 .lk-codecard { max-width: 620px; }
 .lk-priv { max-width: 920px; margin: 12px auto 0; }
+
+/* v1.62 : page élève, outils rangés en familles (menu au-dessus de la barre) */
+.tool--fam .fam-dot { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; }
+.tool--fam .fam-dot svg, .tool--fam .fam-dot .glyph { width: 28px; height: 28px; }
+.tool--fam[aria-expanded="true"] { background: var(--d-gris1); border-radius: 12px; }
+.fam-pop { position: fixed; z-index: 950; background: var(--d-blanc); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.22); padding: 8px; max-width: calc(100vw - 16px); }
+.fam-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.fam-list .tool { min-width: 76px; }
+@media (max-width: 640px) {
+  body.space .dock .tool--pin, body.space .dock .bgpick, body.space .dock .glass-btn, body.space .dock .dock-sep { display: none !important; }
+  body.space .dock .tool { min-width: 0; padding: 4px 3px; font-size: 11px; }
+  body.space .dock .tool--fam .fam-dot { width: 32px; height: 32px; border-radius: 10px; }
+  body.space .dock .tool--fam .fam-dot svg, body.space .dock .tool--fam .fam-dot .glyph { width: 22px; height: 22px; }
+}
+@media (max-width: 640px) { body.space:not(.dock-away):not(.dock-hidden) .stu-nav--prof { bottom: 92px; opacity: 1; } }
