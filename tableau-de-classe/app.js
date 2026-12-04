@@ -186,7 +186,7 @@ const AudioDB = (() => {
 let HOME = !STUDENT_PAGE; // le site s'ouvre sur l'accueil (jamais sur la page élève)
 let STUDENT = null; // mode élève : id du cours ouvert seul (voir enterStudent)
 let SPACE = null; // page élève : espace créatif de l'élève (cours own-…, voir openSpace)
-const STUDENT_TOOLS = ['text', 'mind', 'draw', 'image', 'sticker', 'flash', 'exo', 'timer', 'stopwatch', 'pomodoro', 'dice', 'calc', 'random', 'bac', 'story'];
+const STUDENT_TOOLS = ['text', 'mind', 'draw', 'image', 'sticker', 'flash', 'exo', 'timer', 'stopwatch', 'pomodoro', 'dice', 'calc', 'random', 'bac', 'story', 'kanban', 'plan', 'rec', 'jeo', 'guess'];
 /* mode élève : barre « ‹ Précédente · Page 3 / 7 · Suivante › » en bas de l'écran */
 function updStuNav() {
   let n = document.getElementById('stuNav');

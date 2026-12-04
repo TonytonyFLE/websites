@@ -447,3 +447,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.59.2 (4.12.2026)
 - Espace prof : plus de barre d'outils (elle remontait en masquage automatique) ; le contenu prend toute la hauteur.
+
+## v1.60.0 (4.12.2026)
+- Espace créatif élève (Mon cahier) : 5 outils de plus, validés par Tony : Kanban, Planning (avec critères de réussite que l'élève coche), Enregistreur (micro, enregistrements gardés dans le navigateur), Jeopardy et Devine le mot (Tabou, Time's Up, Devine-tête), que l'élève crée lui-même via ⚙.
