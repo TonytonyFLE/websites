@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>🔒</title>
+<style>
+:root { --rot: #88004A; --gelb: #F5C300; --blau: #29B8D8; --gruen: #8CC63F; --orange: #F07D00; --gris: #DADADA; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font-family: "Atkinson Hyperlegible Next", Verdana, "DejaVu Sans", sans-serif; background: #fff; color: #000; display: flex; flex-direction: column; -webkit-user-select: none; user-select: none; }
+main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px 14px; text-align: center; }
+h1 { margin: 0; font-size: 24px; }
+.lbl { color: #575757; font-size: 15px; }
+.card { width: min(92vw, 420px); min-height: 42vh; border-radius: 22px; border: 3px dashed var(--rot); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 18px; font: inherit; color: #000; cursor: pointer; }
+.card.up { border-style: solid; background: var(--gelb); }
+.card .big { font-size: clamp(34px, 12vw, 64px); font-weight: 700; overflow-wrap: anywhere; }
+.card .eye { font-size: 46px; }
+.grid { display: grid; gap: 6px; width: min(96vw, 560px); }
+.cell { aspect-ratio: 1.4; border-radius: 10px; display: grid; place-items: center; padding: 4px; font-weight: 700; font-size: clamp(11px, 3.4vw, 17px); overflow-wrap: anywhere; border: 2px solid #000; background: #fff; color: #000; }
+.k-r { background: var(--orange); } .k-b { background: var(--blau); } .k-n { background: #F3E9D2; } .k-x { background: #000; color: #fff; }
+.bingo .cell { aspect-ratio: 1; cursor: pointer; }
+.bingo .cell.on { background: var(--gruen); }
+.bingo .cell.free { background: var(--gelb); }
+.err { color: var(--rot); font-weight: 700; }
+footer { text-align: center; font-size: 12px; color: #878787; padding: 8px; }
+button.btn { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 10px 20px; background: var(--rot); color: #fff; cursor: pointer; }
+</style>
+</head>
+<body>
+<main id="m"></main>
+<footer id="f"></footer>
+<script>
+(function () {
+  var K = 'tableau-classe-secret';
+  var L = { fr: { tap: 'Touche pour voir', hide: 'Touche pour cacher', word: 'Ton mot', white: 'Tu n’as pas de mot : écoute et bluffe !', key: 'Clé des chefs d’équipe', first: 'Commence', red: 'Orange', blue: 'Bleu', bingo: 'Bingo', card: 'Carte', bad: 'Ce code ne peut pas être lu.', priv: 'Ne montre pas ton écran.', tapmark: 'Touche une case pour la cocher.' },
+    de: { tap: 'Tippen zum Anzeigen', hide: 'Tippen zum Verbergen', word: 'Dein Wort', white: 'Du hast kein Wort: gut zuhören und bluffen!', key: 'Schlüssel für die Teamchefs', first: 'Beginnt', red: 'Orange', blue: 'Blau', bingo: 'Bingo', card: 'Karte', bad: 'Dieser Code kann nicht gelesen werden.', priv: 'Zeig deinen Bildschirm niemandem.', tapmark: 'Ein Feld antippen, um es anzukreuzen.' },
+    it: { tap: 'Tocca per vedere', hide: 'Tocca per nascondere', word: 'La tua parola', white: 'Non hai nessuna parola: ascolta e bluffa!', key: 'Chiave dei capisquadra', first: 'Inizia', red: 'Arancione', blue: 'Blu', bingo: 'Tombola', card: 'Cartella', bad: 'Questo codice non può essere letto.', priv: 'Non mostrare lo schermo.', tapmark: 'Tocca una casella per segnarla.' },
+    en: { tap: 'Tap to see', hide: 'Tap to hide', word: 'Your word', white: 'You have no word: listen and bluff!', key: 'Spymasters’ key', first: 'Starts', red: 'Orange', blue: 'Blue', bingo: 'Bingo', card: 'Card', bad: 'This code cannot be read.', priv: 'Don’t show your screen.', tapmark: 'Tap a square to mark it.' } };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function dec(h) {
+    var b = atob(h.replace(/-/g, '+').replace(/_/g, '/')), k = new TextEncoder().encode(K), u = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i) ^ k[i % k.length];
+    return JSON.parse(new TextDecoder().decode(u));
+  }
+  var m = document.getElementById('m'), d = null;
+  try { d = dec(location.hash.slice(1)); } catch (e) { d = null; }
+  var t = L[(d && d.l) || (navigator.language || 'fr').slice(0, 2)] || L.fr;
+  document.documentElement.lang = (d && d.l) || 'fr';
+  if (!d || typeof d !== 'object') { m.innerHTML = '<p class="err">' + t.bad + '</p>'; return; }
+  history.replaceState(null, '', location.pathname + location.search); // le code ne reste pas dans l'historique visible
+  document.getElementById('f').textContent = t.priv;
+  if (d.t === 'w') {
+    var up = false;
+    var draw = function () {
+      m.innerHTML = (d.n ? '<h1>' + esc(d.n) + '</h1>' : '') + '<button class="card' + (up ? ' up' : '') + '" id="c">' + (up
+        ? (d.w ? '<span class="lbl">' + t.word + '</span><span class="big">' + esc(d.w) + '</span>' : '<span class="big">Mr White</span><span class="lbl">' + t.white + '</span>') + '<span class="lbl">' + t.hide + '</span>'
+        : '<span class="eye">👁</span><span>' + t.tap + '</span>') + '</button>';
+      document.getElementById('c').onclick = function () { up = !up; draw(); };
+    };
+    draw(); return;
+  }
+  if (d.t === 'k') {
+    var g = String(d.g || ''), w = d.w || [];
+    m.innerHTML = '<h1>' + t.key + '</h1><p class="lbl">' + t.first + ' : <b>' + (d.f === 'b' ? t.blue : t.red) + '</b></p><div class="grid" style="grid-template-columns:repeat(5,1fr)">' +
+      w.map(function (x, i) { return '<div class="cell k-' + esc(g.charAt(i) || 'n') + '">' + esc(x) + '</div>'; }).join('') + '</div>';
+    return;
+  }
+  if (d.t === 'b') {
+    var n = Math.round(Math.sqrt((d.w || []).length)) || 3, sk = 'bingo-' + location.pathname + '-' + (d.id || ''), on = [];
+    try { on = JSON.parse(localStorage.getItem(sk) || '[]'); } catch (e) { }
+    var drawB = function () {
+      m.innerHTML = '<h1>' + esc(d.title || t.bingo) + '</h1><p class="lbl">' + t.card + ' ' + esc(d.c || '') + ' · ' + t.tapmark + '</p><div class="grid bingo" style="grid-template-columns:repeat(' + n + ',1fr)">' +
+        d.w.map(function (x, i) { return '<button class="cell' + (x === '★' ? ' free' : '') + (on.indexOf(i) >= 0 ? ' on' : '') + '" data-i="' + i + '">' + esc(x) + '</button>'; }).join('') + '</div>';
+      m.querySelectorAll('[data-i]').forEach(function (b) { b.onclick = function () { var i = +b.dataset.i, k = on.indexOf(i); if (k >= 0) on.splice(k, 1); else on.push(i); try { localStorage.setItem(sk, JSON.stringify(on)); } catch (e) { } drawB(); }; });
+    };
+    drawB(); return;
+  }
+  m.innerHTML = '<p class="err">' + t.bad + '</p>';
+})();
+</script>
+</body>
+</html>
