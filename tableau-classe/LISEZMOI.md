@@ -391,3 +391,5 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - v1.46.1 (3.12.2026) : minuteur : ▶/⏸ au centre de l’anneau (le bouton texte disparaît), en étroit l’anneau passe au-dessus des chiffres, en bas la ligne Réinitialiser se range dans ⚙ ; horaire auto étroit : chiffres qui tiennent, infos plus lisibles ; en-têtes étroits (< 430 px) : Agrandir / Allégé deviennent des icônes, le titre se raccourcit, plus de bouton coupé.
 
 - v1.47.0 (3.12.2026) : fond transparent (wd.clear, CLEAR_TYPES) : pastille à damier dans le choix de couleur de l’outil, pour image, dessin, horloge, minuteur, chrono, compte à rebours, Pomodoro, horaire auto, carte mentale, planning, consignes, feu, sonomètre, dé. Sans cadre ni ombre, en-tête au survol au-dessus, boutons au survol, barre du dessin sous l’outil. Pas pour exercices, flashcards, sondage, groupes, plan de classe, liste, intégration, PDF, calculatrice (lisibilité des formulaires).
+
+- v1.47.1 (4.12.2026) : page prof : langue dans le bandeau magenta (« FR ▾ », liste au clic, #topLang), retirée du bas de la barre des pages et de l’accueil. Page élève inchangée (Mon cahier a déjà son bouton).

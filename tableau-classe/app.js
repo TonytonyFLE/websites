@@ -3541,7 +3541,7 @@ function renderHome() {
     <div class="home-h"><h2>${T('myCourses')}</h2><span class="home-acts"><label class="btn btn--ghost" title="${T('openSharedHint')}">${T('openShared')}<input type="file" accept=".didac,.json,application/json" hidden data-h-file="1"></label><button class="btn btn--ghost" data-h="base" title="${T('basePagesHint')}">${T('basePages')}</button><button class="btn btn--ghost" data-h="demo" title="${T('demoAddHint')}">${T('demoAdd')}</button><button class="btn" data-h="newCourse">+ ${T('newCourse')}</button></span></div>
     <div class="home-grid">${cards}</div>
     <p class="lbl-s home-hint">${T('homeHint')}</p>
-    <div class="home-foot"><div class="seg-top seg-side" role="group" aria-label="Langue / Sprache / Language / Lingua">${['fr', 'de', 'en', 'it'].map(l => `<button type="button" data-hlang="${l}" aria-pressed="${l === S.lang}">${l.toUpperCase()}</button>`).join('')}</div></div></div>`;
+</div>`;
 }
 $('#home').addEventListener('change', e => { if (e.target.dataset.hFile && e.target.files[0]) { openShareFile(e.target.files[0]); e.target.value = ''; } });
 $('#home').addEventListener('click', e => {
@@ -4282,6 +4282,19 @@ function loadLang(l, done) {
   if (window.DIDAC_I18N[l]) return done();
   const sc = document.createElement('script'); sc.src = `i18n-${l}.js?v=${window.DIDAC_V || ''}`; sc.onload = done; sc.onerror = done; document.head.appendChild(sc);
 }
+// langue dans le bandeau (page prof) : seulement la langue active, la liste s'ouvre au clic
+(() => {
+  const btn = $('#topLang'), menu = $('#topLangMenu'); if (!btn || !menu) return;
+  const NAMES = { fr: 'Français', de: 'Deutsch', en: 'English', it: 'Italiano' };
+  const paint = () => { const l = NAMES[S.lang] ? S.lang : 'fr'; btn.innerHTML = `${l.toUpperCase()} <span aria-hidden="true">▾</span>`; btn.title = btn.ariaLabel = 'Langue / Sprache / Language / Lingua : ' + NAMES[l];
+    menu.innerHTML = Object.keys(NAMES).map(k => `<button type="button" role="menuitemradio" aria-checked="${k === l}" data-tl="${k}">${k.toUpperCase()} · ${NAMES[k]}</button>`).join(''); };
+  const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  btn.onclick = e => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); };
+  menu.onclick = e => { const x = e.target.closest('[data-tl]'); if (!x) return; close(); setLang(x.dataset.tl); };
+  document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('.lang-w')) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { close(); btn.focus(); } });
+  window.addEventListener('didac-lang', paint); paint();
+})();
 function setLang(l) { loadLang(l, () => { S.lang = l; save(); applyStatic(); renderTabs(); renderBoard(); window.dispatchEvent(new Event('didac-lang')); }); }
 document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => setLang(b.dataset.lang));
 if (!window.DIDAC_I18N[S.lang]) setLang(S.lang);

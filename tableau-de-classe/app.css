@@ -1555,6 +1555,15 @@ body.exp-cap .w.w--trame .tx-tools { display: none !important; }
 body.exp-cap .w.w--clear { outline: 0 !important; }
 body.exp-cap .w.w--clear :is(.ctl, .dr-tools) { display: none !important; }
 
+/* v1.47.1 : langue dans le bandeau (langue active seule, liste au clic) */
+.lang-w { position: relative; display: inline-flex; }
+.lang-btn { padding: 6px 12px; }
+.lang-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 1000; background: var(--d-blanc); border: 2px solid var(--d-rot); border-radius: var(--d-radius-s); padding: 4px; display: flex; flex-direction: column; min-width: 150px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.lang-menu[hidden] { display: none; }
+.lang-menu button { appearance: none; border: 0; background: none; font: inherit; font-size: 14px; color: var(--d-noir); text-align: left; padding: 8px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.lang-menu button:hover, .lang-menu button:focus-visible { background: var(--d-gris1); }
+.lang-menu button[aria-checked="true"] { font-weight: 700; color: var(--d-rot); }
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */
