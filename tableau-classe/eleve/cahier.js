@@ -440,7 +440,7 @@ function askFolder(b) { // jamais automatique : l'élève choisit
 }
 function newFolder(name) { const used = D.folders.map(f => f.color); const f = { id: uid(), name: name.slice(0, 80), color: COLORS.find(c => !used.includes(c)) || COLORS[D.folders.length % COLORS.length], archived: false, notes: '', seqs: [], decks: [] }; D.folders.push(f); return f; }
 /* --- Agenda : devoirs, contrôles, tâches (+ cours et rendez-vous du jour) --- */
-const KINDS = { hw: 'gelb', test: 'pink', task: 'blau' };
+const KINDS = { hw: 'gelb', test: 'pink', task: 'blau' }, openNotes = new Set();
 function nextLesson(fid, fromISO) { // prochain jour (après fromISO) où ce cahier a un cours, hors vacances
   for (let i = 1; i <= 60; i++) { const d = iso(addDays(parseISO(fromISO), i)), wd = (parseISO(d).getDay() + 6) % 7 + 1;
     if (wd <= 6 && !holAt(d) && ttAt(d).blocks.some(b => b.folder === fid && b.type === 'cours' && b.day === wd)) return d; }
@@ -448,7 +448,8 @@ function nextLesson(fid, fromISO) { // prochain jour (après fromISO) où ce cah
 }
 const todoLi = (x, withDate) => { const f = x.folder && folder(x.folder), late = !x.done && x.date < iso(new Date());
   return `<li class="chr-todo${x.done ? ' is-done' : ''}${late ? ' is-late' : ''}"><input type="checkbox" data-tdone="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="${esc(t('doneQ'))}">
-    <button type="button" class="chr-todo-b" data-todo="${esc(x.id)}"><span class="chr-kind c-${KINDS[x.kind]}">${esc(t('k_' + x.kind))}</span>${withDate ? `<span class="chr-time">${esc(fmt(x.date).slice(0, 5))}</span>` : ''}<b>${esc(x.title)}</b>${f ? `<span class="chr-rbook c-${esc(f.color)}">${esc(f.name)}</span>` : ''}${late ? `<span class="chr-late">${esc(t('late'))}</span>` : ''}</button></li>`; };
+    <button type="button" class="chr-todo-b" data-todo="${esc(x.id)}"><span class="chr-kind c-${KINDS[x.kind]}">${esc(t('k_' + x.kind))}</span>${withDate ? `<span class="chr-time">${esc(fmt(x.date).slice(0, 5))}</span>` : ''}<b>${esc(x.title)}</b>${f ? `<span class="chr-rbook c-${esc(f.color)}">${esc(f.name)}</span>` : ''}${late ? `<span class="chr-late">${esc(t('late'))}</span>` : ''}</button>${x.notes ? `<button type="button" class="chr-tnx" data-tnotes="${esc(x.id)}" aria-expanded="${openNotes.has(x.id)}" aria-label="${esc(t('itemNotes'))}">▸</button>
+    <div class="chr-tnotes" ${openNotes.has(x.id) ? '' : 'hidden'}>${esc(x.notes)}</div>` : ''}</li>`; };
 const openTodos = () => D.todo.filter(x => !x.done).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 function vAgenda() {
   const days = [...Array(7)].map((x, i) => iso(addDays(weekStart, i))), td = iso(new Date());
@@ -908,6 +909,8 @@ function wire() {
     if (d.edit) { const tt = ttAt(iso(weekStart)); if (d.kind === 'rdv') rdvDlg(D.rdv.find(r => r.id === d.edit)); else { const b = tt.blocks.find(b => b.id === d.edit) || D.tts.flatMap(z => z.blocks).find(b => b.id === d.edit); if (b) blockDlg(b); } return; }
     if (d.folder) { go({ v: 'folder', id: d.folder }); return; }
     if (d.tab) { view.tab = d.tab; render(); return; }
+    if (d.tnotes) { const on = !openNotes.has(d.tnotes); on ? openNotes.add(d.tnotes) : openNotes.delete(d.tnotes);
+      root.querySelectorAll(`[data-tnotes="${CSS.escape(d.tnotes)}"]`).forEach(b => { b.setAttribute('aria-expanded', String(on)); const n = b.nextElementSibling; if (n) n.hidden = !on; }); return; }
     if (d.addtodo) { todoDlg(null, d.addtodo); return; }
     if (d.todo) { const x = D.todo.find(z => z.id === d.todo); if (x) todoDlg(x); return; }
     if (d.rpage) { const [fi, pi] = d.rpage.split('|'), ff = folder(fi); if (ff) openPage(ff, pi); return; }

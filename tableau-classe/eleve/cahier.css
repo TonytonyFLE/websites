@@ -336,3 +336,8 @@ body.student .seg-side { display: none; }
 .chr-todo-b b { flex: 1 1 140px; }
 @media (max-width: 600px) { .chr-nav > button[data-go][aria-current="false"] .chr-nl { display: none; } .chr-nav > button[data-go] { padding: 5px 10px; } }
 @media (max-width: 1099px) { .chr-agenda .chr-aside { order: -1; } }
+.chr-todo { flex-wrap: wrap; }
+.chr-tnx { appearance: none; border: 0; background: none; font: 700 16px/1 inherit; color: var(--d-rot); cursor: pointer; padding: 6px 8px; border-radius: 6px; transition: transform .15s ease; flex: none; }
+.chr-tnx:hover { background: var(--d-gris1); }
+.chr-tnx[aria-expanded="true"] { transform: rotate(90deg); }
+.chr-tnotes { flex-basis: 100%; margin: 0 0 4px 28px; padding: 6px 10px; background: var(--d-blanc); border-left: 3px solid var(--d-gris2); border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
