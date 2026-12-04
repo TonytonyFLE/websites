@@ -2845,6 +2845,121 @@ const WIDGETS = {
     }
   },
 
+  /* ----- Petit bac : une lettre au hasard, des catégories, un minuteur ----- */
+  bac: {
+    glyph: 'A?', w: 620, h: 400, sets: true, init: () => ({ cats: '', letter: '', used: [], sec: 120, excl: 'KQWXYZ', endAt: null, left: null }),
+    mount(b, wd) {
+      const st = wd.state; let tick = null, spin = null;
+      const cats = () => (st.cats.trim() ? st.cats : T('bacDefault')).split('\n').map(x => x.trim()).filter(Boolean).slice(0, 16);
+      const pool = () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter(c => !String(st.excl || '').toUpperCase().includes(c));
+      const left = () => st.endAt ? Math.max(0, (st.endAt - Date.now()) / 1000) : (st.left !== null && st.left !== undefined ? st.left : st.sec);
+      function render() {
+        const C = cats(), L = left(), run = !!st.endAt;
+        b.innerHTML = `<div class="bac"><div class="bac-l"><div class="bac-letter ${st.letter ? '' : 'is-empty'}" aria-live="polite">${esc(st.letter || '?')}</div>
+            <button class="btn" data-act="draw">${T('bacDraw')}</button>
+            ${st.sec ? `<div class="bac-time ${run ? 'is-run' : ''} ${L <= 0 ? 'is-stop' : ''}"><span>${L <= 0 ? T('bacStop') : fmtMS(Math.ceil(L))}</span><button class="tb" data-act="go" aria-label="${run ? T('pause') : T('start')}">${run ? '⏸' : '▶'}</button><button class="tb" data-act="reset" aria-label="${T('restart')}">↺</button></div>` : ''}</div>
+          <ol class="bac-cats" style="--n:${C.length}">${C.map(c => `<li><b>${esc(c)}</b><span>${st.letter ? esc(st.letter) + '…' : ''}</span></li>`).join('')}</ol></div>
+          <div class="ctl w-set"><label class="field bac-f"><span>${T('bacCats')}</span><textarea class="inp" rows="4" data-role="cats" placeholder="${esc(T('bacDefault'))}">${esc(st.cats)}</textarea></label>
+            <label class="field"><span>${T('skTime')}</span><select class="inp" data-role="sec">${[60, 90, 120, 180, 300, 0].map(x => `<option value="${x}" ${x === st.sec ? 'selected' : ''}>${x ? fmtMS(x) : '∞'}</option>`).join('')}</select></label>
+            <label class="field"><span>${T('bacExcl')}</span><input class="inp" data-role="excl" value="${esc(st.excl)}" maxlength="26" style="width:8em"></label>
+            <span class="lbl-s">${T('bacUsed')} : ${esc((st.used || []).join(' ')) || '–'}</span></div>`;
+      }
+      function upd() { const el = $('.bac-time span', b); if (!el) return; const L = left(); if (st.endAt && L <= 0) { st.endAt = null; st.left = 0; save(); render(); return; } el.textContent = L <= 0 ? T('bacStop') : fmtMS(Math.ceil(L)); el.parentElement.classList.toggle('is-low', L <= 10 && L > 0); }
+      b.addEventListener('click', e => {
+        const a = e.target.closest('[data-act]'); if (!a) return; const k = a.dataset.act;
+        if (k === 'draw') {
+          let P = pool().filter(c => !(st.used || []).includes(c)); if (!P.length) { st.used = []; P = pool(); } if (!P.length) return;
+          const fin = P[Math.floor(Math.random() * P.length)]; let n = 0; clearInterval(spin); const el = $('.bac-letter', b); el.classList.remove('is-empty'); el.classList.add('is-spin');
+          spin = setInterval(() => { el.textContent = P[Math.floor(Math.random() * P.length)]; if (++n > 12) { clearInterval(spin); st.letter = fin; st.used = [...(st.used || []), fin]; st.left = null; st.endAt = st.sec ? Date.now() + st.sec * 1000 : null; save(); render(); } }, 70);
+          return;
+        }
+        if (k === 'go') { if (st.endAt) { st.left = left(); st.endAt = null; } else { const L = left(); st.endAt = Date.now() + (L > 0 ? L : st.sec) * 1000; st.left = null; } save(); render(); }
+        if (k === 'reset') { st.endAt = null; st.left = null; save(); render(); }
+      });
+      b.addEventListener('change', e => { const r = e.target.dataset.role; if (r === 'cats') st.cats = e.target.value.slice(0, 1000); if (r === 'sec') { st.sec = +e.target.value; st.endAt = null; st.left = null; } if (r === 'excl') st.excl = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); save(); render(); });
+      tick = setInterval(upd, 250); render();
+      return () => { clearInterval(tick); clearInterval(spin); };
+    }
+  },
+
+  /* ----- Dés à histoires : images tirées au hasard pour inventer une histoire ----- */
+  story: {
+    glyph: '🎲', w: 640, h: 380, sets: true, init: () => ({ n: 6, src: 'ready', faces: [], vals: [] }),
+    mount(b, wd) {
+      const st = wd.state; if (!Array.isArray(st.faces)) st.faces = []; if (!Array.isArray(st.vals)) st.vals = [];
+      const READY = ['🏠', '🔑', '🌳', '🌙', '☀️', '⭐', '🌧️', '⚡', '🔥', '🌊', '⛰️', '🏝️', '🏰', '🚀', '✈️', '🚲', '🚂', '⛵', '🐉', '🐱', '🐶', '🐦', '🐟', '🦊', '🐢', '🦋', '🍎', '🎂', '🍕', '☕', '🎁', '🎈', '📱', '📷', '💡', '⏰', '🧭', '🗺️', '📚', '✉️', '🎸', '⚽', '👑', '💎', '🪄', '🧳', '🔍', '🕷️', '👻', '🤖', '🧙', '🏥', '🌈', '❓'];
+      const bank = () => st.src === 'own' && st.faces.length ? st.faces.map(f => ({ own: f })) : READY.map(e => ({ e }));
+      const faceHTML = f => f.e ? `<span class="sd-e">${f.e}</span>` : f.own.src ? `<img src="${esc(f.own.src)}" alt="${esc(f.own.w || '')}" referrerpolicy="no-referrer" draggable="false">` : `<span class="sd-w">${esc(f.own.w || '')}</span>`;
+      function roll() { const B = bank(), a = [...B.keys()]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } st.vals = a.slice(0, Math.min(st.n, B.length)); }
+      function render(anim) {
+        const B = bank(); if (!st.vals.length || st.vals.some(v => !B[v])) roll();
+        b.innerHTML = `<div class="sd" style="--n:${st.vals.length};--rows:${Math.ceil(st.vals.length / 5)}">${st.vals.map((v, i) => `<button class="sd-die ${anim ? 'is-roll' : ''}" data-one="${i}" title="${T('sdOne')}" style="animation-delay:${i * 60}ms">${faceHTML(B[v])}</button>`).join('')}</div>
+          <div class="ctl"><span class="w-set w-set--in"><label class="lbl-s">${T('sdCount')} <select class="inp" data-role="n">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(x => `<option ${x === st.n ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+            <span class="seg-s" role="group"><button data-src="ready" aria-pressed="${st.src !== 'own'}">${T('sdReady')}</button><button data-src="own" aria-pressed="${st.src === 'own'}">${T('sdOwn')} (${st.faces.length})</button></span></span>
+            <span style="flex:1"></span><button class="btn" data-act="roll">${T('roll')}</button></div>
+          ${st.src === 'own' ? `<div class="w-set sd-own"><div class="sd-faces">${st.faces.map((f, i) => `<span class="sd-face">${faceHTML({ own: f })}<button class="w-x" data-fdel="${i}" aria-label="${T('delete')}">×</button></span>`).join('') || `<span class="lbl-s">${T('sdOwnHint')}</span>`}</div>
+            <form class="row sd-add"><input class="inp" data-role="w" maxlength="40" placeholder="${T('sdWordPh')}"><button class="btn btn--s btn--ghost">+ ${T('sdWord')}</button><button type="button" class="btn btn--s btn--ghost" data-act="img">+ ${T('sdImg')}</button></form></div>` : ''}`;
+      }
+      b.addEventListener('click', e => {
+        const one = e.target.closest('[data-one]'); if (one) { const i = +one.dataset.one, B = bank(), free = [...B.keys()].filter(k => !st.vals.includes(k)); if (free.length) { st.vals[i] = free[Math.floor(Math.random() * free.length)]; save(); render(); const d = b.querySelector(`[data-one="${i}"]`); if (d) d.classList.add('is-roll'); } return; }
+        const sr = e.target.closest('[data-src]'); if (sr) { st.src = sr.dataset.src; st.vals = []; save(); render(); return; }
+        const fd = e.target.closest('[data-fdel]'); if (fd) { st.faces.splice(+fd.dataset.fdel, 1); st.vals = []; save(); render(); return; }
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'roll') { roll(); save(); render(true); }
+        if (a.dataset.act === 'img') imgPicker('', im => { st.faces.push({ src: im.src, by: im.by || '', lic: im.lic || '' }); st.vals = []; if (!save(true)) { st.faces.pop(); alertBox(T('storageFull')); } render(); });
+      });
+      b.addEventListener('submit', e => { e.preventDefault(); const f = $('[data-role=w]', b), v = f.value.trim(); if (!v) return; st.faces.push({ w: v.slice(0, 40) }); st.vals = []; save(); render(); const f2 = $('[data-role=w]', b); if (f2) f2.focus(); });
+      b.addEventListener('change', e => { if (e.target.dataset.role === 'n') { st.n = +e.target.value; roll(); save(); render(true); } });
+      render();
+    }
+  },
+
+  /* ----- Kanban : À faire / En cours / Fait ----- */
+  kanban: {
+    icon: 'check-square', w: 760, h: 420, sets: true, init: () => ({ cols: null }),
+    mount(b, wd) {
+      const st = wd.state;
+      if (!Array.isArray(st.cols) || !st.cols.length) st.cols = [{ t: T('kbTodo'), it: [] }, { t: T('kbDoing'), it: [] }, { t: T('kbDone'), it: [] }];
+      const KC = ['orange', 'blau', 'gruen', 'pink', 'gelb', 'gris1'];
+      let drag = null;
+      function render(focusCol) {
+        b.innerHTML = `<div class="kb" style="--n:${st.cols.length}">${st.cols.map((c, ci) => `<section class="kb-col kb-${KC[ci % KC.length]}" data-kc="${ci}">
+            <header class="kb-h"><input class="kb-t" data-role="ct" data-ci="${ci}" value="${esc(c.t)}" aria-label="${T('kbColumn')} ${ci + 1}"><span class="kb-n">${c.it.length}</span>${st.cols.length > 1 ? `<button class="w-x w-set" data-kdelc="${ci}" aria-label="${T('delete')}">×</button>` : ''}</header>
+            <div class="kb-list" data-kl="${ci}">${c.it.map((it, ii) => `<div class="kb-card" draggable="true" data-kk="${ci}:${ii}"><span class="kb-tx" data-kedit="${ci}:${ii}">${esc(it.t)}</span>
+              <span class="kb-mv">${ci > 0 ? `<button class="tb" data-kmv="${ci}:${ii}:-1" aria-label="←">‹</button>` : ''}${ci < st.cols.length - 1 ? `<button class="tb" data-kmv="${ci}:${ii}:1" aria-label="→">›</button>` : ''}<button class="tb" data-kdel="${ci}:${ii}" aria-label="${T('delete')}">×</button></span></div>`).join('')}</div>
+            <form class="kb-add" data-ka="${ci}"><input class="inp" maxlength="160" placeholder="+ ${T('kbAdd')}" aria-label="${T('kbAdd')}"></form></section>`).join('')}</div>
+          <div class="ctl w-set"><button class="btn btn--s btn--ghost" data-act="addCol" ${st.cols.length >= 6 ? 'disabled' : ''}>+ ${T('kbColumn')}</button><span style="flex:1"></span><button class="btn btn--s btn--ghost" data-act="clearDone">${T('kbClearLast')}</button></div>`;
+        if (focusCol !== undefined) { const f = b.querySelector(`[data-ka="${focusCol}"] input`); if (f) f.focus(); }
+      }
+      const at = k => k.split(':').map(Number);
+      b.addEventListener('submit', e => { const f = e.target.closest('[data-ka]'); if (!f) return; e.preventDefault(); const v = f.querySelector('input').value.trim(); if (!v) return; const ci = +f.dataset.ka; st.cols[ci].it.push({ t: v.slice(0, 160) }); save(); render(ci); });
+      b.addEventListener('change', e => { if (e.target.dataset.role === 'ct') { st.cols[+e.target.dataset.ci].t = e.target.value.slice(0, 40); save(); } });
+      b.addEventListener('click', e => {
+        const mv = e.target.closest('[data-kmv]'); if (mv) { const [ci, ii, d] = at(mv.dataset.kmv), x = st.cols[ci].it.splice(ii, 1)[0]; st.cols[ci + d].it.push(x); save(); render(); return; }
+        const dl = e.target.closest('[data-kdel]'); if (dl) { const [ci, ii] = at(dl.dataset.kdel); st.cols[ci].it.splice(ii, 1); save(); render(); return; }
+        const dc = e.target.closest('[data-kdelc]'); if (dc) { const ci = +dc.dataset.kdelc; if (st.cols[ci].it.length && !confirmSoft(dc)) return; st.cols.splice(ci, 1); save(); render(); return; }
+        const ed = e.target.closest('[data-kedit]'); if (ed && !ed.isContentEditable) { ed.contentEditable = 'true'; ed.focus(); const r = document.createRange(); r.selectNodeContents(ed); const s2 = getSelection(); s2.removeAllRanges(); s2.addRange(r);
+          const done = () => { ed.contentEditable = 'false'; const [ci, ii] = at(ed.dataset.kedit), v = ed.textContent.trim().slice(0, 160); if (v) st.cols[ci].it[ii].t = v; else st.cols[ci].it.splice(ii, 1); save(); render(); };
+          ed.addEventListener('blur', done, { once: true }); ed.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); ed.blur(); } if (ev.key === 'Escape') { ed.textContent = st.cols[at(ed.dataset.kedit)[0]].it[at(ed.dataset.kedit)[1]].t; ed.blur(); } }); return; }
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'addCol' && st.cols.length < 6) { st.cols.push({ t: `${T('kbColumn')} ${st.cols.length + 1}`, it: [] }); save(); render(); }
+        if (a.dataset.act === 'clearDone') { st.cols[st.cols.length - 1].it = []; save(); render(); }
+      });
+      // glisser une carte vers une autre colonne (ou une autre place)
+      b.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('[data-kk]'); if (!c || e.target.closest('[contenteditable=true]')) return; drag = at(c.dataset.kk); e.dataTransfer.setData('text/plain', 'kb'); e.dataTransfer.effectAllowed = 'move'; c.classList.add('is-drag'); });
+      b.addEventListener('dragend', () => { drag = null; b.querySelectorAll('.is-drag, .is-over').forEach(x => x.classList.remove('is-drag', 'is-over')); });
+      b.addEventListener('dragover', e => { const col = drag && e.target.closest && e.target.closest('[data-kc]'); if (!col) return; e.preventDefault(); b.querySelectorAll('.kb-col.is-over').forEach(x => x !== col && x.classList.remove('is-over')); col.classList.add('is-over'); });
+      b.addEventListener('drop', e => {
+        const col = drag && e.target.closest && e.target.closest('[data-kc]'); if (!col) return; e.preventDefault();
+        const [ci, ii] = drag, to = +col.dataset.kc, card = e.target.closest('[data-kk]'); let pos = st.cols[to].it.length;
+        if (card) { const [, ti] = at(card.dataset.kk), r = card.getBoundingClientRect(); pos = ti + (e.clientY > r.top + r.height / 2 ? 1 : 0); }
+        const x = st.cols[ci].it.splice(ii, 1)[0]; if (to === ci && pos > ii) pos--; st.cols[to].it.splice(pos, 0, x); drag = null; save(); render();
+      });
+      const confirmSoft = btn => { if (btn.dataset.sure) return true; btn.dataset.sure = '1'; btn.textContent = '?'; setTimeout(() => { delete btn.dataset.sure; btn.textContent = '×'; }, 2500); return false; };
+      render();
+    }
+  },
+
   /* ----- QR code : un lien à ouvrir sur le téléphone ----- */
   qr: {
     glyph: '▦', w: 360, h: 400, sets: true, init: () => ({ url: '', label: '' }),
@@ -3201,7 +3316,7 @@ const WIDGETS = {
 /* Code couleur des outils (validé par Tony le 01.12.2026) : chaque nouvel outil prend la couleur de sa famille */
 const CAT_COLOR = { clock: 'pink', timer: 'pink', stopwatch: 'pink', pomodoro: 'pink', countdown: 'pink', schedule: 'pink',
   roster: 'gruen', random: 'gruen', groups: 'gruen', seats: 'gruen', homework: 'gruen', plan: 'gruen',
-  exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb', score: 'gelb', exit: 'gruen', parking: 'orange', qr: 'orange',
+  exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb', score: 'gelb', bac: 'gelb', story: 'gelb', kanban: 'gruen', exit: 'gruen', parking: 'orange', qr: 'orange',
   text: 'blau', mind: 'blau', image: 'blau', pdf: 'blau', embed: 'blau', cam: 'blau',
   work: 'orange', light: 'orange', noise: 'orange', rec: 'orange', calc: 'orange', draw: 'orange' };
 /* Aperçu automatique (v1.43) : fond de la page + un bloc par outil, à sa place, couleur de sa famille, avec son icône.
@@ -4455,8 +4570,8 @@ function trameSnap(wd) {
   const m = mounted.get(wd.id); if (m) { placeEl(m.el, PH ? Object.assign({ z: wd.z }, wd.m) : wd); if (m.el.trame) m.el.trame(); }
 }
 /* Outils rangés en familles ; la barre du bas montre seulement les favoris + « Tous les outils » */
-const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'pomodoro', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'noise', 'poll', 'exit', 'parking', 'plan', 'homework', 'qr']],
-  ['act', ['flash', 'exo', 'goose', 'dice', 'score']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'cam', 'sticker', 'draw', 'rec', 'calc']]];
+const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'pomodoro', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'noise', 'poll', 'exit', 'parking', 'plan', 'kanban', 'homework', 'qr']],
+  ['act', ['flash', 'exo', 'goose', 'dice', 'story', 'bac', 'score']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'cam', 'sticker', 'draw', 'rec', 'calc']]];
 const DEFAULT_FAV = ['clock', 'timer', 'random', 'groups', 'flash', 'exo', 'text', 'image'];
 const favs = () => SPACE ? STUDENT_TOOLS.filter(k => WIDGETS[k]) : (Array.isArray(S.favTools) ? S.favTools : DEFAULT_FAV).filter(k => WIDGETS[k]);
 const toolVis = k => { const d = WIDGETS[k]; return d.icon ? ICON(d.icon) : `<span class="glyph" aria-hidden="true">${d.glyph}</span>`; };
@@ -4685,7 +4800,7 @@ function saveAsTemplate(i) {
     const ok = () => {
       const name = inp.value.trim() || pageName(p, i);
       // l'état des widgets est copié, sauf les résultats du moment (tirages, votes, chronos en cours)
-      const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, exit: { counts: [0, 0, 0] }, parking: { qs: [] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, pomodoro: { endAt: null }, flash: { pos: 0, known: [], flipped: false } };
+      const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, exit: { counts: [0, 0, 0] }, parking: { qs: [] }, bac: { letter: '', used: [], endAt: null, left: null }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, pomodoro: { endAt: null }, flash: { pos: 0, known: [], flipped: false } };
       const widgets = p.widgets.map(w => [w.type, +(w.x / W).toFixed(3), +(w.y / H).toFixed(3), +(w.w / W).toFixed(3), +(w.h / H).toFixed(3), Object.assign(JSON.parse(JSON.stringify(w.state || {})), reset[w.type] || {}, w.color ? { _color: w.color } : {})]);
       S.templates = S.templates || []; S.templates.push({ id: uid(), name, bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, glass: p.glass || undefined, book: p.book || undefined, widgets, created: Date.now() });
       if (!save(true)) { S.templates.pop(); alertBox(T('storageFull')); return; }
@@ -4954,6 +5069,7 @@ function cleanState(type, st) {
   if (type === 'random' && out.classId !== '__list') { out.classId = '__list'; out.drawn = []; }
   if (type === 'groups') { out.groups = []; }
   if (type === 'flash') { const im = cleanImgs(st && st.imgs); if (im.length) out.imgs = im; else delete out.imgs; }
+  if (type === 'story') out.faces = (st && Array.isArray(st.faces) ? st.faces : []).slice(0, 80).map(f => f && typeof f === 'object' ? (typeof f.src === 'string' && (IMG_REMOTE.test(f.src) || (DATA_IMG.test(f.src) && f.src.length < 160000)) ? { src: f.src, by: String(f.by || '').slice(0, 160), lic: String(f.lic || '').slice(0, 60) } : typeof f.w === 'string' && f.w.trim() ? { w: f.w.slice(0, 40) } : null) : null).filter(Boolean);
   if (type === 'exo') { const im = st && st.pimg; out.pimg = typeof im === 'string' && ((DATA_IMG.test(im) && im.length < 3000000) || IMG_REMOTE.test(im)) ? im : ''; out.pcred = String((st && st.pcred) || '').slice(0, 200); }
   if (type === 'exo') { out.texts = {}; out.pick = false; Object.keys(out).forEach(k => { if (/^v_|^qcm$/.test(k)) delete out[k]; }); }
   return out;
