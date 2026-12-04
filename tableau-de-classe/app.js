@@ -5204,13 +5204,13 @@ function renderDock() {
 /* Barre d'outils masquable : plus de place pour le tableau ; un petit bouton la fait revenir */
 const DOCK_SVG = up => `<svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${up ? 'M4 13l6-6 6 6' : 'M4 7l6 6 6-6'}"/></svg>`;
 const PIN_SVG = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 4 3v2H6v-2l4-3z"/><path d="M12 14v7"/></svg>`;
-/* masquage automatique de la barre d'outils : après 30 s loin de la barre, elle glisse vers le bas ;
+/* masquage automatique de la barre d'outils : après 10 s loin de la barre, elle glisse vers le bas ;
    elle revient quand la souris (ou le doigt) s'approche du bas de l'écran. Épingle = toujours visible. */
 let dockIdle = null;
 const dockAutoOn = () => S.dockAuto !== false && !S.dockHidden && !(STUDENT && !SPACE);
 function dockWake() {
   clearTimeout(dockIdle); if (document.body.classList.contains('dock-away')) { document.body.classList.remove('dock-away'); updStuNav(); }
-  if (dockAutoOn()) dockIdle = setTimeout(dockSleep, 30000);
+  if (dockAutoOn()) dockIdle = setTimeout(dockSleep, 10000);
 }
 function dockSleep() {
   if (!dockAutoOn()) return;
@@ -5228,13 +5228,13 @@ function applyDock() {
   b.innerHTML = `${DOCK_SVG(true)}<span>${T('showDock')}</span>`; b.title = T('showDock'); b.hidden = !S.dockHidden;
   applyTop();
 }
-/* même chose pour le bandeau supérieur : il remonte après 30 s et revient quand on approche du haut de l'écran.
+/* même chose pour le bandeau supérieur : il remonte après 10 s et revient quand on approche du haut de l'écran.
    Épingle propre au bandeau (S.topAuto). Jamais sur la page élève. */
 let topIdle = null;
 const topAutoOn = () => S.topAuto !== false && !STUDENT && !STUDENT_PAGE && !HOME; // accueil : bandeau fixe, la mise en page reste intacte
 function topWake() {
   clearTimeout(topIdle); document.body.classList.remove('top-away');
-  if (topAutoOn()) topIdle = setTimeout(topSleep, 30000);
+  if (topAutoOn()) topIdle = setTimeout(topSleep, 10000);
 }
 function topSleep() {
   if (!topAutoOn()) return;

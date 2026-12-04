@@ -431,3 +431,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.57.1 (4.12.2026)
 - Accueil : le bandeau supérieur reste fixe et ne se masque plus (il recouvrait le haut de la page). Le masquage automatique et l'épingle ne concernent que le tableau.
+
+## v1.57.2 (4.12.2026)
+- Masquage automatique du bandeau et de la barre d'outils après 10 s au lieu de 30 s (demande de Tony).
