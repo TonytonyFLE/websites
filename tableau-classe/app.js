@@ -1498,9 +1498,9 @@ const WIDGETS = {
     mount(b, wd) {
       const st = wd.state;
       if (!st.texts) st.texts = { [st.kind]: st.text || '' };
-      const KINDS = ['gap', 'order', 'table', 'match', 'memory', 'group', 'matrix', 'qcm', 'quiz', 'cross', 'hangman', 'pins', 'video'];
-      const KGLYPH = { gap: 'A_C', order: '1·2·3', table: '▦', match: '⇄', memory: '▣▣', group: '▤▤', matrix: '⊞', qcm: '☑', quiz: '✎', cross: '✚', hangman: '_A_', pins: '◉ A', video: '▶ ?' };
-      const PAIRK = ['match', 'memory', 'quiz', 'hangman', 'cross'];
+      const KINDS = ['gap', 'order', 'table', 'match', 'memory', 'group', 'matrix', 'qcm', 'quiz', 'cross', 'hangman', 'wordle', 'sketch', 'pins', 'video'];
+      const KGLYPH = { gap: 'A_C', order: '1·2·3', table: '▦', match: '⇄', memory: '▣▣', group: '▤▤', matrix: '⊞', qcm: '☑', quiz: '✎', cross: '✚', hangman: '_A_', pins: '◉ A', video: '▶ ?', wordle: '▩▩▢', sketch: '✎ ?' };
+      const PAIRK = ['match', 'memory', 'quiz', 'hangman', 'cross', 'wordle', 'sketch'];
       const MINN = { match: 2, order: 2, memory: 2, cross: 2, group: 2 };
       const minN = () => MINN[st.kind] || 1;
       const CHECKK = ['gap', 'match', 'order', 'qcm', 'group', 'matrix', 'cross', 'table', 'pins'];
@@ -1526,7 +1526,12 @@ const WIDGETS = {
       const vGraded = x => x.k === 'text' ? !!x.ans.trim() : x.k === 'qcm' && x.opts.some(o => o.ok);
       const base = ch => String(ch).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
       const crossWord = f => String(f).replace(/ä/gi, 'ae').replace(/ö/gi, 'oe').replace(/ü/gi, 'ue').replace(/œ/gi, 'oe').replace(/æ/gi, 'ae').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const MAXERR = 7;
+      const MAXERR = 7, WD_TRIES = 6;
+      // mot mystère / dessine et devine : lettres A-Z sans accents, espaces et traits d'union gardés comme séparateurs
+      const wdTok = f => { const out = []; [...String(f).replace(/ß/g, 'ss').replace(/[æ]/gi, 'ae').replace(/[œ]/gi, 'oe')].forEach(ch => { const l = base(ch); if (/^[a-z]$/.test(l)) out.push({ k: 'l', c: l.toUpperCase() }); else if (/[\s\-'’]/.test(ch) && out.length && out[out.length - 1].k !== 's') out.push({ k: 's' }); }); while (out.length && out[out.length - 1].k === 's') out.pop(); return out; };
+      const wdWord = f => wdTok(f).filter(x => x.k === 'l').map(x => x.c).join('');
+      function wdMarks(g, w) { const r = Array(w.length).fill('x'), left = {}; [...w].forEach((c, i) => { if (g[i] === c) r[i] = 'g'; else left[c] = (left[c] || 0) + 1; }); [...g].forEach((c, i) => { if (r[i] !== 'g' && left[c]) { r[i] = 'y'; left[c]--; } }); return r; }
+      function wdKeys(w) { const u = [...new Set(w)], n = Math.min(26, Math.max(u.length + 4, Math.round(u.length * 1.6))), pool = 'EAISNRTOULDCMPVGBFHQJYXZKW'.split('').filter(c => !u.includes(c)); const extra = []; while (u.length + extra.length < n && pool.length) { const k = Math.floor(Math.random() * Math.min(pool.length, 12)); extra.push(pool.splice(k, 1)[0]); } return [...u, ...extra].sort().join(''); }
       function groupParse(t) { return String(t || '').replace(/\r/g, '').split(/\n\s*\n/).map(bl => bl.split('\n').map(x => x.trim()).filter(Boolean)).filter(L => L.length).map(L => ({ name: L[0].replace(/\s*:$/, ''), items: L.slice(1) })); }
       const groupText = C => C.filter(c => c.name.trim() || c.items.some(x => x.trim())).map(c => [c.name.trim() || '…', ...c.items.map(x => x.trim()).filter(Boolean)].join('\n')).join('\n\n');
       const splitCells = l => l.split(/\t|\s*;\s*/).map(x => x.trim());
@@ -1602,6 +1607,7 @@ const WIDGETS = {
         if (st.kind === 'table') { const R = tblParse(t).filter(r => r.some(c => c.t)), gaps = []; R.forEach(r => r.forEach(c => { if (c.blank && c.t) gaps.push(c.t.split('/').map(x => x.trim()).filter(Boolean)); })); return { rows: R, gaps, n: gaps.length }; }
         if (st.kind === 'cross') { const W = listCards(t).map(p => ({ a: crossWord(p.f), f: p.f, clue: p.b })).filter(w => w.a.length >= 2 && w.clue); return { words: W, n: W.length }; }
         if (st.kind === 'hangman') { const W = listCards(t).filter(p => /\p{L}/u.test(p.f)); return { words: W, n: W.length }; }
+        if (st.kind === 'wordle' || st.kind === 'sketch') { const W = listCards(t).map(p => st.wside === 'b' && p.b ? { f: p.b, b: p.f } : p).filter(p => wdWord(p.f).length >= 2 && wdWord(p.f).length <= 24); return { words: W, n: W.length }; }
         if (st.kind === 'pins') { const I = pinsParse(t).filter(p => p.t); return { items: I, n: st.pimg ? I.length : 0 }; }
         if (st.kind === 'video') { const V = vidParse(t), stops = V.stops.slice().sort((a, c) => a.t - c.t), src = vidSrc(V.url); return { url: V.url, src, stops, nq: stops.filter(vGraded).length, n: src ? stops.length : 0 }; }
         if (st.kind === 'memory' || st.kind === 'quiz') { const P = listCards(t).filter(c => c.f && c.b); return { pairs: P, n: P.length }; }
@@ -1628,6 +1634,8 @@ const WIDGETS = {
         if (st.kind === 'quiz') st.play = { ord: ids, i: 0, vals: [], res: [], checked: false, t0 };
         if (st.kind === 'hangman') st.play = { ord: ids, i: 0, vals: [''], res: [], checked: false, t0 };
         if (st.kind === 'cross') { const lay = crossLayout(M.words); st.play = { lay, vals: Array(lay.w * lay.h).fill(''), dir: 'h', cur: -1, checked: false, sol: false, t0 }; }
+        if (st.kind === 'wordle') st.play = { ord: ids, i: 0, rows: [], cur: '', keys: [], res: [], checked: false, t0 };
+        if (st.kind === 'sketch') st.play = { ord: ids, i: 0, rev: [], go: 0, res: [], checked: false, t0 };
         if (st.kind === 'pins') st.play = { bank: shuf(M.items.map((_, i) => i)), place: {}, sel: null, checked: false, sol: false, t0 };
         if (st.kind === 'video') st.play = { done: [], ans: [], res: [], cur: -1, fb: false, ended: false, checked: false, t0 };
         if (st.kind === 'order') { let o = shuf(M.items.map((_, i) => i)); if (M.n > 1) while (o.every((v, i) => v === i)) o = shuf(o); st.play = { ord: o, sel: null, checked: false, t0: Date.now() }; }
@@ -1643,7 +1651,7 @@ const WIDGETS = {
         if (st.kind === 'memory') ok = P.found.length;
         if (st.kind === 'pins') M.items.forEach((it, m) => { const i = P.place[m]; if (i !== undefined && M.items[i] && norm(M.items[i].t) === norm(it.t)) ok++; });
         if (st.kind === 'video') { M.stops.forEach((x, i) => { if (vGraded(x) && P.res[i]) ok++; }); return { ok, n: M.nq }; }
-        if (st.kind === 'quiz' || st.kind === 'hangman') ok = P.res.filter(Boolean).length;
+        if (['quiz', 'hangman', 'wordle', 'sketch'].includes(st.kind)) ok = P.res.filter(Boolean).length;
         if (st.kind === 'cross') { const L = P.lay; L.words.forEach(w => { let good = true; for (let k = 0; k < w.a.length; k++) { const c = (w.y + (w.d === 'v' ? k : 0)) * L.w + w.x + (w.d === 'h' ? k : 0); if ((P.vals[c] || '').toUpperCase() !== w.a[k]) good = false; } if (good) ok++; }); return { ok, n: L.words.length }; }
         if (st.kind === 'qcm') M.qs.forEach((q, k) => { const good = q.opts.map((o, i) => o.ok ? i : -1).filter(i => i >= 0); if (good.length === P.pick[k].length && good.every(i => P.pick[k].includes(i))) ok++; });
         return { ok, n: M.n };
@@ -1666,6 +1674,8 @@ const WIDGETS = {
             <button class="btn btn--ghost btn--s full-only" data-act="csvEx" title="${T('csvExHint')}">${T('csvEx')}</button></div>
           ${st.raw || (listable && listById(st.listId)) ? `<textarea class="inp rn-list ex-ta" data-role="text" placeholder="${T('exoPh_' + st.kind)}" aria-label="${T('exo_' + st.kind)}" ${listable && listById(st.listId) ? 'readonly' : ''}>${esc(srcText())}</textarea>` : `<div class="ve">${visual()}</div>`}
           <div class="ctl"><span class="lbl-s ex-help">${st.raw || (listable && listById(st.listId)) ? T('exoHelp_' + st.kind) : T('veHelp_' + veStepKey())}</span><span style="flex:1"></span>
+            ${(st.kind === 'wordle' || st.kind === 'sketch') && listById(st.listId) ? `<div class="seg-s" role="group" aria-label="${T('wdSide')}" title="${T('wdSide')}"><span class="lbl-s">${T('wdSide')}</span><button data-wside="f" aria-pressed="${st.wside !== 'b'}">${T('expFront')}</button><button data-wside="b" aria-pressed="${st.wside === 'b'}">${T('expBack')}</button></div>` : ''}
+            ${st.kind === 'sketch' ? `<div class="seg-s" role="group" aria-label="${T('skTime')}"><span class="lbl-s">${T('skTime')}</span>${[60, 90, 120, 0].map(x => `<button data-sksec="${x}" aria-pressed="${(st.skSec === undefined ? 90 : st.skSec) === x}">${x ? x + ' s' : '∞'}</button>`).join('')}</div>` : ''}
             ${st.kind === 'gap' || st.kind === 'table' ? `<div class="seg-s" role="group" aria-label="${T('exoBank')}" title="${T('exoBankHint')}"><button data-bank="1" aria-pressed="${!!st.bank}">${T('exoBankOn')}</button><button data-bank="0" aria-pressed="${!st.bank}">${T('exoBankOff')}</button></div>` : ''}
             ${CHECKK.includes(st.kind) || st.kind === 'quiz' || st.kind === 'video' ? `<label class="chk" title="${T('exoCorrHint')}"><input type="checkbox" data-role="corr" ${st.noCorr ? '' : 'checked'}> ${T('exoCorr')}</label>` : ''}
             <button class="btn" data-act="start">${T('exoStart')} (${model().n})</button></div>`;
@@ -1703,7 +1713,7 @@ const WIDGETS = {
             <div class="ctl ve-next">${orderModeSeg()}<span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addRow">+ ${T('veStep')}</button></div>`;
         }
         if (PAIRK.includes(k)) {
-          const HD = { match: ['veLeft', 'veRight', 'vePair'], memory: ['veCardA', 'veCardB', 'vePair'], quiz: ['veQuestion', 'veAnswer', 'veQuestion'], hangman: ['veWord', 'veHint', 'veWord'], cross: ['veWord', 'veClue', 'veWord'] }[k];
+          const HD = { match: ['veLeft', 'veRight', 'vePair'], memory: ['veCardA', 'veCardB', 'vePair'], quiz: ['veQuestion', 'veAnswer', 'veQuestion'], hangman: ['veWord', 'veHint', 'veWord'], cross: ['veWord', 'veClue', 'veWord'], wordle: ['veWord', 'wdClue', 'veWord'], sketch: ['veWord', 'veHint', 'veWord'] }[k];
           const P = listCards(st.text); while (P.length < 2) P.push({ f: '', b: '' });
           return `<div class="ve-rows"><div class="ve-row ve-hd"><span></span><b>${T(HD[0])}</b><b>${T(HD[1])}</b><span></span></div>${P.map((p, i) => `<div class="ve-row ve-2"><span class="ex-pos">${i + 1}</span><input class="inp" data-mf="${i}" value="${esc(p.f)}" aria-label="${T(HD[0])} ${i + 1}"><input class="inp" data-mb="${i}" value="${esc(p.b)}" aria-label="${T(HD[1])} ${i + 1}"><button class="w-x" data-vdel="${i}" aria-label="${T('delete')}">×</button></div>`).join('')}</div>
             <div class="ctl ve-next"><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addRow">+ ${T(HD[2])}</button></div>`;
@@ -1832,6 +1842,8 @@ const WIDGETS = {
           quiz: [[H('question'), H('answer')], ['der Hund', 'le chien/un chien'], ['die Katze', 'le chat/un chat'], ['2 × 7', '14']],
           hangman: [[H('word'), H('clue')], ['bibliothèque', 'On y emprunte des livres'], ['soleil', 'Il brille le jour'], ['grenouille', 'Elle saute et dit « coâ »']],
           cross: [[H('word'), H('clue')], ['chien', 'der Hund'], ['maison', 'das Haus'], ['soleil', 'die Sonne'], ['école', 'die Schule'], ['livre', 'das Buch']],
+          wordle: [[H('word'), H('clue')], ['aéroport', 'On y prend l’avion'], ['bibliothèque', 'On y emprunte des livres'], ['parapluie', 'Il protège de la pluie']],
+          sketch: [[H('word'), H('clue')], ['un vélo', ''], ['une girafe', ''], ['la pluie', '']],
           pins: [['la tête', '50', '12'], ['le bras', '22', '40'], ['la jambe', '45', '85']],
           video: [['https://www.youtube.com/watch?v=…'], [''], ['0:35 Où est le personnage ?'], ['*à la gare'], ['au marché'], [''], ['1:10 Quel mot entends-tu ?'], ['= bonjour/salut']]
         };
@@ -1884,6 +1896,12 @@ const WIDGETS = {
           return;
         }
         if (e.target.dataset.qz !== undefined) { P.vals[P.i] = e.target.value; if (e.key === 'Enter') { e.preventDefault(); qzOk(); } return; }
+        if (st.kind === 'wordle' && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.closest('.ex-wd')) {
+          if (e.key === 'Enter') { e.preventDefault(); const n = b.querySelector('[data-act=hmNext]'); if (n) n.click(); else wdKey('OK'); return; }
+          if (e.key === 'Backspace') { e.preventDefault(); wdKey('BS'); return; }
+          const l = base(e.key); if (e.key.length === 1 && /^[a-z]$/.test(l)) { e.preventDefault(); wdKey(l.toUpperCase()); }
+          return;
+        }
         if (st.kind === 'hangman' && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.closest('.ex-hm')) {
           if (e.key === 'Enter') { const n = b.querySelector('[data-act=hmNext]'); if (n) { e.preventDefault(); n.click(); } return; }
           const l = base(e.key); if (e.key.length === 1 && /^[a-z]$/.test(l)) { e.preventDefault(); hmGuess(l); }
@@ -1923,6 +1941,54 @@ const WIDGETS = {
       b.addEventListener('dragstart', e => { const gi = e.target.closest && e.target.closest('[data-gi]'); if (gi) { e.dataTransfer.setData('text/plain', gi.dataset.gi); e.dataTransfer.effectAllowed = 'move'; } });
       b.addEventListener('dragover', e => { if (e.target.closest && e.target.closest('[data-gz]') && st.kind === 'group') e.preventDefault(); });
       b.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('[data-gz]'); if (!z || !st.play || st.kind !== 'group') return; e.preventDefault(); const i = parseInt(e.dataTransfer.getData('text/plain'), 10); if (i >= 0 && i < model().items.length) grpPlace(i, +z.dataset.gz); });
+      /* ---------- mot mystère ---------- */
+      let wdFocus = false;
+      function wdKey(k) {
+        const P = st.play, M = model(); if (!P || P.i >= M.n || P.res[P.i] !== undefined) return;
+        const word = wdWord(M.words[P.ord[P.i]].f);
+        if (k === 'BS') P.cur = P.cur.slice(0, -1);
+        else if (k === 'OK') { if (P.cur.length !== word.length) return; const rows = P.rows[P.i] = P.rows[P.i] || []; rows.push(P.cur); P.cur = '';
+          if (rows[rows.length - 1] === word) P.res[P.i] = true; else if (rows.length >= WD_TRIES) P.res[P.i] = false; }
+        else if (/^[A-Z]$/.test(k) && P.cur.length < word.length) P.cur += k;
+        wdFocus = true; save(); play(); const f = b.querySelector('.ex-wd'); if (f) f.focus({ preventScroll: true });
+      }
+      /* ---------- dessine et devine ---------- */
+      let skT = null, skCol = '#000000';
+      const skSec = () => st.skSec === undefined ? 90 : st.skSec;
+      function skStop() { clearInterval(skT); skT = null; }
+      function skHint(w, done) { const P = st.play; let j = 0; return wdTok(w.f).map(x => x.k === 's' ? '<span class="ex-sk-sp"></span>' : (() => { const k2 = j++; return `<span class="ex-sk-l">${done || P.rev.includes(k2) ? esc(x.c) : '_'}</span>`; })()).join(''); }
+      function skReveal() { const P = st.play, M = model(), w = M.words[P.ord[P.i]], n = wdWord(w.f).length, hid = [...Array(n).keys()].filter(k2 => !P.rev.includes(k2)); if (hid.length <= 1) return; P.rev.push(hid[Math.floor(Math.random() * hid.length)]); save(); const h = $('.ex-sk-h', b); if (h) h.innerHTML = skHint(w, false); }
+      function skTick() {
+        const P = st.play, M = model(), el = $('.ex-sk-time', b); if (!P || !el || P.i >= M.n || P.res[P.i] !== undefined) { skStop(); return; }
+        if (!P.go) { el.textContent = ''; return; }
+        const sec = skSec(), t = (Date.now() - P.go) / 1000;
+        if (!sec) { el.textContent = fmtMS(t); return; }
+        const left = Math.max(0, sec - t); el.textContent = fmtMS(Math.ceil(left)); el.classList.toggle('is-low', left <= 10);
+        const n = wdWord(M.words[P.ord[P.i]].f).length, auto = Math.floor(n / 2), due = Math.min(auto, Math.floor(t / sec * (auto + 1)));
+        while ((P.autoRev || 0) < due) { P.autoRev = (P.autoRev || 0) + 1; skReveal(); }
+        if (left <= 0) { P.res[P.i] = false; P.late = true; save(); play(); }
+      }
+      function skMount() {
+        const cv = $('.ex-sk-cv', b); if (!cv) return; const box = cv.parentElement, g = cv.getContext('2d');
+        const fit = () => { const r = box.getBoundingClientRect(), k = cv.offsetWidth ? r.width / cv.offsetWidth : 1; const w = Math.round(box.clientWidth * 2), h = Math.round(box.clientHeight * 2); if (cv.width !== w || cv.height !== h) { const old = cv.width ? g.getImageData(0, 0, cv.width, cv.height) : null; cv.width = w; cv.height = h; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); if (old) g.putImageData(old, 0, 0); } return k; };
+        fit(); let last = null;
+        const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * cv.width, (e.clientY - r.top) / r.height * cv.height]; };
+        cv.onpointerdown = e => { if (e.button) return; cv.setPointerCapture(e.pointerId); last = pt(e); g.beginPath(); g.arc(last[0], last[1], (skCol === 'erase' ? 24 : 5) / 2, 0, 7); g.fillStyle = skCol === 'erase' ? '#fff' : skCol; g.fill(); };
+        cv.onpointermove = e => { if (!last) return; const p = pt(e); g.strokeStyle = skCol === 'erase' ? '#fff' : skCol; g.lineWidth = skCol === 'erase' ? 24 : 5; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(p[0], p[1]); g.stroke(); last = p; };
+        cv.onpointerup = cv.onpointercancel = () => { last = null; };
+        skStop(); skTick(); skT = setInterval(skTick, 500);
+      }
+      function skClick(e) {
+        const P = st.play, c = e.target.closest('[data-skc]');
+        if (c) { skCol = c.dataset.skc; b.querySelectorAll('[data-skc]').forEach(x => x.classList.toggle('is-on', x === c)); return true; }
+        const a = e.target.closest('[data-sk]'); if (!a) return false; const k = a.dataset.sk;
+        if (k === 'show') { const wv = $('.ex-sk-word', b); if (wv) wv.hidden = !wv.hidden; return true; }
+        if (k === 'go') { const wv = $('.ex-sk-word', b); if (wv) wv.hidden = true; const wt = $('.ex-sk-wait', b); if (wt) wt.remove(); if (!P.go) { P.go = Date.now(); P.autoRev = 0; save(); skTick(); } return true; }
+        if (k === 'clear') { const cv = $('.ex-sk-cv', b); if (cv) { const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); } return true; }
+        if (k === 'hint') { skReveal(); return true; }
+        if (k === 'found' || k === 'pass') { P.res[P.i] = k === 'found'; P.late = false; save(); const cv = $('.ex-sk-cv', b), img = cv && cv.width ? cv.toDataURL() : null; play(); if (img) { const c2 = $('.ex-sk-cv', b), im = new Image(); im.onload = () => { if (c2) c2.getContext('2d').drawImage(im, 0, 0, c2.width, c2.height); }; im.src = img; } return true; }
+        return true;
+      }
       /* ---------- placer sur l'image ---------- */
       function pinPlace(i, m) {
         const P = st.play; if (!P || P.sol) return;
@@ -2088,7 +2154,7 @@ const WIDGETS = {
       b.addEventListener('change', e => { if (e.target.dataset.qok) { veRead(); e.target.closest('.ve-opt').classList.toggle('is-ok', e.target.checked); } });
       function play() {
         if (st.kind === 'video') { vRender('play'); return; }
-        vKill();
+        vKill(); skStop();
         const M = model(), P = st.play, ck = P.checked, nc = !!st.noCorr, sc = ck && !(nc && st.kind === 'quiz') ? score() : null;
         let body = '';
         if (st.kind === 'gap') {
@@ -2124,6 +2190,33 @@ const WIDGETS = {
           body = `<div class="ex-mxw"><table class="ex-mx"><thead><tr><th></th>${M.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${M.rows.map((r, k) => { const multi = r.ok.filter(Boolean).length > 1;
             return `<tr><th>${esc(r.t)}${multi ? ` <span class="lbl-s">(${T('exoMulti')})</span>` : ''}</th>${M.cols.map((_, j) => { const on = (P.pick[k] || []).includes(j), cl = ck ? (on ? (r.ok[j] ? 'is-ok' : 'is-ko') : (r.ok[j] && !st.locked ? 'is-miss' : '')) : '';
               return `<td><button class="ex-mxb ${on ? 'is-on' : ''} ${cl}" data-mx="${k}:${j}" aria-pressed="${on}" aria-label="${esc(r.t)} : ${esc(M.cols[j])}"><span class="ex-box ${multi ? 'is-sq' : ''}"></span></button></td>`; }).join('')}</tr>`; }).join('')}</tbody></table></div>`;
+        }
+        if (st.kind === 'wordle') {
+          if (P.i < M.n) {
+            const w = M.words[P.ord[P.i]], tok = wdTok(w.f), word = wdWord(w.f), rows = P.rows[P.i] || [], r = P.res[P.i], done = r !== undefined;
+            if (!P.keys[P.i]) P.keys[P.i] = wdKeys(word);
+            const km = {}; rows.forEach(g => wdMarks(g, word).forEach((m, j) => { const c = g[j], o = km[c]; if (m === 'g' || (m === 'y' && o !== 'g') || (m === 'x' && !o)) km[c] = m; }));
+            const line = (g, marks, cls) => { let j = 0; return `<div class="ex-wd-row ${cls || ''}">${tok.map(x => { if (x.k === 's') return '<span class="ex-wd-sp"></span>'; const k2 = j++, c = g[k2] || ''; return `<span class="ex-wd-t ${marks ? 'is-' + marks[k2] : c ? 'is-in' : ''}">${esc(c)}</span>`; }).join('')}</div>`; };
+            const all = rows.map(g => line(g, wdMarks(g, word)));
+            if (!done) all.push(line(P.cur, null, 'is-cur'));
+            while (all.length < WD_TRIES) all.push(line('', null, 'is-empty'));
+            body = `<div class="ex-wd" tabindex="0" style="--n:${tok.length}"><div class="lbl-s">${P.i + 1} / ${M.n} · ${word.length} ${T('wdLetters')}</div>${w.b ? `<div class="ex-wd-clue">${esc(w.b)}</div>` : ''}
+              <div class="ex-wd-g">${all.join('')}</div>
+              ${done ? `<div class="ex-qz-res ${r ? 'is-ok' : 'is-ko'}">${r ? '✓ ' + T('qzRight') : `✗ ${T('qzAnswerWas')} <b>${esc(w.f)}</b>`}</div><button class="btn" data-act="hmNext">${P.i + 1 < M.n ? T('qzNext') : T('qzEnd')} →</button>`
+                : `<div class="ex-wd-k">${[...P.keys[P.i]].map(c => `<button class="ex-hk ${km[c] ? 'is-' + km[c] : ''}" data-wk="${c}">${c}</button>`).join('')}<button class="ex-hk ex-wd-bk" data-wk="BS" aria-label="${T('delete')}">⌫</button><button class="ex-hk ex-wd-ok" data-wk="OK" ${P.cur.length === word.length ? '' : 'disabled'}>${T('qzValidate')}</button></div>`}</div>`;
+          } else body = `<div class="ex-qz-sum">${P.ord.map((o, i) => `<div class="ex-row ${P.res[i] ? 'is-ok' : 'is-ko'}"><span class="ex-pos">${P.res[i] ? '✓' : '✗'}</span><span class="ex-qz-l"><b>${esc(M.words[o].f)}</b>${P.res[i] ? ` <span class="lbl-s">(${(P.rows[i] || []).length} / ${WD_TRIES})</span>` : ''}</span></div>`).join('')}</div>`;
+        }
+        if (st.kind === 'sketch') {
+          if (P.i < M.n) {
+            const w = M.words[P.ord[P.i]], r = P.res[P.i], done = r !== undefined;
+            body = `<div class="ex-sk"><div class="ctl ex-sk-top"><span class="lbl-s">${P.i + 1} / ${M.n}</span><span class="ex-sk-h" aria-live="polite">${skHint(w, done)}</span><span style="flex:1"></span><span class="ex-sk-time"></span>
+                ${done ? '' : `<button class="btn btn--ghost btn--s" data-sk="show">${T('skShow')}</button>`}</div>
+              <div class="ex-sk-box"><canvas class="ex-sk-cv"></canvas><div class="ex-sk-word" hidden><span class="lbl-s">${T('skSecret')}</span><b>${esc(w.f)}</b>${w.b ? `<span class="lbl-s">${esc(w.b)}</span>` : ''}<button class="btn" data-sk="go">${T('skGo')}</button></div>
+                ${P.go || done ? '' : `<div class="ex-sk-wait"><button class="btn" data-sk="show">${T('skShowFirst')}</button><span class="lbl-s">${T('skWaitHint')}</span></div>`}
+                ${done ? `<div class="ex-sk-res ${r ? 'is-ok' : 'is-ko'}"><b>${esc(w.f)}</b><span>${r ? '✓ ' + T('skFound') : '✗ ' + (P.late ? T('skTimeUp') : T('skPassed'))}</span><button class="btn" data-act="hmNext">${P.i + 1 < M.n ? T('qzNext') : T('qzEnd')} →</button></div>` : ''}</div>
+              <div class="ctl ex-sk-tools"><span class="ex-sk-cols">${['#000000', '#8b0045', '#29b8d8', '#8cc63f', '#f5c300', '#ef7d00'].map((c, j) => `<button class="sw ${j ? '' : 'is-on'}" data-skc="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<button class="btn btn--ghost btn--s" data-skc="erase">${T('br_eraser')}</button><button class="btn btn--ghost btn--s" data-sk="clear">${T('clear')}</button></span>
+                <span style="flex:1"></span>${done ? '' : `<button class="btn btn--ghost btn--s" data-sk="hint">+ ${T('skHintBtn')}</button><button class="btn btn--ghost btn--s" data-sk="pass">${T('skPass')}</button><button class="btn" data-sk="found">✓ ${T('skFoundBtn')}</button>`}</div></div>`;
+          } else body = `<div class="ex-qz-sum">${P.ord.map((o, i) => `<div class="ex-row ${P.res[i] ? 'is-ok' : 'is-ko'}"><span class="ex-pos">${P.res[i] ? '✓' : '✗'}</span><span class="ex-qz-l"><b>${esc(M.words[o].f)}</b></span></div>`).join('')}</div>`;
         }
         if (st.kind === 'pins') {
           const used = new Set(Object.values(P.place)), lab = i => M.items[i] ? M.items[i].t : '';
@@ -2181,6 +2274,8 @@ const WIDGETS = {
             ${SOLK.includes(st.kind) && !st.locked && !nc ? `<button class="btn btn--ghost btn--s" data-act="sol">${P.sol ? T('exoHideSol') : T('exoSol')}</button>` : ''}
             <button class="btn btn--ghost btn--s" data-act="again">${T('restart')}</button>
             ${st.locked ? '' : `<button class="btn btn--ghost btn--s full-only" data-act="edit">${T('edit')}</button>`}</div>`;
+        if (st.kind === 'sketch' && P.i < M.n) skMount();
+        if (st.kind === 'wordle') { const f = b.querySelector('.ex-wd'); if (f && b.contains(document.activeElement) === false && wdFocus) { wdFocus = false; f.focus({ preventScroll: true }); } }
       }
       const fmtDur = ms => { const s = Math.round((ms || 0) / 1000); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
       const render = () => { if (st.locked) { if (!st.play) newPlay(); st.view = 'play'; } if (st.view === 'play' && !st.play && !st.pick && model().n >= minN()) newPlay(); return st.view === 'play' && st.play ? play() : edit(); };
@@ -2211,9 +2306,13 @@ const WIDGETS = {
       });
       b.addEventListener('click', e => {
         const bk = e.target.closest('[data-bank]'); if (bk) { st.bank = bk.dataset.bank === '1'; save(); render(); return; }
+        const ws = e.target.closest('[data-wside]'); if (ws) { st.wside = ws.dataset.wside; save(); edit(); return; }
+        const sks = e.target.closest('[data-sksec]'); if (sks) { st.skSec = +sks.dataset.sksec; save(); edit(); return; }
         const k = e.target.closest('[data-kind]'); if (k) { vKill(); st.pick = false; st.texts[st.kind] = st.text; st.kind = k.dataset.kind; st.text = st.texts[st.kind] || ''; st.play = null; st.gapStep = null; save(); edit(); return; }
         if (veClick(e)) return;
         const P = st.play;
+        const wk = e.target.closest('[data-wk]'); if (wk && P && st.kind === 'wordle') { wdKey(wk.dataset.wk); return; }
+        if (st.kind === 'sketch' && P && skClick(e)) return;
         const bw = e.target.closest('[data-bw]');
         if (bw && P) { const w = P.bank[+bw.dataset.bw]; let i = P.vals[focusGap] ? P.vals.findIndex(v => !v) : focusGap; if (i < 0) i = focusGap; P.vals[i] = w; P.checked = false; const nx = P.vals.findIndex(v => !v); focusGap = nx < 0 ? i : nx; save(); play(); const f = b.querySelector(`[data-gap="${focusGap}"]`); if (f) f.focus(); return; }
         const l = e.target.closest('[data-l]'); if (l && P) { P.sel = +l.dataset.l; P.checked = false; play(); return; }
@@ -2253,7 +2352,7 @@ const WIDGETS = {
         if (act === 'pickCancel') { st.pick = false; save(); edit(); return; }
         if (act === 'qzOk' && P) { qzOk(); return; }
         if ((act === 'qzNext' || act === 'hmNext') && P) {
-          P.i++; if (st.kind === 'hangman') P.vals[P.i] = P.vals[P.i] || '';
+          P.i++; if (st.kind === 'hangman') P.vals[P.i] = P.vals[P.i] || ''; if (st.kind === 'sketch') { P.rev = []; P.go = 0; P.autoRev = 0; P.late = false; } if (st.kind === 'wordle') { P.cur = ''; wdFocus = true; }
           if (P.i >= model().n) { P.checked = true; P.dt = Date.now() - P.t0; }
           save(); play(); const f = b.querySelector('[data-qz], .ex-hm'); if (f) f.focus(); return;
         }
@@ -2264,10 +2363,10 @@ const WIDGETS = {
         if (act === 'check' && P && !st.noCorr) { P.checked = true; P.sol = false; P.dt = Date.now() - P.t0; }
         if (act === 'sol' && P && !st.noCorr) { P.sol = !P.sol; P.checked = false; }
         save(); render();
-        if (act === 'start' || act === 'again') { const f = b.querySelector('.ex-hm, [data-qz]'); if (f) f.focus(); }
+        if (act === 'start' || act === 'again') { const f = b.querySelector('.ex-hm, .ex-wd, [data-qz]'); if (f) f.focus(); }
       });
       render();
-      return () => vKill();
+      return () => { vKill(); skStop(); };
     }
   },
 
@@ -3440,6 +3539,7 @@ function htmlRuns(html, base) {
   while (out.length && !out[out.length - 1].text.trim() && out.length > 1 && out[out.length - 2].options.breakLine) out.pop();
   return out.length ? out : [{ text: '', options: base }];
 }
+const wdTokStr = f => String(f).replace(/[\p{L}]/gu, '_ ').trim();
 // contenu modifiable d'un outil : { title, paras } ou { title, table }, + notes (solutions)
 function expNative(wd) {
   const st = wd.state || {}, T0 = T('w_' + wd.type);
@@ -3465,6 +3565,8 @@ function expNative(wd) {
       case 'cross': return { title, table: pairs().map(x => [x[1] || '', x[0].replace(/\S/g, '_ ').trim()]), notes };
       case 'video': { const ln = []; src.split(/\n\s*\n/).forEach(bk => { const r = bk.split('\n').map(x => x.trim()).filter(Boolean); if (!r.length) return; if (/^https?:/.test(r[0])) { ln.push(r.shift()); ln.push(''); } if (!r.length) return; ln.push({ t: r[0], b: true }); r.slice(1).forEach(o => ln.push(o.startsWith('=') ? '________' : '☐ ' + o.replace(/^\*\s*/, ''))); ln.push(''); }); return { title, lines: ln, notes }; }
       case 'pins': return { title, lines: [pairs().map(x => x[0]).join('  ·  ')], notes: null };
+      case 'wordle': return { title, lines: pairs().map(x => (x[1] ? x[1] + '   ' : '') + wdTokStr(x[0])), notes };
+      case 'sketch': return { title, lines: pairs().map(x => x[0]), notes: null };
       case 'hangman': return { title, lines: pairs().map(x => x[0].replace(/\S/g, '_ ').trim() + (x[1] ? `   (${x[1]})` : '')), notes };
       case 'group': { const B = src.split(/\n\s*\n/).map(b => b.split('\n').map(x => x.trim()).filter(Boolean)).filter(b => b.length); return { title, lines: [shuffleCopy(B.flatMap(b => b.slice(1))).join('  ·  '), ''], table: [B.map(b => b[0]), B.map(() => ''), B.map(() => '')], head: true, notes }; }
     }
