@@ -5231,7 +5231,7 @@ function applyDock() {
 /* même chose pour le bandeau supérieur : il remonte après 10 s et revient quand on approche du haut de l'écran.
    Épingle propre au bandeau (S.topAuto). Jamais sur la page élève. */
 let topIdle = null;
-const topAutoOn = () => S.topAuto !== false && !STUDENT && !STUDENT_PAGE && !HOME; // accueil : bandeau fixe, la mise en page reste intacte
+const topAutoOn = () => S.topAuto !== false && !STUDENT && !STUDENT_PAGE && !HOME && !document.body.classList.contains('prof-open'); // accueil et espace prof : bandeau fixe, la mise en page reste intacte
 function topWake() {
   clearTimeout(topIdle); document.body.classList.remove('top-away');
   if (topAutoOn()) topIdle = setTimeout(topSleep, 10000);
@@ -5262,6 +5262,8 @@ function applyTop() {
   document.body.classList.toggle('top-auto', auto);
   if (!auto) { clearTimeout(topIdle); topIdle = null; document.body.classList.remove('top-away'); } else if (!topIdle) topWake();
 }
+{ let lastProf = false; // l'espace prof (prof.js) bascule la classe prof-open : le bandeau y redevient fixe
+  new MutationObserver(() => { const o = document.body.classList.contains('prof-open'); if (o !== lastProf) { lastProf = o; applyTop(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
 $('#dock').addEventListener('click', e => {
   const a = e.target.closest('[data-add]'); if (a) { addWidget(a.dataset.add); return; }
   if (e.target.closest('[data-act=hideDock]')) { S.dockHidden = true; save(); applyDock(); updStuNav(); return; }

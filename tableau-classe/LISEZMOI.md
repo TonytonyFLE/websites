@@ -441,3 +441,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.59.0 (4.12.2026)
 - Réglages de la page réorganisés (retour de Tony : trop d'informations d'un coup) : « Partager et exporter » en deux grands boutons expliqués, « Organiser » (monter, descendre, épingler, dupliquer), le reste replié dans « Plus d'options » (modèles, outils de la page, taille à l'écran, vider ou supprimer).
+
+## v1.59.1 (4.12.2026)
+- Espace prof : le bandeau reste fixe (comme sur l'accueil) et ne recouvre plus les boutons du haut.
