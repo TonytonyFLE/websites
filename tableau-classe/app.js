@@ -127,6 +127,17 @@ function vidPlayer(box, src, onState) {
 }
 const fmtMS = x => { x = Math.max(0, Math.round(x || 0)); const h = Math.floor(x / 3600), m = Math.floor(x / 60) % 60, s2 = x % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s2).padStart(2, '0'); };
 const parseMS = t => { const m = /^\s*(\d{1,3})(?::(\d{1,2}))?(?::(\d{1,2}))?\s*$/.exec(String(t || '')); if (!m) return NaN; const a = [m[1], m[2], m[3]].filter(x => x !== undefined).map(Number); return a.reduce((x, y) => x * 60 + y, 0); };
+/* Petit bac : le mot existe-t-il dans le Wiktionnaire de la langue ? (requête groupée, variantes de casse) */
+async function wikFind(lang, words) {
+  const found = new Set(); if (!words.length) return found;
+  const V = new Map(); words.forEach(w => { const lo = w.toLowerCase(); V.set(w, [...new Set([w, lo, lo.charAt(0).toUpperCase() + lo.slice(1)])]); });
+  const titles = [...new Set([...V.values()].flat())].slice(0, 50);
+  const r = await fetch(`https://${lang}.wiktionary.org/w/api.php?action=query&format=json&origin=*&titles=${encodeURIComponent(titles.join('|'))}`); if (!r.ok) throw new Error(r.status);
+  const q = (await r.json()).query || {}, norm = {}; (q.normalized || []).forEach(n => { norm[n.from] = n.to; });
+  const ok = new Set(Object.values(q.pages || {}).filter(p => !('missing' in p) && !('invalid' in p)).map(p => p.title));
+  V.forEach((vs, w) => { if (vs.some(v => ok.has(norm[v] || v))) found.add(w); });
+  return found;
+}
 /* Dictaphone : petite base IndexedDB locale */
 const AudioDB = (() => {
   const db = () => new Promise((res, rej) => { const r = indexedDB.open('didac-audio', 1); r.onupgradeneeded = () => r.result.createObjectStore('clips', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -136,7 +147,7 @@ const AudioDB = (() => {
 let HOME = !STUDENT_PAGE; // le site s'ouvre sur l'accueil (jamais sur la page élève)
 let STUDENT = null; // mode élève : id du cours ouvert seul (voir enterStudent)
 let SPACE = null; // page élève : espace créatif de l'élève (cours own-…, voir openSpace)
-const STUDENT_TOOLS = ['text', 'mind', 'draw', 'image', 'sticker', 'flash', 'exo', 'timer', 'stopwatch', 'pomodoro', 'dice', 'calc', 'random'];
+const STUDENT_TOOLS = ['text', 'mind', 'draw', 'image', 'sticker', 'flash', 'exo', 'timer', 'stopwatch', 'pomodoro', 'dice', 'calc', 'random', 'bac', 'story'];
 /* mode élève : barre « ‹ Précédente · Page 3 / 7 · Suivante › » en bas de l'écran */
 function updStuNav() {
   let n = document.getElementById('stuNav');
@@ -291,6 +302,62 @@ function drPreview(c, brush, color) {
   drObj(g, o, 1, { cx: (x0 + x1) / 2, cy: H / 2 });
 }
 
+const EXO_KINDS = ['gap', 'order', 'table', 'match', 'memory', 'group', 'matrix', 'qcm', 'quiz', 'cross', 'hangman', 'wordle', 'sketch', 'pins', 'video'];
+const EXO_GLYPH = { gap: 'A_C', order: '1·2·3', table: '▦', match: '⇄', memory: '▣▣', group: '▤▤', matrix: '⊞', qcm: '☑', quiz: '✎', cross: '✚', hangman: '_A_', pins: '◉ A', video: '▶ ?', wordle: '▩▩▢', sketch: '✎ ?' };
+/* ---------- Mes exercices : bibliothèque d'exercices préparés à l'avance (S.exos, dans la sauvegarde) ----------
+   élément = { id, title, tags: 'a, b', kind, state (état complet de l'outil Exercice), created, updated } */
+S.exos = Array.isArray(S.exos) ? S.exos : [];
+function exoClone(st, view) { const c = JSON.parse(JSON.stringify(st || {})); delete c.play; c.pick = false; c.view = view || 'edit'; return c; }
+const exoTags = it => String(it.tags || '').split(',').map(x => x.trim()).filter(Boolean);
+function exoTitle(it) { if (it.title && it.title.trim()) return it.title.trim(); const t = String((it.state && it.state.text) || '').replace(/https?:\/\/\S+/g, '').replace(/[*;|=]/g, ' ').replace(/\s+/g, ' ').trim(); return T('exo_' + (it.kind || 'gap')) + (t ? ' · ' + t.slice(0, 40) + (t.length > 40 ? '…' : '') : ''); }
+function exoSaveNew(st, title, tags) { const it = { id: uid(), title: String(title || '').slice(0, 120), tags: String(tags || '').slice(0, 200), kind: st.kind || 'gap', state: exoClone(st), created: Date.now(), updated: Date.now() }; S.exos.unshift(it); if (!save(true)) { S.exos.shift(); alertBox(T('storageFull')); return null; } return it; }
+function exoUse(it) { if (HOME) { HOME = false; applyHome(); renderBoard(); } addWidget('exo', exoClone(it.state, 'play')); }
+// mode 'manage' (espace prof) : liste + éditeur ; mode 'pick' (depuis un outil Exercice) : enregistrer celui-ci ou en charger un
+function exoLibrary(el, o) {
+  o = o || {}; const ui = { q: '', kind: '', tag: '', edit: null }; let cleanup = null;
+  const fmt = d => new Date(d).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
+  function list() {
+    const all = S.exos, tags = [...new Set(all.flatMap(exoTags))].sort((a, b) => a.localeCompare(b)), kinds = EXO_KINDS.filter(k => all.some(it => it.kind === k));
+    const q = ui.q.toLowerCase(), L = all.filter(it => (!ui.kind || it.kind === ui.kind) && (!ui.tag || exoTags(it).includes(ui.tag)) && (!q || (exoTitle(it) + ' ' + it.tags + ' ' + ((it.state && it.state.text) || '')).toLowerCase().includes(q)));
+    return `${o.mode === 'pick' ? `<form class="exl-save" data-exl="saveform"><b>${T('exlSaveThis')}</b><div class="row"><input class="inp" name="title" maxlength="120" placeholder="${T('exlTitle')}" style="flex:2;min-width:160px"><input class="inp" name="tags" maxlength="200" placeholder="${T('exlTags')}" style="flex:1;min-width:120px"><button class="btn">${T('exlSave')}</button></div></form><h3 class="exl-h3">${T('exlLoad')}</h3>` : ''}
+      <div class="row exl-bar"><input class="inp" type="search" data-exl="q" value="${esc(ui.q)}" placeholder="${T('search')}…" aria-label="${T('search')}" style="flex:1;min-width:140px">
+        <select class="inp" data-exl="kind" aria-label="${T('exlType')}"><option value="">${T('exlAllTypes')}</option>${kinds.map(k => `<option value="${k}" ${k === ui.kind ? 'selected' : ''}>${T('exo_' + k)}</option>`).join('')}</select>
+        ${tags.length ? `<select class="inp" data-exl="tag" aria-label="${T('exlTags')}"><option value="">${T('exlAllTags')}</option>${tags.map(t => `<option ${t === ui.tag ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}
+        ${o.mode === 'pick' ? '' : `<button class="btn" data-exl="new">+ ${T('exlNew')}</button>`}</div>
+      ${L.length ? `<div class="exl-grid">${L.map(it => `<div class="exl-card"><div class="exl-top"><span class="ex-gl" aria-hidden="true">${EXO_GLYPH[it.kind] || '?'}</span><span class="lbl-s">${T('exo_' + it.kind)}</span><span style="flex:1"></span><span class="lbl-s">${fmt(it.updated || it.created)}</span></div>
+          <b class="exl-t">${esc(exoTitle(it))}</b>${exoTags(it).length ? `<div class="exl-tags">${exoTags(it).map(t => `<button class="chip" data-exl="tagf" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}
+          <div class="row exl-acts">${o.mode === 'pick' ? `<button class="btn btn--s" data-exl="pick" data-id="${it.id}">${T('exlLoadHere')}</button>` : `<button class="btn btn--s" data-exl="use" data-id="${it.id}">${T('exlUse')}</button><button class="btn btn--s btn--ghost" data-exl="edit" data-id="${it.id}">${T('edit')}</button><button class="btn btn--s btn--ghost" data-exl="dup" data-id="${it.id}">${T('exlDup')}</button><span style="flex:1"></span><button class="w-x" data-exl="del" data-id="${it.id}" aria-label="${T('delete')}" title="${T('delete')}">×</button>`}</div></div>`).join('')}</div>`
+        : `<p class="lbl-s exl-empty">${all.length ? T('exlNone') : T('exlEmpty')}</p>`}`;
+  }
+  function render() {
+    if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; }
+    const it = ui.edit && S.exos.find(x => x.id === ui.edit);
+    if (!it) { ui.edit = null; el.innerHTML = list(); return; }
+    el.innerHTML = `<div class="exl-ed"><div class="row"><button class="btn btn--ghost btn--s" data-exl="back">← ${T('exlMine')}</button><input class="inp" data-exl="title" value="${esc(it.title)}" maxlength="120" placeholder="${T('exlTitle')}" style="flex:2;min-width:160px"><input class="inp" data-exl="tags" value="${esc(it.tags)}" maxlength="200" placeholder="${T('exlTags')}" style="flex:1;min-width:120px"><button class="btn btn--s" data-exl="use" data-id="${it.id}">${T('exlUse')}</button></div>
+      <div class="exl-box w-body"></div><p class="lbl-s">${T('exlAutoSave')}</p></div>`;
+    const box = $('.exl-box', el); cleanup = WIDGETS.exo.mount(box, { id: 'exl-' + it.id, state: it.state }) || null;
+    const touch = () => { it.kind = it.state.kind || it.kind; it.updated = Date.now(); };
+    box.addEventListener('input', touch); box.addEventListener('click', () => setTimeout(() => { touch(); save(); }, 0));
+  }
+  el.addEventListener('input', e => { const k = e.target.dataset.exl; if (k === 'q') { ui.q = e.target.value; const pos = e.target.selectionStart; el.innerHTML = list(); const f = $('[data-exl=q]', el); if (f) { f.focus(); f.setSelectionRange(pos, pos); } }
+    const it = ui.edit && S.exos.find(x => x.id === ui.edit); if (it && (k === 'title' || k === 'tags')) { it[k] = e.target.value.slice(0, k === 'title' ? 120 : 200); it.updated = Date.now(); save(); } });
+  el.addEventListener('change', e => { const k = e.target.dataset.exl; if (k === 'kind' || k === 'tag') { ui[k] = e.target.value; render(); } });
+  el.addEventListener('submit', e => { if (e.target.dataset.exl !== 'saveform') return; e.preventDefault(); const f = e.target; if (o.onSave) o.onSave(f.title.value.trim(), f.tags.value.trim()); });
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-exl]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'SELECT' || b.tagName === 'FORM') return; const k = b.dataset.exl, it = b.dataset.id && S.exos.find(x => x.id === b.dataset.id);
+    if (k === 'new') { const n = { id: uid(), title: '', tags: ui.tag || '', kind: 'gap', state: Object.assign(WIDGETS.exo.init(), { pick: true }), created: Date.now(), updated: Date.now() }; S.exos.unshift(n); save(); ui.edit = n.id; render(); return; }
+    if (k === 'back') { const cur = S.exos.find(x => x.id === ui.edit); if (cur && !String(cur.state.text || '').trim() && !cur.title.trim() && !cur.state.pimg) S.exos = S.exos.filter(x => x !== cur); save(); ui.edit = null; render(); return; }
+    if (k === 'tagf') { ui.tag = b.dataset.t; render(); return; }
+    if (!it) return;
+    if (k === 'edit') { ui.edit = it.id; render(); return; }
+    if (k === 'use') { save(); if (o.onUse) o.onUse(it); return; }
+    if (k === 'pick') { if (o.onPick) o.onPick(it); return; }
+    if (k === 'dup') { const c = JSON.parse(JSON.stringify(it)); c.id = uid(); c.title = (exoTitle(it) + ' ' + T('exlCopy')).slice(0, 120); c.created = c.updated = Date.now(); S.exos.splice(S.exos.indexOf(it) + 1, 0, c); if (!save(true)) { S.exos = S.exos.filter(x => x !== c); alertBox(T('storageFull')); } render(); return; }
+    if (k === 'del') confirmBox(T('exlDelQ').replace('{n}', esc(exoTitle(it))), T('delete')).then(ok => { if (!ok) return; S.exos = S.exos.filter(x => x !== it); save(); render(); });
+  });
+  render();
+  return () => { if (cleanup) try { cleanup(); } catch (e) { } };
+}
 const WIDGETS = {
   /* ----- Horloge ----- */
   clock: {
@@ -1498,8 +1565,7 @@ const WIDGETS = {
     mount(b, wd) {
       const st = wd.state;
       if (!st.texts) st.texts = { [st.kind]: st.text || '' };
-      const KINDS = ['gap', 'order', 'table', 'match', 'memory', 'group', 'matrix', 'qcm', 'quiz', 'cross', 'hangman', 'wordle', 'sketch', 'pins', 'video'];
-      const KGLYPH = { gap: 'A_C', order: '1·2·3', table: '▦', match: '⇄', memory: '▣▣', group: '▤▤', matrix: '⊞', qcm: '☑', quiz: '✎', cross: '✚', hangman: '_A_', pins: '◉ A', video: '▶ ?', wordle: '▩▩▢', sketch: '✎ ?' };
+      const KINDS = EXO_KINDS, KGLYPH = EXO_GLYPH;
       const PAIRK = ['match', 'memory', 'quiz', 'hangman', 'cross', 'wordle', 'sketch'];
       const MINN = { match: 2, order: 2, memory: 2, cross: 2, group: 2 };
       const minN = () => MINN[st.kind] || 1;
@@ -1660,7 +1726,7 @@ const WIDGETS = {
         const lists = S.lists || [], listable = PAIRK.includes(st.kind);
         if (st.pick) {
           vKill();
-          b.innerHTML = `<div class="ctl ex-head"><b class="ex-pick-t">${T('exoPickType')}</b><span style="flex:1"></span>${st.text || st.kind !== 'gap' ? `<button class="btn btn--ghost btn--s" data-act="pickCancel">${T('cancel')}</button>` : ''}</div>
+          b.innerHTML = `<div class="ctl ex-head"><b class="ex-pick-t">${T('exoPickType')}</b><span style="flex:1"></span>${S.exos.length && !String(wd.id).startsWith('exl-') ? `<button class="btn btn--ghost btn--s" data-act="exoLib">★ ${T('exlMine')} (${S.exos.length})</button>` : ''}${st.text || st.kind !== 'gap' ? `<button class="btn btn--ghost btn--s" data-act="pickCancel">${T('cancel')}</button>` : ''}</div>
             <div class="ex-gal">${KINDS.map(k => `<button class="ex-gk ${k === st.kind ? 'is-on' : ''}" data-kind="${k}"><span class="ex-gl" aria-hidden="true">${KGLYPH[k]}</span><b>${T('exo_' + k)}</b><span class="lbl-s">${T('exoD_' + k)}</span></button>`).join('')}</div>`;
           return;
         }
@@ -1669,6 +1735,7 @@ const WIDGETS = {
         b.innerHTML = `<div class="ctl ex-head"><button class="btn btn--ghost btn--s ex-type" data-act="pickType" title="${T('exoPickType')}"><span class="ex-gl" aria-hidden="true">${KGLYPH[st.kind]}</span> ${T('exo_' + st.kind)} ▾</button>
             ${listable ? `<select class="inp" data-role="listId" aria-label="${T('myLists')}"><option value="">${T('listHere')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>` : ''}
             <span style="flex:1"></span>
+            ${wd.id && String(wd.id).startsWith('exl-') ? '' : `<button class="btn btn--ghost btn--s" data-act="exoLib" title="${T('exlMineHint')}">★ ${T('exlMine')}</button>`}
             <div class="seg-s full-only" role="group" aria-label="${T('exoEditor')}"><button data-raw="0" aria-pressed="${!st.raw}">${T('exoVisual')}</button><button data-raw="1" aria-pressed="${!!st.raw}">${T('exoRaw')}</button></div>
             <label class="btn btn--ghost btn--s full-only" title="${T('exoCsvHint')}">CSV<input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden data-role="csv"></label>
             <button class="btn btn--ghost btn--s full-only" data-act="csvEx" title="${T('csvExHint')}">${T('csvEx')}</button></div>
@@ -2349,6 +2416,15 @@ const WIDGETS = {
         const act = a.dataset.act;
         if (act === 'csvEx') { csvExample(); return; }
         if (act === 'pickType') { st.pick = true; save(); edit(); return; }
+        if (act === 'exoLib') {
+          if ($('.ve', b)) veRead();
+          openDlg(`<h2>${T('exlMine')}</h2><div class="exl-dlg"></div><div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('close')}</button></div>`, body => {
+            exoLibrary($('.exl-dlg', body), { mode: 'pick',
+              onSave: (title, tags) => { const it = exoSaveNew(st, title, tags); if (it) { closeDlg(); toast(esc(T('exlSaved'))); } },
+              onPick: it => { closeDlg(); vKill(); skStop(); Object.keys(st).forEach(k2 => delete st[k2]); Object.assign(st, exoClone(it.state)); save(); render(); } });
+          }, true);
+          return;
+        }
         if (act === 'pickCancel') { st.pick = false; save(); edit(); return; }
         if (act === 'qzOk' && P) { qzOk(); return; }
         if ((act === 'qzNext' || act === 'hmNext') && P) {
@@ -2858,10 +2934,14 @@ const WIDGETS = {
         b.innerHTML = `<div class="bac"><div class="bac-l"><div class="bac-letter ${st.letter ? '' : 'is-empty'}" aria-live="polite">${esc(st.letter || '?')}</div>
             <button class="btn" data-act="draw">${T('bacDraw')}</button>
             ${st.sec ? `<div class="bac-time ${run ? 'is-run' : ''} ${L <= 0 ? 'is-stop' : ''}"><span>${L <= 0 ? T('bacStop') : fmtMS(Math.ceil(L))}</span><button class="tb" data-act="go" aria-label="${run ? T('pause') : T('start')}">${run ? '⏸' : '▶'}</button><button class="tb" data-act="reset" aria-label="${T('restart')}">↺</button></div>` : ''}</div>
-          <ol class="bac-cats" style="--n:${C.length}">${C.map(c => `<li><b>${esc(c)}</b><span>${st.letter ? esc(st.letter) + '…' : ''}</span></li>`).join('')}</ol></div>
+          <ol class="bac-cats ${st.play ? 'is-play' : ''}" style="--n:${C.length}">${C.map((c, i) => { const r = st.res && st.res[i], a = (st.ans || {})[i] || '';
+            return `<li class="${r ? 'is-' + r : ''}"><b>${esc(c)}</b>${st.play ? `<span class="bac-inw"><input class="inp bac-in" data-ans="${i}" value="${esc(a)}" ${st.letter ? '' : 'disabled'} autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="${esc(c)}" placeholder="${st.letter ? esc(st.letter) + '…' : ''}">${r ? `<i class="bac-r" title="${T('bacR_' + r)}">${{ ok: '✓', unk: '?', bad: '✗' }[r]}</i>` : ''}</span>` : `<span>${st.letter ? esc(st.letter) + '…' : ''}</span>`}</li>`; }).join('')}</ol></div>
+          ${st.play && st.letter ? `<div class="ctl bac-chk"><button class="btn" data-act="check" ${st.checking ? 'disabled' : ''}>${st.checking ? '…' : T('bacCheck')}</button>${st.res ? `<span class="ex-score">${Object.values(st.res).filter(x => x === 'ok').length} / ${C.length}</span><span class="lbl-s">✓ ${T('bacR_ok')} · ? ${T('bacR_unk')} · ✗ ${T('bacR_bad')}</span>` : `<span class="lbl-s">${T('bacCheckHint')}</span>`}${st.netErr ? `<span class="lbl-s rc-err">${T('bacNet')}</span>` : ''}</div>` : ''}
           <div class="ctl w-set"><label class="field bac-f"><span>${T('bacCats')}</span><textarea class="inp" rows="4" data-role="cats" placeholder="${esc(T('bacDefault'))}">${esc(st.cats)}</textarea></label>
             <label class="field"><span>${T('skTime')}</span><select class="inp" data-role="sec">${[60, 90, 120, 180, 300, 0].map(x => `<option value="${x}" ${x === st.sec ? 'selected' : ''}>${x ? fmtMS(x) : '∞'}</option>`).join('')}</select></label>
             <label class="field"><span>${T('bacExcl')}</span><input class="inp" data-role="excl" value="${esc(st.excl)}" maxlength="26" style="width:8em"></label>
+            <div class="seg-s" role="group"><button data-bmode="0" aria-pressed="${!st.play}">${T('bacBoard')}</button><button data-bmode="1" aria-pressed="${!!st.play}">${T('bacPlay')}</button></div>
+            ${st.play ? `<label class="field"><span>${T('bacLang')}</span><select class="inp" data-role="blang">${['fr', 'de', 'it', 'en'].map(l => `<option value="${l}" ${l === (st.lang || S.lang || 'fr') ? 'selected' : ''}>${l.toUpperCase()}</option>`).join('')}</select></label>` : ''}
             <span class="lbl-s">${T('bacUsed')} : ${esc((st.used || []).join(' ')) || '–'}</span></div>`;
       }
       function upd() { const el = $('.bac-time span', b); if (!el) return; const L = left(); if (st.endAt && L <= 0) { st.endAt = null; st.left = 0; save(); render(); return; } el.textContent = L <= 0 ? T('bacStop') : fmtMS(Math.ceil(L)); el.parentElement.classList.toggle('is-low', L <= 10 && L > 0); }
@@ -2870,13 +2950,30 @@ const WIDGETS = {
         if (k === 'draw') {
           let P = pool().filter(c => !(st.used || []).includes(c)); if (!P.length) { st.used = []; P = pool(); } if (!P.length) return;
           const fin = P[Math.floor(Math.random() * P.length)]; let n = 0; clearInterval(spin); const el = $('.bac-letter', b); el.classList.remove('is-empty'); el.classList.add('is-spin');
+          st.ans = {}; st.res = null; st.netErr = false;
           spin = setInterval(() => { el.textContent = P[Math.floor(Math.random() * P.length)]; if (++n > 12) { clearInterval(spin); st.letter = fin; st.used = [...(st.used || []), fin]; st.left = null; st.endAt = st.sec ? Date.now() + st.sec * 1000 : null; save(); render(); } }, 70);
           return;
         }
         if (k === 'go') { if (st.endAt) { st.left = left(); st.endAt = null; } else { const L = left(); st.endAt = Date.now() + (L > 0 ? L : st.sec) * 1000; st.left = null; } save(); render(); }
         if (k === 'reset') { st.endAt = null; st.left = null; save(); render(); }
+        if (k === 'check') bacCheck();
       });
-      b.addEventListener('change', e => { const r = e.target.dataset.role; if (r === 'cats') st.cats = e.target.value.slice(0, 1000); if (r === 'sec') { st.sec = +e.target.value; st.endAt = null; st.left = null; } if (r === 'excl') st.excl = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); save(); render(); });
+      b.addEventListener('click', e => { const m = e.target.closest('[data-bmode]'); if (m) { st.play = m.dataset.bmode === '1'; save(); render(); } });
+      b.addEventListener('input', e => { if (e.target.dataset.ans !== undefined) { st.ans = st.ans || {}; st.ans[e.target.dataset.ans] = e.target.value.slice(0, 60); if (st.res) { delete st.res[e.target.dataset.ans]; const li = e.target.closest('li'); li.className = ''; const r = li.querySelector('.bac-r'); if (r) r.remove(); } save(); } });
+      b.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.ans !== undefined) { e.preventDefault(); const n = b.querySelector(`[data-ans="${+e.target.dataset.ans + 1}"]`); if (n) n.focus(); else e.target.blur(); } });
+      // vérification : 1re lettre (sans article) + existence du mot dans le Wiktionnaire de la langue choisie (seuls les mots partent vers Wikimedia)
+      const ART = /^(l['’]|le |la |les |un |une |des |der |die |das |den |dem |ein |eine |einen |il |lo |gli |i |le |una |uno |un['’]|the |a |an )/i;
+      async function bacCheck() {
+        const C = cats(), lang = st.lang || S.lang || 'fr', res = {}, words = {};
+        C.forEach((_, i) => { const raw = String((st.ans || {})[i] || '').trim(), w = raw.replace(ART, '').trim(); if (!w) { res[i] = 'bad'; return; }
+          if (base(w.charAt(0)).toUpperCase() !== st.letter) { res[i] = 'bad'; return; } words[i] = w; });
+        st.checking = true; st.netErr = false; render();
+        try { const found = await wikFind(lang, Object.values(words)); Object.entries(words).forEach(([i, w]) => { res[i] = found.has(w) ? 'ok' : 'unk'; }); }
+        catch (err) { st.netErr = true; Object.keys(words).forEach(i => { res[i] = 'unk'; }); }
+        st.checking = false; st.res = res; save(); render();
+      }
+      const base = ch => String(ch).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      b.addEventListener('change', e => { const r = e.target.dataset.role; if (!['blang', 'cats', 'sec', 'excl'].includes(r)) return; if (r === 'blang') { st.lang = e.target.value; st.res = null; save(); render(); return; } if (r === 'cats') st.cats = e.target.value.slice(0, 1000); if (r === 'sec') { st.sec = +e.target.value; st.endAt = null; st.left = null; } if (r === 'excl') st.excl = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); save(); render(); });
       tick = setInterval(upd, 250); render();
       return () => { clearInterval(tick); clearInterval(spin); };
     }
@@ -4942,7 +5039,7 @@ function importBoard(file) {
       const d = JSON.parse(r.result); if (d.app !== 'didac-tableau' || !d.state) throw new Error('format');
       closeDlg();
       if (!(await confirmBox(T('importQ')))) return;
-      S = d.state; S.classes = S.classes || []; S.presence = S.presence || {}; ensureCourses(); S.lists = Array.isArray(S.lists) ? S.lists : [];
+      S = d.state; S.classes = S.classes || []; S.presence = S.presence || {}; ensureCourses(); S.lists = Array.isArray(S.lists) ? S.lists : []; S.exos = Array.isArray(S.exos) ? S.exos : [];
       if (d.vault) LS.set('didac-tableau-vault', d.vault);
       if (d.docs && window.DidacDocs) await window.DidacDocs.importAll(d.docs);
       save(true); applyStatic(); renderTabs(); renderBoard();
@@ -5303,6 +5400,7 @@ window.DidacApp = {
   mountCalc, SciCalc, // calculatrice scientifique réutilisable (Mon cahier)
   receiveFile, // page élève : importer un fichier .didac du prof
   openSpace, ownSpaces, leaveSpace, get space() { return SPACE; }, STUDENT_TOOLS, // espace créatif de l'élève (Mon cahier)
+  exoLibrary, exoUse, // Mes exercices (onglet de l'espace prof)
   imgPicker, cleanImgs, // recherche d'images (flashcards), réutilisée par Mon cahier (eleve/cahier.js)
   // addPage(nom) : page vide (non ouverte). addPage(nom, { bg, book, widgets: [{ type, box: [x, y, w, h] en fractions 0-1, state }] }) : modèle de page, créée dans le cours courant et ouverte.
   addPage(name, o) {

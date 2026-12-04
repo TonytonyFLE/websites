@@ -1850,3 +1850,33 @@ body.dock-auto.dock-away::after { content: ''; position: fixed; left: 50%; botto
 .sd-pd p { margin: 0; }
 .sd-pdg { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .sd-pdg textarea { width: 100%; font-size: 14px; }
+
+/* v1.52 : Mes exercices */
+.exl-host, .exl-dlg { display: flex; flex-direction: column; gap: 12px; }
+.exl-bar { gap: 8px; flex-wrap: wrap; }
+.exl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.exl-dlg .exl-grid { max-height: 50vh; overflow: auto; }
+.exl-card { border: 2px solid var(--d-gris1); border-left: 6px solid var(--d-gelb); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--d-blanc); }
+.exl-top { display: flex; align-items: center; gap: 6px; }
+.exl-top .ex-gl { font-weight: 700; color: var(--d-rot); }
+.exl-t { font-size: 1.05em; overflow-wrap: anywhere; }
+.exl-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.exl-tags .chip { font-size: 12px; padding: 2px 8px; }
+.exl-acts { gap: 6px; flex-wrap: wrap; align-items: center; }
+.exl-empty { margin: 8px 0; }
+.exl-save { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 2px dashed var(--d-gelb); border-radius: 12px; }
+.exl-save .row { gap: 8px; flex-wrap: wrap; }
+.exl-h3 { margin: 4px 0 0; font-size: 1em; }
+.exl-ed { display: flex; flex-direction: column; gap: 10px; }
+.exl-ed > .row { gap: 8px; flex-wrap: wrap; }
+.exl-box { height: min(68vh, 680px); min-height: 380px; border: 2px solid var(--d-gelb); border-radius: 14px; padding: 10px; background: var(--d-blanc); }
+.bac-inw { display: flex; align-items: center; gap: 6px; }
+.bac-in { flex: 1; min-width: 0; font-size: 16px; padding: 4px 8px; }
+.bac-r { font-style: normal; font-weight: 700; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.bac-cats li.is-ok { border-color: var(--d-gruen); } .bac-cats li.is-ok .bac-r { background: var(--d-gruen); }
+.bac-cats li.is-unk { border-color: var(--d-orange); } .bac-cats li.is-unk .bac-r { background: var(--d-orange); }
+.bac-cats li.is-bad { border-color: var(--d-gris2); } .bac-cats li.is-bad .bac-r { background: var(--d-gris1); }
+.bac-cats.is-play { align-content: start; overflow: auto; }
+.bac-chk { flex-wrap: wrap; }
+.bac-cats .bac-inw { color: #000; }
+.bac-cats .bac-in { color: #000; font-weight: 700; }

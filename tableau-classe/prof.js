@@ -123,19 +123,23 @@ let root = null;
 function render() {
   btn.setAttribute('aria-pressed', open); document.body.classList.toggle('prof-open', open);
   const lbl = btn.querySelector('.lbl'); if (lbl) lbl.textContent = open ? '← ' + T('backToBoard') : T('profSpace');
-  if (!open) { if (root) { root.remove(); root = null; } return; }
+  if (!open) { if (exlStop) { exlStop(); exlStop = null; } if (root) { root.remove(); root = null; } return; }
   if (!root) { root = document.createElement('section'); root.className = 'prof'; root.setAttribute('aria-label', T('profSpace')); $('#board').appendChild(root); bind(); }
   const S = A.state;
   if (!ui.cls || !A.classById(ui.cls)) ui.cls = S.classes[0] ? S.classes[0].id : null;
   if (!key) { root.innerHTML = lockScreen(); const i = root.querySelector('input'); i && i.focus(); return; }
-  const tabs = [['timetable', 'class-lesson'], ['agenda', 'blank-calendar'], ['absences', 'user-single-neutral-male'], ['grades', 'trophy'], ['checklist', 'check-square'], ['documents', 'book-reading'], ['settings', 'information-circle']];
+  const tabs = [['timetable', 'class-lesson'], ['agenda', 'blank-calendar'], ['absences', 'user-single-neutral-male'], ['grades', 'trophy'], ['checklist', 'check-square'], ['exercises', 'task-list'], ['documents', 'book-reading'], ['settings', 'information-circle']];
   root.innerHTML = `<div class="prof-head"><h2>${T('profSpace')}</h2>
       <div class="ptabs" role="group">${tabs.map(([k, ic]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${tab === k ? ICON(ic, 'blanc') : ICON(ic)}${T('p_' + k)}</button>`).join('')}</div>
       <span class="sp"></span>
       <button class="btn btn--ghost" data-act="lock">${T('lock')}</button>
       <button class="btn" data-act="closeProf">${T('backToBoard')}</button></div>
     <div class="prof-main"><div class="prof-inner">${body()}</div></div>`;
+  if (exlStop) { exlStop(); exlStop = null; }
+  const ex = root.querySelector('.exl-host'); if (ex && A.exoLibrary) exlStop = A.exoLibrary(ex, { mode: 'manage', onUse: it => { open = false; render(); A.exoUse(it); } });
 }
+let exlStop = null;
+function exercises() { return `<div class="card exl-card-host"><div class="row"><h3 style="flex:1">${T('exlMine')}</h3><span class="lbl-s">${T('exlIntro')}</span></div><div class="exl-host"></div></div>`; }
 function body() {
   switch (tab) {
     case 'agenda': return agenda();
@@ -144,6 +148,7 @@ function body() {
     case 'checklist': return checklist();
     case 'timetable': return timetable();
     case 'documents': return documents();
+    case 'exercises': return exercises();
     default: return settings();
   }
 }
