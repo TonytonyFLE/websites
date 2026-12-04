@@ -97,7 +97,9 @@ function vidSrc(raw) {
   const url = String(raw || '').trim(); if (!url) return null;
   const e = embedSrc(url), m = /^https:\/\/www\.youtube-nocookie\.com\/embed\/([\w-]{6,20})(?:\?start=(\d+))?/.exec(e || '');
   if (m) return { yt: m[1], start: +(m[2] || 0) || 0 };
-  try { const u = new URL(url); if (u.protocol === 'https:' && /\.(mp4|webm|ogv|ogg|m4v|mov)$/i.test(u.pathname)) return { file: u.href }; } catch (err) { }
+  const loc = /^fichier:([\w-]{4,40})(?:\s+(.*))?$/.exec(url); if (loc) return { idb: loc[1], name: (loc[2] || '').trim(), audio: true };
+  try { const u = new URL(url); if (u.protocol === 'https:' && /\.(mp3|m4a|aac|wav|oga|opus|flac)$/i.test(u.pathname)) return { file: u.href, audio: true };
+    if (u.protocol === 'https:' && /\.(mp4|webm|ogv|ogg|m4v|mov)$/i.test(u.pathname)) return { file: u.href }; } catch (err) { }
   return null;
 }
 let YT_P = null;
@@ -112,6 +114,16 @@ function loadYT() {
 // lecteur commun : { t(), play(), pause(), seek(s), kill() } ; onState('end' | 'err')
 function vidPlayer(box, src, onState) {
   const o = { t: () => 0, play() { }, pause() { }, seek() { }, kill() { box.innerHTML = ''; } };
+  if (src.audio) { // audio : grand symbole + lecteur ; fichier local (IndexedDB) ou lien https
+    const w = document.createElement('div'); w.className = 'vx-aud'; w.innerHTML = `<span class="vx-aud-ic" aria-hidden="true">♪</span><span class="vx-aud-n"></span>`;
+    const v = document.createElement('audio'); v.controls = true; v.preload = 'metadata'; w.appendChild(v); box.appendChild(w); let obj = '';
+    const nm = w.querySelector('.vx-aud-n'); nm.textContent = src.name || (src.file ? decodeURIComponent(src.file.split('/').pop().split('?')[0]) : '');
+    if (src.file) v.src = src.file;
+    else AudioDB.get(src.idb).then(c => { if (!c || !c.blob) { onState && onState('missing'); return; } obj = URL.createObjectURL(c.blob); v.src = obj; }).catch(() => onState && onState('missing'));
+    v.addEventListener('play', () => w.classList.add('is-on')); v.addEventListener('pause', () => w.classList.remove('is-on'));
+    v.addEventListener('ended', () => onState && onState('end')); v.addEventListener('error', () => { if (v.getAttribute('src')) onState && onState('err'); });
+    return Object.assign(o, { t: () => v.currentTime || 0, play: () => { const r = v.play(); if (r && r.catch) r.catch(() => { }); }, pause: () => v.pause(), seek: x => { v.currentTime = x; }, kill: () => { v.pause(); v.removeAttribute('src'); v.load(); if (obj) URL.revokeObjectURL(obj); box.innerHTML = ''; } });
+  }
   if (src.file) {
     const v = document.createElement('video'); v.src = src.file; v.controls = true; v.playsInline = true; v.preload = 'metadata'; box.appendChild(v);
     v.addEventListener('ended', () => onState && onState('end')); v.addEventListener('error', () => onState && onState('err'));
@@ -302,8 +314,9 @@ function drPreview(c, brush, color) {
   drObj(g, o, 1, { cx: (x0 + x1) / 2, cy: H / 2 });
 }
 
-const EXO_KINDS = ['gap', 'order', 'table', 'match', 'memory', 'group', 'matrix', 'qcm', 'quiz', 'cross', 'hangman', 'wordle', 'sketch', 'pins', 'video'];
-const EXO_GLYPH = { gap: 'A_C', order: '1·2·3', table: '▦', match: '⇄', memory: '▣▣', group: '▤▤', matrix: '⊞', qcm: '☑', quiz: '✎', cross: '✚', hangman: '_A_', pins: '◉ A', video: '▶ ?', wordle: '▩▩▢', sketch: '✎ ?' };
+const AVK = ['video', 'audio']; // vidéo / audio avec questions : même moteur
+const EXO_KINDS = ['gap', 'order', 'table', 'match', 'memory', 'group', 'matrix', 'qcm', 'quiz', 'cross', 'hangman', 'wordle', 'sketch', 'pins', 'video', 'audio'];
+const EXO_GLYPH = { gap: 'A_C', order: '1·2·3', table: '▦', match: '⇄', memory: '▣▣', group: '▤▤', matrix: '⊞', qcm: '☑', quiz: '✎', cross: '✚', hangman: '_A_', pins: '◉ A', video: '▶ ?', audio: '♪ ?', wordle: '▩▩▢', sketch: '✎ ?' };
 /* ---------- Mes exercices : bibliothèque d'exercices préparés à l'avance (S.exos, dans la sauvegarde) ----------
    élément = { id, title, tags: 'a, b', kind, state (état complet de l'outil Exercice), created, updated } */
 S.exos = Array.isArray(S.exos) ? S.exos : [];
@@ -1578,7 +1591,7 @@ const WIDGETS = {
       // vidéo : 1re ligne = lien ; puis un bloc par arrêt : « m:ss Question », réponses (*juste) ou « = réponse/variante » ou rien (info)
       function vidParse(t) {
         const B = String(t || '').replace(/\r/g, '').split(/\n\s*\n/).map(bl => bl.split('\n').map(x => x.trim()).filter(Boolean)).filter(L => L.length);
-        let url = ''; if (B.length && /^https?:\/\//i.test(B[0][0])) { url = B[0][0]; B[0] = B[0].slice(1); }
+        let url = ''; if (B.length && /^(https?:\/\/|fichier:)/i.test(B[0][0])) { url = B[0][0]; B[0] = B[0].slice(1); }
         const stops = B.filter(L => L.length).map(L => { const m = /^(\d{1,3}(?::\d{1,2}){0,2})(?:\s+(.*))?$/.exec(L[0]); if (!m) return null; const t0 = parseMS(m[1]), q = (m[2] || '').trim(), R = L.slice(1);
           if (R.length === 1 && R[0].startsWith('=')) return { t: t0, q, k: 'text', ans: R[0].slice(1).trim(), opts: [] };
           if (R.length >= 2) return { t: t0, q, k: 'qcm', ans: '', opts: R.slice(0, 6).map(x => ({ t: x.replace(/^[*+]\s*/, ''), ok: /^[*+]/.test(x) })) };
@@ -1675,7 +1688,7 @@ const WIDGETS = {
         if (st.kind === 'hangman') { const W = listCards(t).filter(p => /\p{L}/u.test(p.f)); return { words: W, n: W.length }; }
         if (st.kind === 'wordle' || st.kind === 'sketch') { const W = listCards(t).map(p => st.wside === 'b' && p.b ? { f: p.b, b: p.f } : p).filter(p => wdWord(p.f).length >= 2 && wdWord(p.f).length <= 24); return { words: W, n: W.length }; }
         if (st.kind === 'pins') { const I = pinsParse(t).filter(p => p.t); return { items: I, n: st.pimg ? I.length : 0 }; }
-        if (st.kind === 'video') { const V = vidParse(t), stops = V.stops.slice().sort((a, c) => a.t - c.t), src = vidSrc(V.url); return { url: V.url, src, stops, nq: stops.filter(vGraded).length, n: src ? stops.length : 0 }; }
+        if (AVK.includes(st.kind)) { const V = vidParse(t), stops = V.stops.slice().sort((a, c) => a.t - c.t), src = vidSrc(V.url); return { url: V.url, src, stops, nq: stops.filter(vGraded).length, n: src ? stops.length : 0 }; }
         if (st.kind === 'memory' || st.kind === 'quiz') { const P = listCards(t).filter(c => c.f && c.b); return { pairs: P, n: P.length }; }
         if (st.kind === 'qcm') {
           const qs = t.replace(/\r/g, '').split(/\n\s*\n/).map(bl => bl.split('\n').map(x => x.trim()).filter(Boolean)).filter(L => L.length >= 3)
@@ -1703,7 +1716,7 @@ const WIDGETS = {
         if (st.kind === 'wordle') st.play = { ord: ids, i: 0, rows: [], cur: '', keys: [], res: [], checked: false, t0 };
         if (st.kind === 'sketch') st.play = { ord: ids, i: 0, rev: [], go: 0, res: [], checked: false, t0 };
         if (st.kind === 'pins') st.play = { bank: shuf(M.items.map((_, i) => i)), place: {}, sel: null, checked: false, sol: false, t0 };
-        if (st.kind === 'video') st.play = { done: [], ans: [], res: [], cur: -1, fb: false, ended: false, checked: false, t0 };
+        if (AVK.includes(st.kind)) st.play = { done: [], ans: [], res: [], cur: -1, fb: false, ended: false, checked: false, t0 };
         if (st.kind === 'order') { let o = shuf(M.items.map((_, i) => i)); if (M.n > 1) while (o.every((v, i) => v === i)) o = shuf(o); st.play = { ord: o, sel: null, checked: false, t0: Date.now() }; }
       }
       function score() {
@@ -1716,7 +1729,7 @@ const WIDGETS = {
         if (st.kind === 'matrix') M.rows.forEach((r, k) => { const good = r.ok.map((o, j) => o ? j : -1).filter(j => j >= 0), pk = P.pick[k] || []; if (good.length === pk.length && good.every(j => pk.includes(j))) ok++; });
         if (st.kind === 'memory') ok = P.found.length;
         if (st.kind === 'pins') M.items.forEach((it, m) => { const i = P.place[m]; if (i !== undefined && M.items[i] && norm(M.items[i].t) === norm(it.t)) ok++; });
-        if (st.kind === 'video') { M.stops.forEach((x, i) => { if (vGraded(x) && P.res[i]) ok++; }); return { ok, n: M.nq }; }
+        if (AVK.includes(st.kind)) { M.stops.forEach((x, i) => { if (vGraded(x) && P.res[i]) ok++; }); return { ok, n: M.nq }; }
         if (['quiz', 'hangman', 'wordle', 'sketch'].includes(st.kind)) ok = P.res.filter(Boolean).length;
         if (st.kind === 'cross') { const L = P.lay; L.words.forEach(w => { let good = true; for (let k = 0; k < w.a.length; k++) { const c = (w.y + (w.d === 'v' ? k : 0)) * L.w + w.x + (w.d === 'h' ? k : 0); if ((P.vals[c] || '').toUpperCase() !== w.a[k]) good = false; } if (good) ok++; }); return { ok, n: L.words.length }; }
         if (st.kind === 'qcm') M.qs.forEach((q, k) => { const good = q.opts.map((o, i) => o.ok ? i : -1).filter(i => i >= 0); if (good.length === P.pick[k].length && good.every(i => P.pick[k].includes(i))) ok++; });
@@ -1730,7 +1743,7 @@ const WIDGETS = {
             <div class="ex-gal">${KINDS.map(k => `<button class="ex-gk ${k === st.kind ? 'is-on' : ''}" data-kind="${k}"><span class="ex-gl" aria-hidden="true">${KGLYPH[k]}</span><b>${T('exo_' + k)}</b><span class="lbl-s">${T('exoD_' + k)}</span></button>`).join('')}</div>`;
           return;
         }
-        if (st.kind === 'video' && !st.raw) { vRender('edit'); return; }
+        if (AVK.includes(st.kind) && !st.raw) { vRender('edit'); return; }
         vKill();
         b.innerHTML = `<div class="ctl ex-head"><button class="btn btn--ghost btn--s ex-type" data-act="pickType" title="${T('exoPickType')}"><span class="ex-gl" aria-hidden="true">${KGLYPH[st.kind]}</span> ${T('exo_' + st.kind)} ▾</button>
             ${listable ? `<select class="inp" data-role="listId" aria-label="${T('myLists')}"><option value="">${T('listHere')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>` : ''}
@@ -1744,7 +1757,7 @@ const WIDGETS = {
             ${(st.kind === 'wordle' || st.kind === 'sketch') && listById(st.listId) ? `<div class="seg-s" role="group" aria-label="${T('wdSide')}" title="${T('wdSide')}"><span class="lbl-s">${T('wdSide')}</span><button data-wside="f" aria-pressed="${st.wside !== 'b'}">${T('expFront')}</button><button data-wside="b" aria-pressed="${st.wside === 'b'}">${T('expBack')}</button></div>` : ''}
             ${st.kind === 'sketch' ? `<div class="seg-s" role="group" aria-label="${T('skTime')}"><span class="lbl-s">${T('skTime')}</span>${[60, 90, 120, 0].map(x => `<button data-sksec="${x}" aria-pressed="${(st.skSec === undefined ? 90 : st.skSec) === x}">${x ? x + ' s' : '∞'}</button>`).join('')}</div>` : ''}
             ${st.kind === 'gap' || st.kind === 'table' ? `<div class="seg-s" role="group" aria-label="${T('exoBank')}" title="${T('exoBankHint')}"><button data-bank="1" aria-pressed="${!!st.bank}">${T('exoBankOn')}</button><button data-bank="0" aria-pressed="${!st.bank}">${T('exoBankOff')}</button></div>` : ''}
-            ${CHECKK.includes(st.kind) || st.kind === 'quiz' || st.kind === 'video' ? `<label class="chk" title="${T('exoCorrHint')}"><input type="checkbox" data-role="corr" ${st.noCorr ? '' : 'checked'}> ${T('exoCorr')}</label>` : ''}
+            ${CHECKK.includes(st.kind) || st.kind === 'quiz' || AVK.includes(st.kind) ? `<label class="chk" title="${T('exoCorrHint')}"><input type="checkbox" data-role="corr" ${st.noCorr ? '' : 'checked'}> ${T('exoCorr')}</label>` : ''}
             <button class="btn" data-act="start">${T('exoStart')} (${model().n})</button></div>`;
         $('[data-act=start]', b).disabled = model().n < minN();
       }
@@ -1912,6 +1925,7 @@ const WIDGETS = {
           wordle: [[H('word'), H('clue')], ['aéroport', 'On y prend l’avion'], ['bibliothèque', 'On y emprunte des livres'], ['parapluie', 'Il protège de la pluie']],
           sketch: [[H('word'), H('clue')], ['un vélo', ''], ['une girafe', ''], ['la pluie', '']],
           pins: [['la tête', '50', '12'], ['le bras', '22', '40'], ['la jambe', '45', '85']],
+          audio: [['https://…/piste-12.mp3'], [''], ['0:20 Qui parle ?'], ['*une cliente'], ['un vendeur'], [''], ['0:45 Que veut-elle acheter ?'], ['= du pain/une baguette']],
           video: [['https://www.youtube.com/watch?v=…'], [''], ['0:35 Où est le personnage ?'], ['*à la gare'], ['au marché'], [''], ['1:10 Quel mot entends-tu ?'], ['= bonjour/salut']]
         };
         E.memory = E.match;
@@ -2090,8 +2104,8 @@ const WIDGETS = {
         const M = model(), url = (vidParse(st.text).url || '').trim(), stg = $('.vx-stage', b);
         if (vP && vUrl === url && vMode === mode && stg && stg.firstChild) return true;
         vKill(); if (!stg) return false; stg.innerHTML = ''; vUrl = url; vMode = mode; const src = vidSrc(url);
-        if (!src) { stg.innerHTML = `<div class="big"><p class="lbl-s">${url ? T('vidBad') : T('vidHint')}</p></div>`; return false; }
-        vP = vidPlayer(stg, src, ev => { if (ev === 'err') { const e2 = $('.vx-err', b); if (e2) e2.hidden = false; } if (ev === 'end' && st.view === 'play' && st.play) { st.play.ended = true; vCheckEnd(); save(); vParts(); } });
+        if (!src || (st.kind === 'audio') !== !!src.audio) { stg.innerHTML = `<div class="big"><p class="lbl-s">${st.kind === 'audio' ? (url ? T('audBad') : T('audHint')) : url ? T('vidBad') : T('vidHint')}</p></div>`; return false; }
+        vP = vidPlayer(stg, src, ev => { if (ev === 'err' || ev === 'missing') { const e2 = $('.vx-err', b); if (e2) { e2.hidden = false; e2.textContent = ev === 'missing' ? T('audMissing') : T(st.kind === 'audio' ? 'audErr' : 'vidErr'); } } if (ev === 'end' && st.view === 'play' && st.play) { st.play.ended = true; vCheckEnd(); save(); vParts(); } });
         if (mode === 'play') vTick = setInterval(vLoop, 250);
         return true;
       }
@@ -2105,13 +2119,13 @@ const WIDGETS = {
         const M = model();
         if (!(b.querySelector(`.vx[data-vm="${mode}"]`) && vP && vMode === mode && vUrl === (vidParse(st.text).url || '').trim())) {
           vKill();
-          b.innerHTML = mode === 'edit' ? `<div class="vx" data-vm="edit"><div class="ctl ex-head"><button class="btn btn--ghost btn--s ex-type" data-act="pickType" title="${T('exoPickType')}"><span class="ex-gl" aria-hidden="true">${KGLYPH.video}</span> ${T('exo_video')} ▾</button>
-              <input class="inp vx-url" data-role="vurl" value="${esc(vModel().url)}" placeholder="${T('vidUrlPh')}" aria-label="${T('vidUrlPh')}"><button class="btn btn--s" data-vx="url">${T('vidLoad')}</button>
+          b.innerHTML = mode === 'edit' ? `<div class="vx" data-vm="edit"><div class="ctl ex-head"><button class="btn btn--ghost btn--s ex-type" data-act="pickType" title="${T('exoPickType')}"><span class="ex-gl" aria-hidden="true">${KGLYPH[st.kind]}</span> ${T('exo_' + st.kind)} ▾</button>
+              <input class="inp vx-url" data-role="vurl" value="${esc(vModel().url)}" placeholder="${T(st.kind === 'audio' ? 'audUrlPh' : 'vidUrlPh')}" aria-label="${T(st.kind === 'audio' ? 'audUrlPh' : 'vidUrlPh')}"><button class="btn btn--s" data-vx="url">${T('vidLoad')}</button>${st.kind === 'audio' ? `<label class="btn btn--ghost btn--s" title="${T('audFileHint')}">${T('audFile')}<input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.opus" data-role="afile" hidden></label>` : ''}
               <div class="seg-s full-only" role="group" aria-label="${T('exoEditor')}"><button data-raw="0" aria-pressed="true">${T('exoVisual')}</button><button data-raw="1" aria-pressed="false">${T('exoRaw')}</button></div></div>
             <div class="vx-main"><div class="vx-stage"></div><div class="vx-side"></div></div>
-            <p class="lbl-s vx-err rc-err" hidden>${T('vidErr')}</p>
-            <div class="ctl"><span class="lbl-s ex-help">${T('veHelp_video')}</span><span style="flex:1"></span><label class="chk" title="${T('exoCorrHint')}"><input type="checkbox" data-role="corr" ${st.noCorr ? '' : 'checked'}> ${T('exoCorr')}</label><button class="btn" data-act="start">${T('exoStart')} (${M.n})</button></div></div>`
-            : `<div class="vx" data-vm="play"><div class="vx-main is-play"><div class="vx-stage"></div><div class="vx-q" hidden></div></div><p class="lbl-s vx-err rc-err" hidden>${T('vidErr')}</p><div class="vx-dots"></div><div class="ctl ex-foot"></div></div>`;
+            <p class="lbl-s vx-err rc-err" hidden>${T(st.kind === 'audio' ? 'audErr' : 'vidErr')}</p>
+            <div class="ctl"><span class="lbl-s ex-help">${T('veHelp_' + st.kind)}</span><span style="flex:1"></span><label class="chk" title="${T('exoCorrHint')}"><input type="checkbox" data-role="corr" ${st.noCorr ? '' : 'checked'}> ${T('exoCorr')}</label><button class="btn" data-act="start">${T('exoStart')} (${M.n})</button></div></div>`
+            : `<div class="vx" data-vm="play"><div class="vx-main is-play"><div class="vx-stage"></div><div class="vx-q" hidden></div></div><p class="lbl-s vx-err rc-err" hidden>${T(st.kind === 'audio' ? 'audErr' : 'vidErr')}</p><div class="vx-dots"></div><div class="ctl ex-foot"></div></div>`;
           vStage(mode);
           if (mode === 'play' && vP && st.play && !st.play.done.length) vP.seek(0);
         }
@@ -2142,7 +2156,7 @@ const WIDGETS = {
         } else { q.hidden = true; q.innerHTML = ''; }
         $('.vx-dots', b).innerHTML = M.stops.map((x, k) => `<span class="vx-dot ${P.done[k] ? (vGraded(x) && !nc ? (P.res[k] ? 'is-ok' : 'is-ko') : 'is-done') : ''} ${P.cur === k ? 'is-cur' : ''}" title="${fmtMS(x.t)}">${k + 1}</span>`).join('');
         const sc = P.checked && !nc ? score() : null;
-        $('.ex-foot', b).innerHTML = `${sc ? `<span class="ex-score ${sc.ok === sc.n ? 'is-full' : ''}">${sc.ok} / ${sc.n}${sc.ok === sc.n ? ' ★' : ''}</span><span class="lbl-s">${fmtDur(P.dt)}</span>` : `<span class="lbl-s">${P.checked ? T('vidDone') : T('exoHint_video')}</span>`}
+        $('.ex-foot', b).innerHTML = `${sc ? `<span class="ex-score ${sc.ok === sc.n ? 'is-full' : ''}">${sc.ok} / ${sc.n}${sc.ok === sc.n ? ' ★' : ''}</span><span class="lbl-s">${fmtDur(P.dt)}</span>` : `<span class="lbl-s">${P.checked ? T('vidDone') : T('exoHint_' + st.kind)}</span>`}
           <span style="flex:1"></span><button class="btn btn--ghost btn--s" data-act="again">${T('restart')}</button>${st.locked ? '' : `<button class="btn btn--ghost btn--s full-only" data-act="edit">${T('edit')}</button>`}`;
       }
       function vRead() {
@@ -2178,8 +2192,13 @@ const WIDGETS = {
         return true;
         function a2cont() { P.done[k] = true; P.cur = -1; P.fb = false; vCheckEnd(); save(); vParts(); if (vP && !P.ended) vP.play(); }
       }
-      b.addEventListener('input', e => { if (st.kind === 'video' && e.target.closest('.vx[data-vm=edit]') && e.target.dataset.role !== 'vurl' && e.target.dataset.role !== 'corr') vRead(); });
-      b.addEventListener('change', e => { if (st.kind === 'video' && e.target.dataset.vok) { vRead(); e.target.closest('.ve-opt').classList.toggle('is-ok', e.target.checked); } });
+      b.addEventListener('input', e => { if (AVK.includes(st.kind) && e.target.closest('.vx[data-vm=edit]') && e.target.dataset.role !== 'vurl' && e.target.dataset.role !== 'corr') vRead(); });
+      b.addEventListener('change', async e => { if (st.kind !== 'audio' || e.target.dataset.role !== 'afile') return; const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+        if (f.size > 60e6) { alertBox(T('audTooBig')); return; }
+        const id = uid(); try { await AudioDB.put({ id, blob: f }); } catch (err) { alertBox(T('storageFull')); return; }
+        vRead(); const V = vModel(), old = vidSrc(V.url); if (old && old.idb && old.idb !== id) AudioDB.del(old.idb).catch(() => { });
+        V.url = 'fichier:' + id + ' ' + f.name.replace(/\s+/g, ' ').slice(0, 80); vSet(V); const u = $('[data-role=vurl]', b); if (u) u.value = V.url; vStage('edit'); vParts(); toast(esc(T('audLocalNote'))); });
+      b.addEventListener('change', e => { if (AVK.includes(st.kind) && e.target.dataset.vok) { vRead(); e.target.closest('.ve-opt').classList.toggle('is-ok', e.target.checked); } });
       b.addEventListener('keydown', e => {
         if (e.key !== 'Enter') return;
         if (e.target.dataset.role === 'vurl') { e.preventDefault(); vRead(); vStage('edit'); vParts(); }
@@ -2220,7 +2239,7 @@ const WIDGETS = {
       b.addEventListener('input', e => { if (e.target.closest('.ve') && !e.target.dataset.role) veRead(); });
       b.addEventListener('change', e => { if (e.target.dataset.qok) { veRead(); e.target.closest('.ve-opt').classList.toggle('is-ok', e.target.checked); } });
       function play() {
-        if (st.kind === 'video') { vRender('play'); return; }
+        if (AVK.includes(st.kind)) { vRender('play'); return; }
         vKill(); skStop();
         const M = model(), P = st.play, ck = P.checked, nc = !!st.noCorr, sc = ck && !(nc && st.kind === 'quiz') ? score() : null;
         let body = '';
@@ -2362,7 +2381,7 @@ const WIDGETS = {
           if (PAIRK.includes(st.kind)) st.text = flashFromCSV(text).join('\n');
           else if (st.kind === 'group') { const R = csvRows(text); st.text = (R[0] || []).map((nm, j) => [nm, ...R.slice(1).map(r2 => r2[j]).filter(Boolean)].join('\n')).filter(x => x.trim()).join('\n\n'); delete st.v_group; }
           else if (st.kind === 'table' || st.kind === 'matrix') st.text = csvRows(text).map(r2 => r2.map(x => (x || '').replace(/;/g, ',')).join(' ; ')).join('\n');
-          else if (st.kind === 'video') st.text = csvRows(text).map(r2 => (r2[0] || '').trim()).filter(Boolean).map(l => (/^\d{1,3}:\d/.test(l) ? '\n' : '') + l).join('\n').trim();
+          else if (AVK.includes(st.kind)) st.text = csvRows(text).map(r2 => (r2[0] || '').trim()).filter(Boolean).map(l => (/^\d{1,3}:\d/.test(l) ? '\n' : '') + l).join('\n').trim();
           else if (st.kind === 'pins') st.text = csvRows(text).filter(r2 => r2.length >= 3).map(r2 => r2.slice(0, 3).map(x => (x || '').replace(/;/g, ',')).join(' ; ')).join('\n');
           else if (st.kind === 'qcm') { const R = csvRows(text); if (R.length && /^(question|frage|domanda)$/i.test((R[0][0] || '').trim())) R.shift(); st.text = R.filter(r2 => r2[0] && r2[1]).map(r2 => [r2[0], '*' + r2[1], ...r2.slice(2).filter(Boolean)].join('\n')).join('\n\n'); }
           else { const L = text.replace(/^\ufeff/, '').replace(/\r/g, '').split('\n').map(l => { l = l.trim(); const m = /^"(.*)"[;,\t]*$/.exec(l); return (m ? m[1].replace(/""/g, '"') : l.replace(/[;\t]+$/, '')).trim(); }).filter(Boolean);
@@ -2408,7 +2427,7 @@ const WIDGETS = {
         }
         const pc = e.target.closest('[data-pc]'); if (pc && P && st.kind === 'pins') { const i = +pc.dataset.pc; P.sel = P.sel === i ? null : i; play(); return; }
         const pm = e.target.closest('[data-pm]'); if (pm && P && st.kind === 'pins') { pinPlace(P.sel, +pm.dataset.pm); return; }
-        if (st.kind === 'video' && vClick(e)) return;
+        if (AVK.includes(st.kind) && vClick(e)) return;
         const hl = e.target.closest('[data-hl]'); if (hl && P) { hmGuess(hl.dataset.hl); return; }
         const cw = e.target.closest('[data-cw]');
         if (cw && P) { const [n, d] = cw.dataset.cw.split(':'), w = P.lay.words.find(x => String(x.n) === n && x.d === d); if (w) { P.dir = d; const f = b.querySelector(`[data-cc="${w.y * P.lay.w + w.x}"]`); if (f) f.focus(); } return; }
@@ -2433,8 +2452,8 @@ const WIDGETS = {
           save(); play(); const f = b.querySelector('[data-qz], .ex-hm'); if (f) f.focus(); return;
         }
         if (act === 'start' && $('.ve', b)) { const ta = $('[data-role=vetext]', b); if (ta && ta.value.trim()) st.text = st.kind === 'order' ? ta.value.replace(/\s+/g, ' ').trim() : ta.value; else veRead(); }
-        if (act === 'start' && st.kind === 'video') vRead();
-        if (act === 'start' || act === 'again') { if (!model().n) { save(); edit(); return; } newPlay(); st.view = 'play'; if (st.kind === 'video' && vP && vMode === 'play') { vP.pause(); vP.seek(0); } }
+        if (act === 'start' && AVK.includes(st.kind)) vRead();
+        if (act === 'start' || act === 'again') { if (!model().n) { save(); edit(); return; } newPlay(); st.view = 'play'; if (AVK.includes(st.kind) && vP && vMode === 'play') { vP.pause(); vP.seek(0); } }
         if (act === 'edit' && !st.locked) st.view = 'edit';
         if (act === 'check' && P && !st.noCorr) { P.checked = true; P.sol = false; P.dt = Date.now() - P.t0; }
         if (act === 'sol' && P && !st.noCorr) { P.sol = !P.sol; P.checked = false; }
@@ -3867,7 +3886,7 @@ function expNative(wd) {
       case 'match': case 'memory': { const P = pairs(), R = shuffleCopy(P.map(x => x[1])); return { title, table: P.map((x, i) => [x[0], R[i]]), notes }; }
       case 'quiz': return { title, table: pairs().map(x => [x[0], '']), notes };
       case 'cross': return { title, table: pairs().map(x => [x[1] || '', x[0].replace(/\S/g, '_ ').trim()]), notes };
-      case 'video': { const ln = []; src.split(/\n\s*\n/).forEach(bk => { const r = bk.split('\n').map(x => x.trim()).filter(Boolean); if (!r.length) return; if (/^https?:/.test(r[0])) { ln.push(r.shift()); ln.push(''); } if (!r.length) return; ln.push({ t: r[0], b: true }); r.slice(1).forEach(o => ln.push(o.startsWith('=') ? '________' : '☐ ' + o.replace(/^\*\s*/, ''))); ln.push(''); }); return { title, lines: ln, notes }; }
+      case 'audio': case 'video': { const ln = []; src.split(/\n\s*\n/).forEach(bk => { const r = bk.split('\n').map(x => x.trim()).filter(Boolean); if (!r.length) return; if (/^fichier:/.test(r[0])) { r.shift(); if (!r.length) return; } if (/^https?:/.test(r[0])) { ln.push(r.shift()); ln.push(''); } if (!r.length) return; ln.push({ t: r[0], b: true }); r.slice(1).forEach(o => ln.push(o.startsWith('=') ? '________' : '☐ ' + o.replace(/^\*\s*/, ''))); ln.push(''); }); return { title, lines: ln, notes }; }
       case 'pins': return { title, lines: [pairs().map(x => x[0]).join('  ·  ')], notes: null };
       case 'wordle': return { title, lines: pairs().map(x => (x[1] ? x[1] + '   ' : '') + wdTokStr(x[0])), notes };
       case 'sketch': return { title, lines: pairs().map(x => x[0]), notes: null };
@@ -4817,7 +4836,7 @@ function dockWake() {
 }
 function dockSleep() {
   if (!dockAutoOn()) return;
-  const d = $('#dock'); if (d && (d.matches(':hover') || d.contains(document.activeElement) || ($('#bgPop') && !$('#bgPop').hidden) || document.querySelector('.tools-dlg[open], dialog[open]'))) { dockIdle = setTimeout(dockSleep, 5000); return; }
+  const d = $('#dock'); if (d && (d.matches(':hover') || d.querySelector(':focus-visible') || ($('#bgPop') && !$('#bgPop').hidden) || document.querySelector('.tools-dlg[open], dialog[open]'))) { dockIdle = setTimeout(dockSleep, 5000); return; }
   document.body.classList.add('dock-away'); updStuNav();
 }
 document.addEventListener('pointermove', e => { if (!dockAutoOn()) return; if (e.clientY > innerHeight - 70 || (e.target.closest && e.target.closest('#dock'))) dockWake(); }, { passive: true });
@@ -4829,6 +4848,36 @@ function applyDock() {
   let b = $('#dockShow');
   if (!b) { b = document.createElement('button'); b.id = 'dockShow'; b.className = 'dock-show'; b.onclick = () => { S.dockHidden = false; save(); applyDock(); updStuNav(); }; document.body.appendChild(b); }
   b.innerHTML = `${DOCK_SVG(true)}<span>${T('showDock')}</span>`; b.title = T('showDock'); b.hidden = !S.dockHidden;
+  applyTop();
+}
+/* même chose pour le bandeau supérieur : il remonte après 30 s et revient quand on approche du haut de l'écran.
+   Épingle propre au bandeau (S.topAuto). Jamais sur la page élève. */
+let topIdle = null;
+const topAutoOn = () => S.topAuto !== false && !STUDENT && !STUDENT_PAGE;
+function topWake() {
+  clearTimeout(topIdle); document.body.classList.remove('top-away');
+  if (topAutoOn()) topIdle = setTimeout(topSleep, 30000);
+}
+function topSleep() {
+  if (!topAutoOn()) return;
+  const t = document.querySelector('.top'), m = $('#topLangMenu');
+  if (t && (t.matches(':hover') || t.querySelector(':focus-visible') || (m && !m.hidden) || document.querySelector('.prof, dialog[open]'))) { topIdle = setTimeout(topSleep, 5000); return; }
+  document.body.classList.add('top-away');
+}
+document.addEventListener('pointermove', e => { if (!topAutoOn()) return; if (e.clientY < 56 || (e.target.closest && e.target.closest('.top'))) topWake(); }, { passive: true });
+let topWokeAt = 0;
+document.addEventListener('pointerdown', e => { if (topAutoOn() && e.clientY < 70) { if (document.body.classList.contains('top-away')) topWokeAt = Date.now(); topWake(); } }, { passive: true });
+document.addEventListener('keydown', e => { if (topAutoOn() && e.key === 'Tab') topWake(); });
+document.addEventListener('click', e => { if ((document.body.classList.contains('top-away') || Date.now() - topWokeAt < 800) && e.target.closest && e.target.closest('.top')) { e.preventDefault(); e.stopPropagation(); topWake(); } }, true);
+function applyTop() {
+  if (STUDENT || STUDENT_PAGE) { const p = $('#topPin'); if (p) p.remove(); clearTimeout(topIdle); topIdle = null; document.body.classList.remove('top-auto', 'top-away'); return; }
+  const box = document.querySelector('.top-actions'); if (!box) return;
+  let b = $('#topPin');
+  if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'topPin'; b.className = 'top-btn top-pin'; b.onclick = () => { S.topAuto = S.topAuto === false; save(); applyTop(); }; box.insertBefore(b, box.firstChild); }
+  const auto = topAutoOn();
+  b.innerHTML = PIN_SVG; b.setAttribute('aria-pressed', String(!auto)); b.title = auto ? T('topPinOff') : T('topPinOn'); b.setAttribute('aria-label', b.title);
+  document.body.classList.toggle('top-auto', auto);
+  if (!auto) { clearTimeout(topIdle); topIdle = null; document.body.classList.remove('top-away'); } else if (!topIdle) topWake();
 }
 $('#dock').addEventListener('click', e => {
   const a = e.target.closest('[data-add]'); if (a) { addWidget(a.dataset.add); return; }

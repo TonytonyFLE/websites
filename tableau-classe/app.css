@@ -1905,3 +1905,23 @@ body.dock-auto.dock-away::after { content: ''; position: fixed; left: 50%; botto
 .spy-win.is-c { background: var(--d-gruen); } .spy-win.is-i { background: var(--d-orange); }
 .spy-win > b { font-size: 1.3em; }
 .spy-guess { gap: 8px; align-items: center; background: var(--d-blau); border-radius: 10px; padding: 8px 10px; }
+
+/* ---------- Bandeau supérieur masqué automatiquement (v1.53.1) ---------- */
+body.top-auto { --head-h: 0px; }
+body.top-auto .top { position: fixed; left: 0; right: 0; top: 0; height: 64px; z-index: 4500; box-shadow: 0 6px 20px rgba(0,0,0,.15); transition: transform .3s ease; }
+body.top-auto.top-away .top { transform: translateY(calc(-100% + 14px)); box-shadow: 0 2px 8px rgba(0,0,0,.15); cursor: pointer; }
+body.top-auto.top-away .top > * { visibility: hidden; }
+body.top-auto .top::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 56px; height: 5px; margin-left: -28px; border-radius: 999px; background: var(--d-blanc); opacity: 0; transition: opacity .3s; pointer-events: none; }
+body.top-auto.top-away .top::after { opacity: .9; }
+@media (hover: none), (max-width: 760px) { body.top-auto.top-away .top { transform: translateY(calc(-100% + 20px)); } body.top-auto .top::after { bottom: 7px; } }
+.top-pin { padding: 6px 8px; }
+.top-pin svg { width: 20px; height: 20px; }
+/* Audio avec questions (v1.54.0) */
+.vx-aud { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; background: var(--d-gelb, #ffe600); color: #000; }
+.vx-stage > div.vx-aud { display: flex; width: 100%; height: 100%; }
+.vx-aud-ic { font-size: clamp(40px, 22cqh, 140px); line-height: 1; font-weight: 700; transition: transform .3s; }
+.vx-aud.is-on .vx-aud-ic { animation: vxAud 1.2s ease-in-out infinite; }
+@keyframes vxAud { 50% { transform: scale(1.12); } }
+.vx-aud-n { font-weight: 700; font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vx-aud audio { width: min(100%, 520px); height: 44px; }
+@media (prefers-reduced-motion: reduce) { .vx-aud.is-on .vx-aud-ic { animation: none; } }
