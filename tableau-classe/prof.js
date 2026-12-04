@@ -16,17 +16,35 @@ const IDLE_MIN = 20;
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-async function deriveKey(pw, salt, iter) {
+async function deriveKey(pw, salt, iter, extractable) {
   const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, !!extractable, ['encrypt', 'decrypt']);
 }
-let key = null, salt = null, iter = 310000, D = null, idleT = null, saveT = null;
+/* v1.61 : coffre v2. Une clé de données (DK, 32 octets) chiffre le coffre et les documents.
+   DK est enveloppée deux fois : par le mot de passe (kp) et par le code de secours (kr, facultatif).
+   Changer de mot de passe ne touche qu'à kp ; le code de secours permet d'en choisir un nouveau.
+   Un coffre v1 (clé tirée directement du mot de passe) devient v2 à la première ouverture : DK = cette clé. */
+const RC_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans I, O, 0, 1
+function newRecoveryCode() { const r = crypto.getRandomValues(new Uint8Array(20)); let c = ''; for (let i = 0; i < 20; i++) { c += RC_ALPHA[r[i] % 32]; if (i % 4 === 3 && i < 19) c += '-'; } return c; }
+const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); // tirets et espaces ignorés
+async function wrapDK(secret, raw) {
+  const s = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await deriveKey(secret, s, 310000);
+  return { salt: b64(s), iv: b64(iv), ct: b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, raw)) };
+}
+async function unwrapDK(secret, w) {
+  const k = await deriveKey(secret, unb64(w.salt), 310000);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(w.iv) }, k, unb64(w.ct)));
+}
+const importDK = raw => crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+let key = null, dkRaw = null, kp = null, kr = null, hint = '', iter = 310000, D = null, idleT = null, saveT = null;
+let freshCode = null; // code de secours à montrer une seule fois (création ou nouveau code)
 
 async function persist() {
   if (!key || !D) return;
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(D)));
-  LS.set(VKEY, { v: 1, kdf: 'PBKDF2-SHA256', iter, salt: b64(salt), iv: b64(iv), ct: b64(ct), saved: new Date().toISOString() });
+  LS.set(VKEY, { v: 2, kdf: 'PBKDF2-SHA256', iter, kp, kr: kr || null, hint: hint || '', iv: b64(iv), ct: b64(ct), saved: new Date().toISOString() });
 }
 // Copie non sensible de l'emploi du temps (créneaux, matière, classe, salle) pour l'horaire auto du tableau,
 // qui doit marcher sans mot de passe. Aucune donnée d'élève.
@@ -52,38 +70,45 @@ function mirrorHomework() {
   S.homework = next; A.save(); window.dispatchEvent(new Event('didac-homework'));
 }
 function saveSoon() { clearTimeout(saveT); saveT = setTimeout(() => { persist(); mirrorSchedule(); mirrorHomework(); }, 400); }
+async function openWith(raw, v) {
+  const k = await importDK(raw);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, k, unb64(v.ct));
+  key = k; dkRaw = raw; kr = v.kr || null; hint = v.hint || ''; D = normalize(JSON.parse(dec.decode(pt)));
+}
 async function unlock(pw) {
   const v = LS.get(VKEY, null); if (!v) return false;
   try {
-    salt = unb64(v.salt); iter = v.iter || 310000;
-    const k = await deriveKey(pw, salt, iter);
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, k, unb64(v.ct));
-    key = k; D = normalize(JSON.parse(dec.decode(pt))); return true;
-  } catch (e) { key = null; D = null; return false; }
+    if (v.v === 2) { kp = v.kp; await openWith(await unwrapDK(pw, v.kp), v); return true; }
+    // coffre v1 : la clé tirée du mot de passe devient la clé de données, puis passage en v2
+    const k = await deriveKey(pw, unb64(v.salt), v.iter || 310000, true);
+    const raw = new Uint8Array(await crypto.subtle.exportKey('raw', k));
+    await openWith(raw, v); kp = await wrapDK(pw, raw); await newCode(); return true; // le code de secours s'affiche une fois
+  } catch (e) { key = null; dkRaw = null; D = null; return false; }
 }
-async function createVault(pw) {
-  salt = crypto.getRandomValues(new Uint8Array(16)); iter = 310000;
-  key = await deriveKey(pw, salt, iter); D = normalize({}); await persist();
+async function recover(code) { // code de secours → clé de données (le mot de passe est ensuite changé)
+  const v = LS.get(VKEY, null); if (!v || v.v !== 2 || !v.kr) return false;
+  try { kp = v.kp; await openWith(await unwrapDK(normCode(code), v.kr), v); return true; } catch (e) { key = null; dkRaw = null; D = null; return false; }
 }
-async function changePassword(pw) {
-  const newSalt = crypto.getRandomValues(new Uint8Array(16));
-  const newKey = await deriveKey(pw, newSalt, iter);
-  await reencryptDocs(key, newKey);
-  salt = newSalt; key = newKey; await persist();
+async function newCode() { freshCode = newRecoveryCode(); kr = await wrapDK(normCode(freshCode), dkRaw); await persist(); return freshCode; }
+async function createVault(pw, h) {
+  dkRaw = crypto.getRandomValues(new Uint8Array(32)); key = await importDK(dkRaw); iter = 310000;
+  kp = await wrapDK(pw, dkRaw); hint = String(h || '').slice(0, 120); D = normalize({}); await newCode();
 }
+async function changePassword(pw) { kp = await wrapDK(pw, dkRaw); await persist(); } // les documents restent chiffrés avec la clé de données
 /* Autre onglet ouvert et déverrouillé : on reprend son coffre au lieu de l'écraser */
 window.addEventListener('storage', async e => {
   if (e.key !== VKEY || !e.newValue || !key) return;
   clearTimeout(saveT);
   try {
-    const v = JSON.parse(e.newValue); if (v.salt !== b64(salt)) throw new Error('pw');
+    const v = JSON.parse(e.newValue); if (v.v !== 2 || !kp || !v.kp || v.kp.salt !== kp.salt) throw new Error('pw');
+    kr = v.kr || null; hint = v.hint || '';
     const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, key, unb64(v.ct));
     D = normalize(JSON.parse(dec.decode(pt)));
   } catch (err) { key = null; D = null; render(); return; } // mot de passe changé ailleurs : on reverrouille
   const a = document.activeElement;
   if (root && !(a && root.contains(a) && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))) render();
 });
-function lock() { clearTimeout(saveT); if (key && D) persist(); key = null; D = null; if (ui.docURL) { URL.revokeObjectURL(ui.docURL); ui.docURL = null; ui.docView = null; } render(); }
+function lock() { clearTimeout(saveT); if (key && D) persist(); key = null; dkRaw = null; freshCode = null; D = null; ui.forgot = false; if (ui.docURL) { URL.revokeObjectURL(ui.docURL); ui.docURL = null; ui.docView = null; } render(); }
 function normalize(d) {
   d.lessons = d.lessons || [];
   d.absences = d.absences || {};
@@ -127,7 +152,8 @@ function render() {
   if (!root) { root = document.createElement('section'); root.className = 'prof'; root.setAttribute('aria-label', T('profSpace')); $('#board').appendChild(root); bind(); }
   const S = A.state;
   if (!ui.cls || !A.classById(ui.cls)) ui.cls = S.classes[0] ? S.classes[0].id : null;
-  if (!key) { root.innerHTML = lockScreen(); const i = root.querySelector('input'); i && i.focus(); return; }
+  if (!key) { root.innerHTML = lockScreen(); const i = root.querySelector(ui.forgot ? '.lk-code-in' : 'input'); i && i.focus(); return; }
+  if (freshCode) { root.innerHTML = codeScreen(); return; }
   const tabs = [['timetable', 'class-lesson'], ['agenda', 'blank-calendar'], ['absences', 'user-single-neutral-male'], ['grades', 'trophy'], ['checklist', 'check-square'], ['exercises', 'task-list'], ['documents', 'book-reading'], ['settings', 'information-circle']];
   root.innerHTML = `<div class="prof-head"><h2>${T('profSpace')}</h2>
       <div class="ptabs" role="group">${tabs.map(([k, ic]) => `<button data-tab="${k}" aria-pressed="${tab === k}">${tab === k ? ICON(ic, 'blanc') : ICON(ic)}${T('p_' + k)}</button>`).join('')}</div>
@@ -162,19 +188,63 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 /* ----- Verrou ----- */
 function lockScreen() {
-  const has = !!LS.get(VKEY, null);
-  return `<div class="prof-main"><div class="card lock-card">
-    <h3>${has ? T('unlockTitle') : T('createTitle')}</h3>
-    <p style="margin:0">${has ? T('unlockText') : T('createText')}</p>
-    <form data-role="lockform" class="cl-col" style="padding:0;gap:10px">
-      <label class="field"><span>${T('password')}</span><input class="inp" type="password" name="pw" autocomplete="${has ? 'current-password' : 'new-password'}" required minlength="${has ? 1 : 8}"></label>
-      ${has ? '' : `<label class="field"><span>${T('passwordAgain')}</span><input class="inp" type="password" name="pw2" autocomplete="new-password" required minlength="8"></label>`}
-      <div data-role="msg"></div>
-      <div class="row"><button class="btn">${has ? T('unlock') : T('createSpace')}</button><button type="button" class="btn btn--ghost" data-act="closeProf">${T('backToBoard')}</button></div>
-    </form>
-    ${has ? '' : `<div class="note note--q"><b>${T('important')}</b> ${T('noRecovery')}</div>`}
-    <div class="note">${T('privacyNote')}</div>
+  const v = LS.get(VKEY, null), has = !!v, canRec = !!(v && v.v === 2 && v.kr), h = v && v.hint;
+  return `<div class="prof-main"><div class="lock-two">
+    <div class="card lock-card">
+      <h3>${T('lkHave')}</h3>
+      ${has ? `<form data-role="lockform" class="cl-col" style="padding:0;gap:10px">
+        <label class="field"><span>${T('password')}</span><input class="inp" type="password" name="pw" autocomplete="current-password" required></label>
+        <div data-role="msg"></div>
+        <div class="row"><button class="btn">${T('unlock')}</button><button type="button" class="btn btn--ghost btn--s" data-act="forgot" aria-expanded="${!!ui.forgot}">${T('lkForgot')}</button></div>
+      </form>
+      ${ui.forgot ? `<div class="lk-forgot">
+        ${h ? `<p style="margin:0"><b>${T('lkHint')} :</b> ${esc(h)}</p>` : ''}
+        ${canRec ? `<form data-role="recform" class="cl-col" style="padding:0;gap:10px">
+          <label class="field"><span>${T('lkCode')}</span><input class="inp lk-code-in" name="code" autocomplete="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" required></label>
+          <label class="field"><span>${T('newPw')}</span><input class="inp" type="password" name="pw" minlength="8" required autocomplete="new-password"></label>
+          <label class="field"><span>${T('passwordAgain')}</span><input class="inp" type="password" name="pw2" minlength="8" required autocomplete="new-password"></label>
+          <div data-role="msg"></div><div class="row"><button class="btn">${T('lkUseCode')}</button></div></form>`
+        : `<p class="lbl-s" style="margin:0">${T('lkNoCode')}</p>`}
+        <p class="lbl-s" style="margin:0">${T('lkLast')}</p>
+        <div class="row"><button type="button" class="btn btn--black btn--s" data-act="wipe">${T('wipe')}</button></div>
+      </div>` : ''}`
+      : `<p style="margin:0">${T('lkNone')}</p><div class="row"><button type="button" class="btn btn--ghost btn--s" data-act="openClasses">${T('lkRestore')}</button></div>`}
+    </div>
+    <div class="card lock-card">
+      <h3>${T('lkCreate')}</h3>
+      <form data-role="createform" class="cl-col" style="padding:0;gap:10px">
+        <label class="field"><span>${T('password')} <span class="lbl-s">(${T('lkMin8')})</span></span><input class="inp" type="password" name="pw" autocomplete="new-password" required minlength="8"></label>
+        <label class="field"><span>${T('passwordAgain')}</span><input class="inp" type="password" name="pw2" autocomplete="new-password" required minlength="8"></label>
+        <label class="field"><span>${T('lkHint')} <span class="lbl-s">(${T('optional')})</span></span><input class="inp" name="hint" maxlength="120" autocomplete="off" placeholder="${T('lkHintPh')}"></label>
+        ${has ? `<div class="note note--q">${T('lkReplace')}</div>` : ''}
+        <div data-role="msg"></div>
+        <div class="row"><button class="btn ${has ? 'btn--ghost' : ''}">${T('createSpace')}</button></div>
+      </form>
+      <div class="note">${T('lkCodeInfo')}</div>
+    </div>
+  </div>
+  <div class="row" style="justify-content:center;margin-top:12px"><button type="button" class="btn btn--ghost" data-act="closeProf">${T('backToBoard')}</button></div>
+  <div class="note lk-priv">${T('privacyNote')}</div></div>`;
+}
+/* Code de secours : montré une seule fois, à imprimer ou noter */
+function codeScreen() {
+  return `<div class="prof-main"><div class="card lock-card lk-codecard">
+    <h3>${T('lkCodeTitle')}</h3>
+    <p style="margin:0">${T('lkCodeText')}</p>
+    <div class="lk-code" aria-label="${T('lkCode')}">${esc(freshCode)}</div>
+    <div class="row"><button class="btn btn--ghost" data-act="codePrint">${T('print')}</button><button class="btn btn--ghost" data-act="codeCopy">${T('lkCopy')}</button></div>
+    <label class="chk"><input type="checkbox" data-role="codeok"> ${T('lkCodeOk')}</label>
+    <div class="row"><button class="btn" data-act="codeDone" disabled>${T('lkContinue')}</button></div>
   </div></div>`;
+}
+function printCode() {
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;left:-9999px';
+  f.srcdoc = `<!doctype html><meta charset="utf-8"><title>${esc(T('lkCodeTitle'))}</title><body style="font-family:system-ui,sans-serif;padding:40px">
+    <h1 style="font-size:22px">${esc(T('lkCodeTitle'))}</h1><p>${esc(T('lkPrintText'))}</p>
+    <p style="font:700 28px/1.4 monospace;letter-spacing:.08em;border:2px solid #000;padding:16px;display:inline-block">${esc(freshCode)}</p>
+    <p style="color:#555">${new Date().toLocaleDateString(locale())}</p></body>`;
+  f.onload = () => { try { f.contentWindow.print(); } catch (e) { } setTimeout(() => f.remove(), 60000); };
+  document.body.appendChild(f);
 }
 
 /* ----- Agenda : leçons, objectifs, devoirs ----- */
@@ -432,6 +502,11 @@ function settings() {
       <label class="field"><span>${T('newPw')}</span><input class="inp" type="password" name="pw" minlength="8" required autocomplete="new-password"></label>
       <label class="field"><span>${T('passwordAgain')}</span><input class="inp" type="password" name="pw2" minlength="8" required autocomplete="new-password"></label>
       <div data-role="msg"></div><div class="row"><button class="btn">${T('save')}</button></div></form>
+    <form class="card" data-role="hintform"><h3>${T('lkCodeTitle')}</h3>
+      <p style="margin:0">${kr ? T('lkHasCode') : T('lkNoCodeYet')}</p>
+      <div class="row"><button type="button" class="btn ${kr ? 'btn--ghost' : ''}" data-act="newCode">${T('lkNewCode')}</button></div>
+      <label class="field"><span>${T('lkHint')} <span class="lbl-s">(${T('optional')})</span></span><input class="inp" name="hint" maxlength="120" value="${esc(hint)}" placeholder="${T('lkHintPh')}"></label>
+      <div data-role="msg"></div><div class="row"><button class="btn btn--ghost">${T('save')}</button></div></form>
     <div class="card"><h3>${T('backup')}</h3>
       <p style="margin:0">${T('backupText')}</p>
       <div class="row"><button class="btn" data-act="backup">${T('exportBoard')}</button>
@@ -872,6 +947,7 @@ async function importCSV(type, file) {
 }
 function bindCSV() {
   root.addEventListener('change', e => { const k = e.target.dataset.csvimp; if (k && e.target.files[0]) { importCSV(k, e.target.files[0]); e.target.value = ''; } });
+  root.addEventListener('change', e => { if (e.target.dataset.role === 'codeok') { const b = root.querySelector('[data-act=codeDone]'); if (b) b.disabled = !e.target.checked; } });
   root.addEventListener('click', e => {
     const tp = e.target.closest('[data-csvtpl]'); if (tp) { A.download(`${{ fr: 'modele', de: 'vorlage', en: 'template', it: 'modello' }[csvLang()]}-${tp.dataset.csvtpl}.csv`, csvTemplate(tp.dataset.csvtpl), 'text/csv;charset=utf-8'); return; }
     const ai = e.target.closest('[data-csvai]');
@@ -893,15 +969,24 @@ function bind() {
     const role = f.dataset.role;
     if (role === 'lockform') {
       const msg = $('[data-role=msg]', f); const b = f.querySelector('button'); b.disabled = true;
-      if (f.pw2) {
-        if (f.pw.value !== f.pw2.value) { msg.innerHTML = `<div class="err">${T('pwMismatch')}</div>`; b.disabled = false; return; }
-        await createVault(f.pw.value); bumpIdle(); render();
-      } else {
-        msg.innerHTML = `<div class="note">${T('checking')}</div>`;
-        if (await unlock(f.pw.value)) { bumpIdle(); render(); }
-        else { msg.innerHTML = `<div class="err">${T('pwWrong')}</div>`; b.disabled = false; f.pw.select(); }
-      }
+      msg.innerHTML = `<div class="note">${T('checking')}</div>`;
+      if (await unlock(f.pw.value)) { ui.forgot = false; bumpIdle(); render(); }
+      else { msg.innerHTML = `<div class="err">${T('pwWrong')}</div>`; b.disabled = false; f.pw.select(); }
     }
+    if (role === 'createform') {
+      const msg = $('[data-role=msg]', f);
+      if (f.pw.value !== f.pw2.value) { msg.innerHTML = `<div class="err">${T('pwMismatch')}</div>`; return; }
+      if (LS.get(VKEY, null)) { if (!(await A.confirmBox(T('lkReplaceQ'), T('createSpace')))) return; try { await idbClear(); } catch (e) { } }
+      await createVault(f.pw.value, f.hint.value.trim()); bumpIdle(); render();
+    }
+    if (role === 'recform') {
+      const msg = $('[data-role=msg]', f); const b = f.querySelector('button');
+      if (f.pw.value !== f.pw2.value) { msg.innerHTML = `<div class="err">${T('pwMismatch')}</div>`; return; }
+      b.disabled = true; msg.innerHTML = `<div class="note">${T('checking')}</div>`;
+      if (await recover(f.code.value)) { await changePassword(f.pw.value); ui.forgot = false; bumpIdle(); render(); A.toast && A.toast(T('pwChanged')); }
+      else { msg.innerHTML = `<div class="err">${T('lkCodeWrong')}</div>`; b.disabled = false; }
+    }
+    if (role === 'hintform') { hint = f.hint.value.trim().slice(0, 120); await persist(); $('[data-role=msg]', f).innerHTML = `<div class="ok">${T('saved')}</div>`; }
     if (role === 'pwform') {
       const msg = $('[data-role=msg]', f);
       if (f.pw.value !== f.pw2.value) { msg.innerHTML = `<div class="err">${T('pwMismatch')}</div>`; return; }
@@ -1007,6 +1092,11 @@ function bind() {
     const act = a.dataset.act;
     if (act === 'closeProf') { open = false; render(); }
     if (act === 'lock') { lock(); }
+    if (act === 'forgot') { ui.forgot = !ui.forgot; render(); }
+    if (act === 'codePrint') printCode();
+    if (act === 'codeCopy') { try { await navigator.clipboard.writeText(freshCode); a.textContent = T('shareCopied'); } catch (e) { } }
+    if (act === 'codeDone') { freshCode = null; render(); }
+    if (act === 'newCode') { if (!kr || await A.confirmBox(T('lkNewCodeQ'), T('lkNewCode'))) { await newCode(); render(); } }
     if (act === 'openClasses') A.openClasses();
     if (act === 'wkPrev') { ui.week = addDays(ui.week, -7); render(); }
     if (act === 'wkNext') { ui.week = addDays(ui.week, 7); render(); }
@@ -1032,7 +1122,7 @@ function bind() {
     if (act === 'clReset') { if (await A.confirmBox(T('clResetQ'))) { D.checklist.template = defaultTemplate(); saveSoon(); render(); } }
     if (act === 'clUncheck') { delete D.checklist.done[ui.clDate + '|' + (ui.cls || '')]; saveSoon(); render(); }
     if (act === 'backup') { await persist(); await A.exportBoard(); }
-    if (act === 'wipe') { if (await A.confirmBox(T('wipeQ'), T('wipe'))) { localStorage.removeItem(VKEY); try { await idbClear(); } catch (e) { } key = null; D = null; render(); } }
+    if (act === 'wipe') { if (await A.confirmBox(T('wipeQ'), T('wipe'))) { localStorage.removeItem(VKEY); try { await idbClear(); } catch (e) { } key = null; dkRaw = null; kp = null; kr = null; hint = ''; freshCode = null; ui.forgot = false; D = null; render(); } }
   });
 }
 function importFile(file) {

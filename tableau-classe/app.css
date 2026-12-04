@@ -2035,3 +2035,12 @@ body.home-on #topPin, body.home-on #topHide, body.prof-open #topPin, body.prof-o
 /* v1.59.2 : pas de barre d'outils dans l'espace prof, même en masquage automatique */
 body.prof-open { --dock-h: 0px; }
 body.prof-open .dock, body.prof-open.dock-away::after { display: none !important; }
+
+/* v1.61 : connexion espace prof en deux zones, code de secours */
+.lock-two { margin-top: 4vh !important; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; max-width: 920px; margin: 0 auto; align-items: start; }
+.lock-two .lock-card { max-width: none; margin: 0; }
+.lk-forgot { display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--d-gris2); }
+.lk-code-in { font-family: ui-monospace, Menlo, monospace; letter-spacing: .06em; text-transform: uppercase; }
+.lk-code { font: 700 clamp(20px, 3vw, 30px)/1.4 ui-monospace, Menlo, monospace; letter-spacing: .08em; padding: 14px 18px; border: 2px solid var(--d-noir); border-radius: 12px; text-align: center; user-select: all; overflow-wrap: anywhere; }
+.lk-codecard { max-width: 620px; }
+.lk-priv { max-width: 920px; margin: 12px auto 0; }

@@ -450,3 +450,9 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.60.0 (4.12.2026)
 - Espace créatif élève (Mon cahier) : 5 outils de plus, validés par Tony : Kanban, Planning (avec critères de réussite que l'élève coche), Enregistreur (micro, enregistrements gardés dans le navigateur), Jeopardy et Devine le mot (Tabou, Time's Up, Devine-tête), que l'élève crée lui-même via ⚙.
+
+## v1.61.0 (4.12.2026)
+- Espace prof, connexion en deux zones : « J'ai déjà un mot de passe » et « Créer un mot de passe » (indice facultatif).
+- Code de secours (20 caractères, à imprimer) créé avec l'espace : « Mot de passe oublié ? » montre l'indice et permet de choisir un nouveau mot de passe avec le code. Sans mot de passe ni code : seulement « Effacer l'espace prof ». Réglages : nouveau code, modifier l'indice.
+- Coffre v2 : une clé de données enveloppée par le mot de passe et par le code de secours. Les coffres existants passent en v2 à la première ouverture, et le code de secours s'affiche alors une fois.
+- « Verrouiller » referme l'espace sans rien effacer (le mot de passe est redemandé).
