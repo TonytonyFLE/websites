@@ -419,3 +419,7 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - L'imposteur : distribution des mots au choix (st.dist) : passer l'appareil, QR codes (un par un ou tous, page s/), cartes à imprimer (printCards).
 - Nouveaux outils : Quiz Jeopardy (jeo : catégories × points, équipes, tour), Devine le mot (guess : Tabou, Time's Up en 3 manches, Devine-tête), Bingo (bingo : cartes par graine st.seed, QR ou impression, tirage du mot ou de la définition, vérification d'une carte).
 - Helpers globaux : secretURL(o), qrSVG(text), printCards(html, title, css).
+
+## v1.56.0 (4.12.2026)
+- Outil Noms de code (codes : 5 × 5, clé des chefs par QR type 'k' ou impression, 9/8/7/1, tour, victoire/assassin).
+- Exercice Mots mêlés (kind 'search', searchLayout global, glisser ou clic-clic, indices = on cherche le mot à partir de la traduction, option Diagonales st.sdiag, impression).

@@ -341,9 +341,21 @@ function drPreview(c, brush, color) {
   drObj(g, o, 1, { cx: (x0 + x1) / 2, cy: H / 2 });
 }
 
+// mots mêlés : grille carrée, mots → ↓ (et ↘ si diagonales), lettres de remplissage tirées des mots eux-mêmes
+function searchLayout(words, diag) {
+  const W = words.map((w, i) => ({ i, a: w.a })).sort((x, y) => y.a.length - x.a.length), long = W.length ? W[0].a.length : 5;
+  const total = W.reduce((t, w) => t + w.a.length, 0), n = Math.min(15, Math.max(8, long, Math.ceil(Math.sqrt(total * 2.2))));
+  const g = Array(n * n).fill(''), D = diag ? [[1, 0], [0, 1], [1, 1]] : [[1, 0], [0, 1]], placed = [];
+  W.forEach(w => { const L = w.a.length;
+    for (let t = 0; t < 300; t++) { const [dx, dy] = D[Math.floor(Math.random() * D.length)], x = Math.floor(Math.random() * (n - (dx ? L - 1 : 0))), y = Math.floor(Math.random() * (n - (dy ? L - 1 : 0)));
+      if (x < 0 || y < 0) continue; const cells = Array.from({ length: L }, (_, k) => (y + dy * k) * n + x + dx * k);
+      if (cells.every((c, k) => !g[c] || g[c] === w.a[k])) { cells.forEach((c, k) => { g[c] = w.a[k]; }); placed.push({ i: w.i, a: w.a, cells }); return; } } });
+  const pool = W.map(w => w.a).join('') + 'ABCDEFGHIJKLMNOPRSTUV';
+  return { n, g: g.map(c => c || pool[Math.floor(Math.random() * pool.length)]).join(''), words: placed.sort((x, y) => x.i - y.i), skip: words.length - placed.length };
+}
 const AVK = ['video', 'audio']; // vidéo / audio avec questions : même moteur
-const EXO_KINDS = ['gap', 'order', 'table', 'match', 'memory', 'group', 'matrix', 'qcm', 'quiz', 'cross', 'hangman', 'wordle', 'sketch', 'pins', 'video', 'audio'];
-const EXO_GLYPH = { gap: 'A_C', order: '1·2·3', table: '▦', match: '⇄', memory: '▣▣', group: '▤▤', matrix: '⊞', qcm: '☑', quiz: '✎', cross: '✚', hangman: '_A_', pins: '◉ A', video: '▶ ?', audio: '♪ ?', wordle: '▩▩▢', sketch: '✎ ?' };
+const EXO_KINDS = ['gap', 'order', 'table', 'match', 'memory', 'group', 'matrix', 'qcm', 'quiz', 'cross', 'search', 'hangman', 'wordle', 'sketch', 'pins', 'video', 'audio'];
+const EXO_GLYPH = { gap: 'A_C', order: '1·2·3', table: '▦', match: '⇄', memory: '▣▣', group: '▤▤', matrix: '⊞', qcm: '☑', quiz: '✎', cross: '✚', search: 'A⌕', hangman: '_A_', pins: '◉ A', video: '▶ ?', audio: '♪ ?', wordle: '▩▩▢', sketch: '✎ ?' };
 /* ---------- Mes exercices : bibliothèque d'exercices préparés à l'avance (S.exos, dans la sauvegarde) ----------
    élément = { id, title, tags: 'a, b', kind, state (état complet de l'outil Exercice), created, updated } */
 S.exos = Array.isArray(S.exos) ? S.exos : [];
@@ -1606,11 +1618,11 @@ const WIDGETS = {
       const st = wd.state;
       if (!st.texts) st.texts = { [st.kind]: st.text || '' };
       const KINDS = EXO_KINDS, KGLYPH = EXO_GLYPH;
-      const PAIRK = ['match', 'memory', 'quiz', 'hangman', 'cross', 'wordle', 'sketch'];
+      const PAIRK = ['match', 'memory', 'quiz', 'hangman', 'cross', 'search', 'wordle', 'sketch'];
       const MINN = { match: 2, order: 2, memory: 2, cross: 2, group: 2 };
       const minN = () => MINN[st.kind] || 1;
       const CHECKK = ['gap', 'match', 'order', 'qcm', 'group', 'matrix', 'cross', 'table', 'pins'];
-      const SOLK = ['gap', 'table', 'cross', 'pins'];
+      const SOLK = ['gap', 'table', 'cross', 'pins', 'search'];
       // placer sur l'image : « étiquette ; x ; y » (x, y en % de l'image), image dans st.pimg
       function pinsParse(t) { return String(t || '').replace(/\r/g, '').split('\n').map(l => l.split(/\s*;\s*/)).filter(a => a.length >= 3 && isFinite(parseFloat(a[a.length - 2])) && isFinite(parseFloat(a[a.length - 1])))
         .map(a => ({ t: a.slice(0, -2).join(', ').trim(), x: Math.max(0, Math.min(100, parseFloat(a[a.length - 2]))), y: Math.max(0, Math.min(100, parseFloat(a[a.length - 1]))) })); }
@@ -1631,6 +1643,8 @@ const WIDGETS = {
         return head; })].filter(Boolean).join('\n\n');
       const vGraded = x => x.k === 'text' ? !!x.ans.trim() : x.k === 'qcm' && x.opts.some(o => o.ok);
       const base = ch => String(ch).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      const srLine = (n, a, z) => { const ax = a % n, ay = Math.floor(a / n), zx = z % n, zy = Math.floor(z / n), dx = Math.sign(zx - ax), dy = Math.sign(zy - ay), len = Math.max(Math.abs(zx - ax), Math.abs(zy - ay));
+        if (!(ax === zx || ay === zy || Math.abs(zx - ax) === Math.abs(zy - ay))) return null; return Array.from({ length: len + 1 }, (_, k) => (ay + dy * k) * n + ax + dx * k); };
       const crossWord = f => String(f).replace(/ä/gi, 'ae').replace(/ö/gi, 'oe').replace(/ü/gi, 'ue').replace(/œ/gi, 'oe').replace(/æ/gi, 'ae').replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       const MAXERR = 7, WD_TRIES = 6;
       // mot mystère / dessine et devine : lettres A-Z sans accents, espaces et traits d'union gardés comme séparateurs
@@ -1712,6 +1726,7 @@ const WIDGETS = {
         if (st.kind === 'matrix') { const X = mxParse(t), rows = X.rows.filter(r => r.t && r.ok.some(Boolean)); return { cols: X.cols, rows, n: X.cols.length >= 2 ? rows.length : 0 }; }
         if (st.kind === 'table') { const R = tblParse(t).filter(r => r.some(c => c.t)), gaps = []; R.forEach(r => r.forEach(c => { if (c.blank && c.t) gaps.push(c.t.split('/').map(x => x.trim()).filter(Boolean)); })); return { rows: R, gaps, n: gaps.length }; }
         if (st.kind === 'cross') { const W = listCards(t).map(p => ({ a: crossWord(p.f), f: p.f, clue: p.b })).filter(w => w.a.length >= 2 && w.clue); return { words: W, n: W.length }; }
+        if (st.kind === 'search') { const W = listCards(t).map(p => ({ a: crossWord(p.f), f: p.f, clue: p.b })).filter(w => w.a.length >= 2 && w.a.length <= 15); return { words: W, n: W.length }; }
         if (st.kind === 'hangman') { const W = listCards(t).filter(p => /\p{L}/u.test(p.f)); return { words: W, n: W.length }; }
         if (st.kind === 'wordle' || st.kind === 'sketch') { const W = listCards(t).map(p => st.wside === 'b' && p.b ? { f: p.b, b: p.f } : p).filter(p => wdWord(p.f).length >= 2 && wdWord(p.f).length <= 24); return { words: W, n: W.length }; }
         if (st.kind === 'pins') { const I = pinsParse(t).filter(p => p.t); return { items: I, n: st.pimg ? I.length : 0 }; }
@@ -1738,6 +1753,7 @@ const WIDGETS = {
         if (st.kind === 'matrix') st.play = { pick: M.rows.map(() => []), checked: false, t0 };
         if (st.kind === 'memory') st.play = { cards: shuf(M.pairs.flatMap((_, i) => [i * 2, i * 2 + 1])), open: [], found: [], tries: 0, checked: false, t0 };
         if (st.kind === 'quiz') st.play = { ord: ids, i: 0, vals: [], res: [], checked: false, t0 };
+        if (st.kind === 'search') st.play = { lay: searchLayout(M.words, !!st.sdiag), found: [], sel: null, checked: false, sol: false, t0 };
         if (st.kind === 'hangman') st.play = { ord: ids, i: 0, vals: [''], res: [], checked: false, t0 };
         if (st.kind === 'cross') { const lay = crossLayout(M.words); st.play = { lay, vals: Array(lay.w * lay.h).fill(''), dir: 'h', cur: -1, checked: false, sol: false, t0 }; }
         if (st.kind === 'wordle') st.play = { ord: ids, i: 0, rows: [], cur: '', keys: [], res: [], checked: false, t0 };
@@ -1758,6 +1774,7 @@ const WIDGETS = {
         if (st.kind === 'pins') M.items.forEach((it, m) => { const i = P.place[m]; if (i !== undefined && M.items[i] && norm(M.items[i].t) === norm(it.t)) ok++; });
         if (AVK.includes(st.kind)) { M.stops.forEach((x, i) => { if (vGraded(x) && P.res[i]) ok++; }); return { ok, n: M.nq }; }
         if (['quiz', 'hangman', 'wordle', 'sketch'].includes(st.kind)) ok = P.res.filter(Boolean).length;
+        if (st.kind === 'search') return { ok: P.found.length, n: P.lay.words.length };
         if (st.kind === 'cross') { const L = P.lay; L.words.forEach(w => { let good = true; for (let k = 0; k < w.a.length; k++) { const c = (w.y + (w.d === 'v' ? k : 0)) * L.w + w.x + (w.d === 'h' ? k : 0); if ((P.vals[c] || '').toUpperCase() !== w.a[k]) good = false; } if (good) ok++; }); return { ok, n: L.words.length }; }
         if (st.kind === 'qcm') M.qs.forEach((q, k) => { const good = q.opts.map((o, i) => o.ok ? i : -1).filter(i => i >= 0); if (good.length === P.pick[k].length && good.every(i => P.pick[k].includes(i))) ok++; });
         return { ok, n: M.n };
@@ -1782,6 +1799,7 @@ const WIDGETS = {
           ${st.raw || (listable && listById(st.listId)) ? `<textarea class="inp rn-list ex-ta" data-role="text" placeholder="${T('exoPh_' + st.kind)}" aria-label="${T('exo_' + st.kind)}" ${listable && listById(st.listId) ? 'readonly' : ''}>${esc(srcText())}</textarea>` : `<div class="ve">${visual()}</div>`}
           <div class="ctl"><span class="lbl-s ex-help">${st.raw || (listable && listById(st.listId)) ? T('exoHelp_' + st.kind) : T('veHelp_' + veStepKey())}</span><span style="flex:1"></span>
             ${(st.kind === 'wordle' || st.kind === 'sketch') && listById(st.listId) ? `<div class="seg-s" role="group" aria-label="${T('wdSide')}" title="${T('wdSide')}"><span class="lbl-s">${T('wdSide')}</span><button data-wside="f" aria-pressed="${st.wside !== 'b'}">${T('expFront')}</button><button data-wside="b" aria-pressed="${st.wside === 'b'}">${T('expBack')}</button></div>` : ''}
+            ${st.kind === 'search' ? `<label class="chk"><input type="checkbox" data-role="sdiag" ${st.sdiag ? 'checked' : ''}> ${T('srDiag')}</label>` : ''}
             ${st.kind === 'sketch' ? `<div class="seg-s" role="group" aria-label="${T('skTime')}"><span class="lbl-s">${T('skTime')}</span>${[60, 90, 120, 0].map(x => `<button data-sksec="${x}" aria-pressed="${(st.skSec === undefined ? 90 : st.skSec) === x}">${x ? x + ' s' : '∞'}</button>`).join('')}</div>` : ''}
             ${st.kind === 'gap' || st.kind === 'table' ? `<div class="seg-s" role="group" aria-label="${T('exoBank')}" title="${T('exoBankHint')}"><button data-bank="1" aria-pressed="${!!st.bank}">${T('exoBankOn')}</button><button data-bank="0" aria-pressed="${!st.bank}">${T('exoBankOff')}</button></div>` : ''}
             ${CHECKK.includes(st.kind) || st.kind === 'quiz' || AVK.includes(st.kind) ? `<label class="chk" title="${T('exoCorrHint')}"><input type="checkbox" data-role="corr" ${st.noCorr ? '' : 'checked'}> ${T('exoCorr')}</label>` : ''}
@@ -1820,7 +1838,7 @@ const WIDGETS = {
             <div class="ctl ve-next">${orderModeSeg()}<span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addRow">+ ${T('veStep')}</button></div>`;
         }
         if (PAIRK.includes(k)) {
-          const HD = { match: ['veLeft', 'veRight', 'vePair'], memory: ['veCardA', 'veCardB', 'vePair'], quiz: ['veQuestion', 'veAnswer', 'veQuestion'], hangman: ['veWord', 'veHint', 'veWord'], cross: ['veWord', 'veClue', 'veWord'], wordle: ['veWord', 'wdClue', 'veWord'], sketch: ['veWord', 'veHint', 'veWord'] }[k];
+          const HD = { match: ['veLeft', 'veRight', 'vePair'], memory: ['veCardA', 'veCardB', 'vePair'], quiz: ['veQuestion', 'veAnswer', 'veQuestion'], hangman: ['veWord', 'veHint', 'veWord'], cross: ['veWord', 'veClue', 'veWord'], search: ['veWord', 'veHint', 'veWord'], wordle: ['veWord', 'wdClue', 'veWord'], sketch: ['veWord', 'veHint', 'veWord'] }[k];
           const P = listCards(st.text); while (P.length < 2) P.push({ f: '', b: '' });
           return `<div class="ve-rows"><div class="ve-row ve-hd"><span></span><b>${T(HD[0])}</b><b>${T(HD[1])}</b><span></span></div>${P.map((p, i) => `<div class="ve-row ve-2"><span class="ex-pos">${i + 1}</span><input class="inp" data-mf="${i}" value="${esc(p.f)}" aria-label="${T(HD[0])} ${i + 1}"><input class="inp" data-mb="${i}" value="${esc(p.b)}" aria-label="${T(HD[1])} ${i + 1}"><button class="w-x" data-vdel="${i}" aria-label="${T('delete')}">×</button></div>`).join('')}</div>
             <div class="ctl ve-next"><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-ve="addRow">+ ${T(HD[2])}</button></div>`;
@@ -1951,6 +1969,7 @@ const WIDGETS = {
           cross: [[H('word'), H('clue')], ['chien', 'der Hund'], ['maison', 'das Haus'], ['soleil', 'die Sonne'], ['école', 'die Schule'], ['livre', 'das Buch']],
           wordle: [[H('word'), H('clue')], ['aéroport', 'On y prend l’avion'], ['bibliothèque', 'On y emprunte des livres'], ['parapluie', 'Il protège de la pluie']],
           sketch: [[H('word'), H('clue')], ['un vélo', ''], ['une girafe', ''], ['la pluie', '']],
+          search: [[H('word'), H('clue')], ['chien', 'der Hund'], ['chat', 'die Katze'], ['cheval', 'das Pferd'], ['lapin', 'das Kaninchen'], ['souris', 'die Maus']],
           pins: [['la tête', '50', '12'], ['le bras', '22', '40'], ['la jambe', '45', '85']],
           audio: [['https://…/piste-12.mp3'], [''], ['0:20 Qui parle ?'], ['*une cliente'], ['un vendeur'], [''], ['0:45 Que veut-elle acheter ?'], ['= du pain/une baguette']],
           video: [['https://www.youtube.com/watch?v=…'], [''], ['0:35 Où est le personnage ?'], ['*à la gare'], ['au marché'], [''], ['1:10 Quel mot entends-tu ?'], ['= bonjour/salut']]
@@ -1993,6 +2012,23 @@ const WIDGETS = {
         const v = crossWord(e.target.value).slice(-1); e.target.value = v; st.play.vals[+c] = v; st.play.checked = false;
         b.querySelectorAll('[data-cc]').forEach(x => x.classList.remove('is-ok', 'is-ko')); save(); if (v) cwMove(+c, 1);
       });
+      /* mots mêlés : glisser du premier au dernier mot, ou cliquer la 1re puis la dernière lettre */
+      let srA = null, srHot = [];
+      const srPaint = cells => { srHot.forEach(c => { const x = b.querySelector(`[data-sc="${c}"]`); if (x) x.classList.remove('is-hot'); }); srHot = cells || []; srHot.forEach(c => { const x = b.querySelector(`[data-sc="${c}"]`); if (x) x.classList.add('is-hot'); }); };
+      const srCell = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.dataset && el.dataset.sc !== undefined && b.contains(el) ? +el.dataset.sc : null; };
+      function srTry(a, z) {
+        const P = st.play, L = P.lay, cells = srLine(L.n, a, z); if (!cells) return false; const key = cells.join(','), rev = cells.slice().reverse().join(',');
+        const w = L.words.find(x => !P.found.includes(x.i) && (x.cells.join(',') === key || x.cells.join(',') === rev)); if (!w) return false;
+        P.found.push(w.i); if (P.found.length >= L.words.length) { P.checked = true; P.dt = Date.now() - P.t0; } return true;
+      }
+      b.addEventListener('pointerdown', e => { if (st.kind !== 'search' || !st.play || st.view !== 'play' || P0sol()) return; const c = e.target.dataset && e.target.dataset.sc; if (c === undefined) return; e.preventDefault(); srA = +c; srPaint([srA]);
+        const mv = ev => { const z = srCell(ev); if (z !== null) srPaint(srLine(st.play.lay.n, srA, z) || [srA]); };
+        const up = ev => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); const P = st.play, z = srCell(ev), a = srA; srA = null; srPaint([]); if (z === null) return;
+          if (z === a) { if (P.sel !== null && P.sel !== a) { const ok = srTry(P.sel, a); P.sel = ok ? null : a; } else P.sel = P.sel === a ? null : a; }
+          else { srTry(a, z); P.sel = null; }
+          save(); play(); };
+        window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); });
+      const P0sol = () => !!(st.play && st.play.sol);
       b.addEventListener('pointerdown', e => { const c = e.target.dataset && e.target.dataset.cc; if (c !== undefined && st.play && document.activeElement === e.target) { st.play.dir = st.play.dir === 'h' ? 'v' : 'h'; save(); } });
       b.addEventListener('keydown', e => {
         const P = st.play; if (!P || st.view !== 'play') return;
@@ -2372,6 +2408,11 @@ const WIDGETS = {
             : `<span class="ex-cw-c">${nums[c] ? `<i>${nums[c]}</i>` : ''}<input data-cc="${c}" maxlength="1" value="${esc(P.sol ? cells[c] : P.vals[c] || '')}" class="${ck && !P.sol ? ((P.vals[c] || '').toUpperCase() === cells[c] ? 'is-ok' : 'is-ko') : ''}" ${P.sol ? 'readonly' : ''} autocomplete="off" spellcheck="false" aria-label="${T('cwCell')}"></span>`).join('')}</div>
             <div class="ex-cw-l"><b>${T('cwAcross')}</b><ol>${clue('h')}</ol><b>${T('cwDown')}</b><ol>${clue('v')}</ol>${L.words.length < M.n ? `<p class="lbl-s">${T('cwSkipped').replace('{n}', M.n - L.words.length)}</p>` : ''}</div></div>`;
         }
+        if (st.kind === 'search') {
+          const L = P.lay, own = {}; L.words.forEach((w, k) => { if (P.found.includes(w.i) || P.sol) w.cells.forEach(c => { own[c] = k; }); });
+          body = `<div class="ex-sr"><div class="ex-sr-g" style="--n:${L.n}" data-srg="1">${[...L.g].map((ch, c) => `<span class="ex-sr-c ${own[c] !== undefined ? 'is-f sr' + (own[c] % 6) : ''} ${P.sel === c ? 'is-sel' : ''}" data-sc="${c}">${ch}</span>`).join('')}</div>
+            <ul class="ex-sr-l">${L.words.map((w, k) => { const f = P.found.includes(w.i) || P.sol, x = M.words[w.i] || {}; return `<li class="${f ? 'is-f sr' + (k % 6) : ''}">${x.clue && !f ? esc(x.clue) + ` <span class="lbl-s">(${w.a.length})</span>` : esc(x.f || w.a)}</li>`; }).join('')}</ul>${L.skip ? `<p class="lbl-s">${T('cwSkipped').replace('{n}', L.skip)}</p>` : ''}</div>`;
+        }
         if (st.kind === 'qcm') {
           body = `<div class="ex-qcm">${M.qs.map((q, k) => `<div class="ex-q"><div class="ex-qt"><span class="ex-pos">${k + 1}</span>${esc(q.q)}${q.multi ? ` <span class="lbl-s">(${T('exoMulti')})</span>` : ''}</div>
             <div class="ex-opts">${(P.qo[k] || []).map(i => { const o = q.opts[i], on = P.pick[k].includes(i);
@@ -2402,6 +2443,7 @@ const WIDGETS = {
         const r = e.target.dataset.role;
         if (r === 'bank') { st.bank = e.target.checked; save(); }
         if (r === 'corr') { st.noCorr = !e.target.checked; save(); }
+        if (r === 'sdiag') { st.sdiag = e.target.checked; save(); }
         if (r === 'listId') { st.listId = e.target.value; save(); edit(); }
         if (r === 'pimg' && e.target.files[0]) shrinkImage(e.target.files[0], 1400).then(src => { const old = st.pimg, oc = st.pcred; st.pimg = src; st.pcred = ''; if (!save(true)) { st.pimg = old; st.pcred = oc; alertBox(T('storageFull')); } edit(); }).catch(() => alertBox(T('importErr')));
         if (r === 'csv' && e.target.files[0]) readTextFile(e.target.files[0]).then(text => {
@@ -3374,6 +3416,59 @@ const WIDGETS = {
     }
   },
 
+  /* ----- Noms de code : 5 × 5 mots, deux équipes, clé des chefs par QR code ou papier ----- */
+  codes: {
+    glyph: '▦?', w: 820, h: 560, sets: true, init: () => ({ text: '', listId: '', g: null }),
+    mount(b, wd, ctx) {
+      const st = wd.state; let editing = false, keyOn = false;
+      const words = () => { const l = listById(st.listId), seen = new Set(); return (l ? listCards(l.text).map(c => c.f) : String(st.text || '').split(/[\n;,]+/)).map(x => String(x).trim()).filter(x => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 400); };
+      const TEAM = { r: 'orange', b: 'blau' };
+      function newGame() {
+        const W = shuffleCopy(words()).slice(0, 25), f = Math.random() < .5 ? 'r' : 'b', o = f === 'r' ? 'b' : 'r';
+        const k = shuffleCopy([...Array(9).fill(f), ...Array(8).fill(o), ...Array(7).fill('n'), 'x']).join('');
+        st.g = { w: W, k, f, open: [], turn: f, win: null };
+      }
+      const left = (g, c) => [...g.k].filter((x, i) => x === c && !g.open.includes(i)).length;
+      const keyURL = g => secretURL({ t: 'k', g: g.k, w: g.w, f: g.f, l: S.lang });
+      const tname = c => `<span class="gu-chip jc-${TEAM[c]}">${T('cn_' + c)}</span>`;
+      function render() {
+        const W = words(), g = st.g;
+        if (editing || !g) {
+          const lists = S.lists || [];
+          b.innerHTML = `<div class="gu-edit"><p class="lbl-s">${T('cnHelp')}</p><div class="row"><select class="inp" data-role="listId" aria-label="${T('myLists')}"><option value="">${T('listHere')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
+            ${listById(st.listId) ? '' : `<textarea class="inp gu-ta" data-role="text" placeholder="${T('cnPh')}" spellcheck="false">${esc(st.text)}</textarea>`}
+            <div class="row"><span class="lbl-s">${W.length} / 25+</span><span style="flex:1"></span><button class="btn" data-act="new" ${W.length >= 25 ? '' : 'disabled'}>${T('cnNew')}</button></div></div>`;
+          return;
+        }
+        if (keyOn) {
+          b.innerHTML = `<div class="gu-mid"><b>${T('cnKey')}</b><div class="spy-qr is-big" data-qr="1"></div><p class="lbl-s">${T('cnKeyHint')}</p><div class="ctl"><button class="btn btn--ghost btn--s" data-act="print">${T('cnPrint')}</button><button class="btn" data-act="keyOff">${T('cnKeyDone')} →</button></div></div>`;
+          qrSVG(keyURL(g)).then(v => { const x = $('[data-qr]', b); if (x) x.innerHTML = v; }).catch(() => { const x = $('[data-qr]', b); if (x) x.textContent = T('qrFail'); });
+          return;
+        }
+        b.innerHTML = `<div class="cn"><div class="cn-top">${g.win ? `<b class="cn-win">🏆 ${tname(g.win)}</b>` : `<span>${T('cnTurn')} ${tname(g.turn)}</span><button class="btn btn--ghost btn--s" data-act="pass">${T('cnEnd')}</button>`}
+            <span style="flex:1"></span><span class="cn-left jc-orange">${left(g, 'r')}</span><span class="cn-left jc-blau">${left(g, 'b')}</span><button class="btn btn--ghost btn--s" data-act="key">${T('cnKeyBtn')}</button></div>
+          <div class="cn-grid">${g.w.map((w, i) => { const o = g.open.includes(i) || !!g.win, c = g.k[i]; return `<button class="cn-c ${o ? 'is-open k-' + c : ''} ${g.open.includes(i) ? 'is-picked' : ''}" data-c="${i}" ${o ? 'disabled' : ''}>${esc(w)}</button>`; }).join('')}</div></div>`;
+      }
+      ctx.onSets = () => { editing = !editing; keyOn = false; render(); };
+      b.addEventListener('click', e => {
+        const c = e.target.closest('[data-c]'), g = st.g;
+        if (c && g && !g.win) { const i = +c.dataset.c, k = g.k[i], o = g.turn === 'r' ? 'b' : 'r'; g.open.push(i);
+          if (k === 'x') g.win = o; else if (!left(g, 'r')) g.win = 'r'; else if (!left(g, 'b')) g.win = 'b'; else if (k !== g.turn) g.turn = o;
+          if (g.win) beep(1); save(); render(); return; }
+        const a = e.target.closest('[data-act]'); if (!a) return; const k = a.dataset.act;
+        if (k === 'new') { newGame(); editing = false; keyOn = true; save(); render(); }
+        if (k === 'pass' && g) { g.turn = g.turn === 'r' ? 'b' : 'r'; save(); render(); }
+        if (k === 'key') { keyOn = true; render(); }
+        if (k === 'keyOff') { keyOn = false; render(); }
+        if (k === 'print' && g) printCards(`<div class="cnk"><p>${T('cnFirst')} : <b>${T('cn_' + g.f)}</b></p><table>${Array.from({ length: 5 }, (_, r) => `<tr>${g.w.slice(r * 5, r * 5 + 5).map((w, j) => `<td class="k-${g.k[r * 5 + j]}">${esc(w)}</td>`).join('')}</tr>`).join('')}</table></div>`.repeat(2), T('cnKey'),
+          `.cnk{margin-bottom:12mm;break-inside:avoid}.cnk table{border-collapse:separate;border-spacing:2mm;width:100%;table-layout:fixed}.cnk td{height:16mm;text-align:center;font-weight:700;font-size:10pt;border-radius:2mm;border:1px solid #999;overflow-wrap:anywhere;-webkit-print-color-adjust:exact;print-color-adjust:exact}.k-r{background:#F07D00}.k-b{background:#29B8D8}.k-n{background:#F1E6CC}.k-x{background:#000;color:#fff}`);
+      });
+      b.addEventListener('input', e => { if (e.target.dataset.role === 'text') { st.text = e.target.value.slice(0, 20000); save(); const n = words().length, bt = $('[data-act=new]', b); if (bt) { bt.disabled = n < 25; const l = bt.parentElement.querySelector('.lbl-s'); if (l) l.textContent = `${n} / 25+`; } } });
+      b.addEventListener('change', e => { if (e.target.dataset.role === 'listId') { st.listId = e.target.value; save(); render(); } });
+      render();
+    }
+  },
+
   /* ----- Kanban : À faire / En cours / Fait ----- */
   kanban: {
     icon: 'check-square', w: 760, h: 420, sets: true, init: () => ({ cols: null }),
@@ -3776,7 +3871,7 @@ const WIDGETS = {
 /* Code couleur des outils (validé par Tony le 01.12.2026) : chaque nouvel outil prend la couleur de sa famille */
 const CAT_COLOR = { clock: 'pink', timer: 'pink', stopwatch: 'pink', pomodoro: 'pink', countdown: 'pink', schedule: 'pink',
   roster: 'gruen', random: 'gruen', groups: 'gruen', seats: 'gruen', homework: 'gruen', plan: 'gruen',
-  exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb', score: 'gelb', bac: 'gelb', story: 'gelb', spy: 'gelb', jeo: 'gelb', guess: 'gelb', bingo: 'gelb', kanban: 'gruen', exit: 'gruen', parking: 'orange', qr: 'orange',
+  exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb', score: 'gelb', bac: 'gelb', story: 'gelb', spy: 'gelb', jeo: 'gelb', guess: 'gelb', bingo: 'gelb', codes: 'gelb', kanban: 'gruen', exit: 'gruen', parking: 'orange', qr: 'orange',
   text: 'blau', mind: 'blau', image: 'blau', pdf: 'blau', embed: 'blau', cam: 'blau',
   work: 'orange', light: 'orange', noise: 'orange', rec: 'orange', calc: 'orange', draw: 'orange' };
 /* Aperçu automatique (v1.43) : fond de la page + un bloc par outil, à sa place, couleur de sa famille, avec son icône.
@@ -4137,6 +4232,7 @@ function expNative(wd) {
       case 'matrix': { const r = full.map(l => l.split(/\s*;\s*/)); return { title, table: r.map((c, i) => i === 0 ? c : [c[0], ...r[0].slice(1).map(() => '☐')]), head: true, notes }; }
       case 'match': case 'memory': { const P = pairs(), R = shuffleCopy(P.map(x => x[1])); return { title, table: P.map((x, i) => [x[0], R[i]]), notes }; }
       case 'quiz': return { title, table: pairs().map(x => [x[0], '']), notes };
+      case 'search': { const W = pairs().map(x => ({ a: String(x[0]).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, ''), f: x[0], clue: x[1] })).filter(w => w.a.length >= 2 && w.a.length <= 15), L = searchLayout(W, !!st.sdiag); return { title, table: Array.from({ length: L.n }, (_, r) => [...L.g.slice(r * L.n, r * L.n + L.n)]), lines: L.words.map(w => '☐ ' + (W[w.i].clue || W[w.i].f)), notes }; }
       case 'cross': return { title, table: pairs().map(x => [x[1] || '', x[0].replace(/\S/g, '_ ').trim()]), notes };
       case 'audio': case 'video': { const ln = []; src.split(/\n\s*\n/).forEach(bk => { const r = bk.split('\n').map(x => x.trim()).filter(Boolean); if (!r.length) return; if (/^fichier:/.test(r[0])) { r.shift(); if (!r.length) return; } if (/^https?:/.test(r[0])) { ln.push(r.shift()); ln.push(''); } if (!r.length) return; ln.push({ t: r[0], b: true }); r.slice(1).forEach(o => ln.push(o.startsWith('=') ? '________' : '☐ ' + o.replace(/^\*\s*/, ''))); ln.push(''); }); return { title, lines: ln, notes }; }
       case 'pins': return { title, lines: [pairs().map(x => x[0]).join('  ·  ')], notes: null };
@@ -5031,7 +5127,7 @@ function trameSnap(wd) {
 }
 /* Outils rangés en familles ; la barre du bas montre seulement les favoris + « Tous les outils » */
 const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'pomodoro', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'noise', 'poll', 'exit', 'parking', 'plan', 'kanban', 'homework', 'qr']],
-  ['act', ['flash', 'exo', 'goose', 'dice', 'story', 'bac', 'spy', 'jeo', 'guess', 'bingo', 'score']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'cam', 'sticker', 'draw', 'rec', 'calc']]];
+  ['act', ['flash', 'exo', 'goose', 'dice', 'story', 'bac', 'spy', 'jeo', 'guess', 'bingo', 'codes', 'score']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'cam', 'sticker', 'draw', 'rec', 'calc']]];
 const DEFAULT_FAV = ['clock', 'timer', 'random', 'groups', 'flash', 'exo', 'text', 'image'];
 const favs = () => SPACE ? STUDENT_TOOLS.filter(k => WIDGETS[k]) : (Array.isArray(S.favTools) ? S.favTools : DEFAULT_FAV).filter(k => WIDGETS[k]);
 const toolVis = k => { const d = WIDGETS[k]; return d.icon ? ICON(d.icon) : `<span class="glyph" aria-hidden="true">${d.glyph}</span>`; };
@@ -5290,7 +5386,7 @@ function saveAsTemplate(i) {
     const ok = () => {
       const name = inp.value.trim() || pageName(p, i);
       // l'état des widgets est copié, sauf les résultats du moment (tirages, votes, chronos en cours)
-      const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, exit: { counts: [0, 0, 0] }, parking: { qs: [] }, bac: { letter: '', used: [], endAt: null, left: null }, spy: { g: null, used: [] }, jeo: { sc: [], done: {}, cur: null, rev: false, turn: 0 }, guess: { sc: [], g: null }, bingo: { drawn: [], cur: null, seed: '' }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, pomodoro: { endAt: null }, flash: { pos: 0, known: [], flipped: false } };
+      const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, exit: { counts: [0, 0, 0] }, parking: { qs: [] }, bac: { letter: '', used: [], endAt: null, left: null }, spy: { g: null, used: [] }, jeo: { sc: [], done: {}, cur: null, rev: false, turn: 0 }, guess: { sc: [], g: null }, bingo: { drawn: [], cur: null, seed: '' }, codes: { g: null }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, pomodoro: { endAt: null }, flash: { pos: 0, known: [], flipped: false } };
       const widgets = p.widgets.map(w => [w.type, +(w.x / W).toFixed(3), +(w.y / H).toFixed(3), +(w.w / W).toFixed(3), +(w.h / H).toFixed(3), Object.assign(JSON.parse(JSON.stringify(w.state || {})), reset[w.type] || {}, w.color ? { _color: w.color } : {})]);
       S.templates = S.templates || []; S.templates.push({ id: uid(), name, bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, glass: p.glass || undefined, book: p.book || undefined, widgets, created: Date.now() });
       if (!save(true)) { S.templates.pop(); alertBox(T('storageFull')); return; }
