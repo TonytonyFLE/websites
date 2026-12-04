@@ -1,4 +1,4 @@
-pptxgenjs 3.12.0 (MIT, Brent Ely) · html2canvas 1.4.1 (MIT, Niklas von Hertzen) · jsPDF 2.5.1 (MIT, James Hall, yWorks). Chargés seulement pour l'export PowerPoint / PDF.
+pptxgenjs 3.12.0 (MIT, Brent Ely) · html2canvas 1.4.1 (MIT, Niklas von Hertzen) · jsPDF 2.5.1 (MIT, James Hall, yWorks). Chargés seulement pour l'export PowerPoint / PDF. qrcode-generator 1.4.4 (MIT, Kazuhiko Arase) : chargé seulement par l'outil QR code.
 
 The MIT License (MIT)
 

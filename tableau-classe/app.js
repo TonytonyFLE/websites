@@ -727,18 +727,23 @@ const WIDGETS = {
         const names = id => (cls.students.find(s => s.id === id) || {}).name;
         b.innerHTML = `<div class="ctl"><span class="w-set w-set--in">${classSelect(st.classId)}
             <select class="inp" data-role="mode"><option value="count" ${st.mode === 'count' ? 'selected' : ''}>${T('nbGroups')}</option><option value="size" ${st.mode === 'size' ? 'selected' : ''}>${T('perGroup')}</option></select>
-            <input class="inp" type="number" min="1" max="40" value="${st.n}" data-role="n" style="width:4.5em" aria-label="n"></span>
+            <input class="inp" type="number" min="1" max="40" value="${st.n}" data-role="n" style="width:4.5em" aria-label="n">
+            <label class="chk"><input type="checkbox" data-role="roles" ${st.roles ? 'checked' : ''}> ${T('grRoles')}</label>${st.roles ? `<button class="btn btn--s btn--ghost" data-act="rolesEdit">${T('grRolesEdit')}</button><button class="btn btn--s btn--ghost" data-act="rolesTurn" title="${T('grRolesTurnHint')}">↻ ${T('grRolesTurn')}</button>` : ''}</span>
             <button class="btn" data-act="make">${T('makeGroups')}</button>
             <button class="btn btn--s btn--ghost${st.view === 'groups' ? ' w-set' : ''}" data-act="view">${st.view === 'groups' ? T('presence') : T('back')}</button></div>
-          ${st.view === 'groups' ? (st.groups.length ? `<div class="hint" style="padding:0 10px">${T('dragHint')}</div><div class="grp-grid${st.colW ? ' grp-grid--w' : ''}"${st.colW ? ` style="--gcw:${+st.colW}px"` : ''}>${st.groups.map((g, i) => { const L = g.filter(id => names(id)); return `<div class="grp" data-g="${i}"><span class="grp-rz" data-rz="1" title="${T('colWidthHint')}" aria-hidden="true"></span><h4><span>${T('group')} ${i + 1}</span>${L.length > 1 ? `<button type="button" class="gshuf" data-shuf="${i}" title="${T('shuffle')}" aria-label="${T('shuffle')} · ${T('group')} ${i + 1}">⤨</button>` : ''}</h4><ol>${L.map((id, k) => `<li class="gname" data-id="${esc(id)}"><span class="gn-n">${k + 1}.</span><span class="gn-t">${esc(names(id))}</span><span class="gn-mv"><button type="button" data-mv="-1" title="${T('moveUp')}" aria-label="${T('moveUp')}" ${k ? '' : 'disabled'}>↑</button><button type="button" data-mv="1" title="${T('moveDown')}" aria-label="${T('moveDown')}" ${k < L.length - 1 ? '' : 'disabled'}>↓</button></span></li>`).join('')}</ol></div>`; }).join('')}</div>`
+          ${st.view === 'groups' ? (st.groups.length ? `<div class="hint" style="padding:0 10px">${T('dragHint')}</div><div class="grp-grid${st.colW ? ' grp-grid--w' : ''}"${st.colW ? ` style="--gcw:${+st.colW}px"` : ''}>${st.groups.map((g, i) => { const L = g.filter(id => names(id)); return `<div class="grp" data-g="${i}"><span class="grp-rz" data-rz="1" title="${T('colWidthHint')}" aria-hidden="true"></span><h4><span>${T('group')} ${i + 1}</span>${L.length > 1 ? `<button type="button" class="gshuf" data-shuf="${i}" title="${T('shuffle')}" aria-label="${T('shuffle')} · ${T('group')} ${i + 1}">⤨</button>` : ''}</h4><ol>${L.map((id, k) => `<li class="gname" data-id="${esc(id)}"><span class="gn-n">${k + 1}.</span><span class="gn-t">${esc(names(id))}</span>${roleTag(k)}<span class="gn-mv"><button type="button" data-mv="-1" title="${T('moveUp')}" aria-label="${T('moveUp')}" ${k ? '' : 'disabled'}>↑</button><button type="button" data-mv="1" title="${T('moveDown')}" aria-label="${T('moveDown')}" ${k < L.length - 1 ? '' : 'disabled'}>↓</button></span></li>`).join('')}</ol></div>`; }).join('')}</div>`
             : `<div class="big"><p class="lbl-s">${T('groupsHint')}</p></div>`)
           : `<div class="hint" style="padding-top:4px">${T('presenceHint')}</div><div class="panel-sub">${presenceChips(cls)}</div>`}`;
       }
+      const RC = ['gelb', 'blau', 'gruen', 'pink', 'orange', 'rot'];
+      const roleList = () => (Array.isArray(st.roleList) && st.roleList.length ? st.roleList : T('grRoleDef').split(',')).map(x => String(x).trim()).filter(Boolean).slice(0, 8);
+      const roleTag = k => { if (!st.roles) return ''; const L = roleList(); if (k >= L.length) return ''; const r = (k + (st.roleOff || 0)) % L.length; return `<span class="gn-role gr-${RC[r % 6]}" title="${esc(L[r])}">${esc(L[r])}</span>`; };
       b.addEventListener('change', e => {
         const r = e.target.dataset.role;
         if (r === 'cls') { st.classId = e.target.value; st.groups = []; save(); render(); }
         if (r === 'mode') { st.mode = e.target.value; save(); }
         if (r === 'n') { st.n = Math.max(1, Math.min(40, parseInt(e.target.value, 10) || 1)); save(); }
+        if (r === 'roles') { st.roles = e.target.checked; save(); render(); }
       });
       b.addEventListener('click', e => {
         const chip = e.target.closest('.chip'); if (chip) { toggleAbsent(st.classId, chip.dataset.sid); chip.setAttribute('aria-pressed', !isAbsent(st.classId, chip.dataset.sid)); return; }
@@ -752,6 +757,15 @@ const WIDGETS = {
         if (sh) { const gi = +sh.dataset.shuf; st.groups[gi] = shuffle(st.groups[gi]); save(); render(); const nb = b.querySelector(`[data-shuf="${gi}"]`); if (nb) nb.focus(); return; }
         const a = e.target.closest('[data-act]'); if (!a) return;
         if (a.dataset.act === 'view') { st.view = st.view === 'groups' ? 'presence' : 'groups'; save(); render(); }
+        if (a.dataset.act === 'rolesTurn') { st.roleOff = ((st.roleOff || 0) + 1) % Math.max(1, roleList().length); save(); render(); }
+        if (a.dataset.act === 'rolesEdit') {
+          const L = roleList();
+          openDlg(`<h2>${T('grRoles')}</h2><p class="lbl-s">${T('grRolesHint')}</p><textarea class="inp" id="grRoleTa" rows="6">${esc(L.join('\n'))}</textarea>
+            <div class="row" style="margin-top:10px"><button class="btn btn--ghost" id="grRoleDef">${T('grRoleReset')}</button><span style="flex:1"></span><button class="btn" id="grRoleOk">OK</button></div>`, body => {
+            $('#grRoleOk', body).onclick = () => { st.roleList = $('#grRoleTa', body).value.split('\n').map(x => x.trim().slice(0, 30)).filter(Boolean).slice(0, 8); if (!st.roleList.length) delete st.roleList; st.roleOff = 0; save(); closeDlg(); render(); };
+            $('#grRoleDef', body).onclick = () => { $('#grRoleTa', body).value = T('grRoleDef').split(',').map(x => x.trim()).join('\n'); };
+          });
+        }
         if (a.dataset.act === 'make') {
           const cls = classById(st.classId); if (!cls) return;
           const nInput = $('[data-role=n]', b); if (nInput) st.n = Math.max(1, parseInt(nInput.value, 10) || 1);
@@ -2414,26 +2428,29 @@ const WIDGETS = {
           if (!draft.length) draft.push({ t: '', d: false, icon: '' });
           b.innerHTML = `<div class="panel-sub" style="padding:10px;gap:8px">
             <label class="field"><span>${T('planTitle')}</span><input class="inp" data-role="title" value="${esc(st.title)}" placeholder="${T('w_plan')}"></label>
-            <div class="row"><span class="lbl-s">${T('display')}</span><div class="seg-s" role="group">${['check', 'list'].map(m => `<button data-mode="${m}" aria-pressed="${st.mode === m}">${T('plan_' + m)}</button>`).join('')}</div></div>
+            <div class="row"><span class="lbl-s">${T('display')}</span><div class="seg-s" role="group">${['check', 'list', 'crit'].map(m => `<button data-mode="${m}" aria-pressed="${st.mode === m}">${T('plan_' + m)}</button>`).join('')}</div></div>
             <div class="plan-edit">${draft.map((it, i) => `<div class="plan-erow">
               <button class="ic-btn" data-pick="${i}" title="${T('chooseIcon')}" aria-label="${T('chooseIcon')}">${it.icon ? ICON(it.icon) : '<span>+</span>'}</button>
-              <input class="inp" data-t="${i}" value="${esc(it.t)}" placeholder="${T('activity')} ${i + 1}">
+              <input class="inp" data-t="${i}" value="${esc(it.t)}" placeholder="${st.mode === 'crit' ? T('criterion') : T('activity')} ${i + 1}">
               <button class="w-x" data-up="${i}" aria-label="↑" title="↑">↑</button><button class="w-x" data-del="${i}" aria-label="${T('delete')}" title="${T('delete')}">×</button></div>`).join('')}</div>
-            <div class="row"><button class="btn btn--s btn--ghost" data-act="addrow">+ ${T('addActivity')}</button><span style="flex:1"></span><button class="btn" data-act="ok">OK</button></div></div>`;
+            <div class="row"><button class="btn btn--s btn--ghost" data-act="addrow">+ ${st.mode === 'crit' ? T('addCriterion') : T('addActivity')}</button><span style="flex:1"></span><button class="btn" data-act="ok">OK</button></div></div>`;
           return;
         }
-        b.innerHTML = `${st.title ? `<div class="plan-title">${esc(st.title)}</div>` : ''}<div class="plan-list">${st.items.map((it, i) => {
+        const CR = ['crNot', 'crPart', 'crOk'], ok = st.items.filter(it => it.s === 2).length;
+        b.innerHTML = `${st.title || st.mode === 'crit' ? `<div class="plan-title">${esc(st.title || T('critTitle'))}</div>` : ''}<div class="plan-list">${st.items.map((it, i) => {
           const lead = it.icon ? `<span class="plan-ic">${ICON(it.icon)}</span>` : `<span class="plan-n">${i + 1}</span>`;
+          if (st.mode === 'crit') { const v = it.s || 0; return `<button class="plan-item plan-cr cr-${v}" data-cr="${i}" title="${T('crHint')}">${lead}<span class="plan-t">${esc(it.t)}</span><span class="cr-st"><span class="cr-dot" aria-hidden="true">${['', '◐', '✓'][v]}</span><span class="cr-l">${T(CR[v])}</span></span></button>`; }
           return st.mode === 'check'
             ? `<label class="plan-item ${it.d ? 'is-done' : ''}">${lead}<span class="plan-t">${esc(it.t)}</span><input type="checkbox" data-i="${i}" ${it.d ? 'checked' : ''}></label>`
             : `<div class="plan-item">${lead}<span class="plan-t">${esc(it.t)}</span></div>`;
         }).join('')}</div>
-          <div class="ctl"><button class="btn btn--s btn--ghost" data-act="edit">${T('edit')}</button>${st.mode === 'check' ? `<button class="btn btn--s btn--ghost" data-act="uncheck">${T('uncheckAll')}</button>` : ''}</div>`;
+          <div class="ctl">${st.mode === 'crit' && st.items.length ? `<span class="cr-sum"><b>${ok} / ${st.items.length}</b> ${T('crOk')}</span><span style="flex:1"></span>` : ''}<button class="btn btn--s btn--ghost" data-act="edit">${T('edit')}</button>${st.mode !== 'list' ? `<button class="btn btn--s btn--ghost" data-act="uncheck">${T('uncheckAll')}</button>` : ''}</div>`;
       }
       const readDraft = () => { b.querySelectorAll('[data-t]').forEach(inp => { draft[+inp.dataset.t].t = inp.value; }); const ti = $('[data-role=title]', b); if (ti) st.title = ti.value.trim(); };
       b.addEventListener('change', e => { if (e.target.dataset.i !== undefined) { st.items[+e.target.dataset.i].d = e.target.checked; save(); render(); } });
       b.addEventListener('click', e => {
         const md = e.target.closest('[data-mode]'); if (md) { readDraft(); st.mode = md.dataset.mode; save(); render(); return; }
+        const cr = e.target.closest('[data-cr]'); if (cr) { const it = st.items[+cr.dataset.cr]; it.s = ((it.s || 0) + 1) % 3; save(); render(); const f = b.querySelector(`[data-cr="${cr.dataset.cr}"]`); if (f) f.focus(); return; }
         const pk = e.target.closest('[data-pick]');
         if (pk) { readDraft(); const i = +pk.dataset.pick; iconPicker(draft[i].icon, ic => { draft[i].icon = ic; render(); }); return; }
         const up = e.target.closest('[data-up]'); if (up) { readDraft(); const i = +up.dataset.up; if (i > 0) [draft[i - 1], draft[i]] = [draft[i], draft[i - 1]]; render(); return; }
@@ -2441,10 +2458,129 @@ const WIDGETS = {
         const a = e.target.closest('[data-act]'); if (!a) return;
         if (a.dataset.act === 'addrow') { readDraft(); draft.push({ t: '', d: false, icon: '' }); render(); const ins = b.querySelectorAll('[data-t]'); ins[ins.length - 1].focus(); }
         if (a.dataset.act === 'edit') { editing = true; draft = null; render(); }
-        if (a.dataset.act === 'uncheck') { st.items.forEach(i => i.d = false); save(); render(); }
+        if (a.dataset.act === 'uncheck') { st.items.forEach(i => { i.d = false; i.s = 0; }); save(); render(); }
         if (a.dataset.act === 'ok') { readDraft(); st.items = draft.map(i => ({ ...i, t: i.t.trim() })).filter(i => i.t || i.icon); draft = null; editing = !st.items.length; save(); render(); }
       });
       b.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.t !== undefined) { e.preventDefault(); $('[data-act=addrow]', b).click(); } });
+      render();
+    }
+  },
+
+  /* ----- Tableau des scores : équipes, points ----- */
+  score: {
+    icon: 'trophy', w: 520, h: 300, sets: true, init: () => ({ teams: [{ n: '', p: 0 }, { n: '', p: 0 }], step: 1 }),
+    mount(b, wd) {
+      const st = wd.state; if (!Array.isArray(st.teams) || !st.teams.length) st.teams = [{ n: '', p: 0 }, { n: '', p: 0 }];
+      const TC = ['rot', 'blau', 'gruen', 'orange', 'pink', 'gelb'];
+      const nm = (t, i) => t.n || `${T('team')} ${i + 1}`;
+      function render() {
+        const max = Math.max(...st.teams.map(t => t.p)), lead = st.teams.filter(t => t.p === max).length === 1 && max > 0;
+        b.innerHTML = `<div class="sc-grid" style="--n:${st.teams.length}">${st.teams.map((t, i) => `<div class="sc-team sc-${TC[i % 6]}${lead && t.p === max ? ' is-lead' : ''}">
+            <input class="sc-name" data-n="${i}" value="${esc(t.n)}" placeholder="${esc(nm(t, i))}" aria-label="${T('team')} ${i + 1}" maxlength="30">
+            <button class="sc-pts digits" data-add="${i}" title="+${st.step}" aria-label="${esc(nm(t, i))} : ${t.p} · +${st.step}">${t.p}</button>
+            <div class="sc-pm"><button class="tb" data-sub="${i}" aria-label="−${st.step}">−</button><button class="tb" data-add="${i}" aria-label="+${st.step}">+</button></div></div>`).join('')}</div>
+          <div class="ctl w-set"><span class="lbl-s">${T('scTeams')}</span><button class="tb" data-act="tminus" aria-label="−">−</button><b>${st.teams.length}</b><button class="tb" data-act="tplus" aria-label="+">+</button>
+            <span class="lbl-s">${T('scStep')}</span><select class="inp" data-role="step">${[1, 2, 5, 10].map(s => `<option ${s === st.step ? 'selected' : ''}>${s}</option>`).join('')}</select>
+            <button class="btn btn--s btn--ghost" data-act="zero">${T('scZero')}</button></div>`;
+      }
+      b.addEventListener('click', e => {
+        const ad = e.target.closest('[data-add]'), sb = e.target.closest('[data-sub]');
+        if (ad || sb) { const i = +(ad || sb).dataset[ad ? 'add' : 'sub']; st.teams[i].p = Math.max(-999, Math.min(9999, st.teams[i].p + (ad ? 1 : -1) * st.step)); save(); render();
+          const f = b.querySelector(`.sc-pts[data-add="${i}"]`); if (f && ad) { f.classList.add('is-bump'); } return; }
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'tplus' && st.teams.length < 6) st.teams.push({ n: '', p: 0 });
+        if (a.dataset.act === 'tminus' && st.teams.length > 1) st.teams.pop();
+        if (a.dataset.act === 'zero') st.teams.forEach(t => { t.p = 0; });
+        save(); render();
+      });
+      b.addEventListener('input', e => { if (e.target.dataset.n !== undefined) { st.teams[+e.target.dataset.n].n = e.target.value.slice(0, 30); save(); } });
+      b.addEventListener('change', e => { if (e.target.dataset.role === 'step') { st.step = +e.target.value || 1; save(); render(); } });
+      render();
+    }
+  },
+
+  /* ----- Parking à questions ----- */
+  parking: {
+    icon: 'chat-bubble-square-question', w: 420, h: 380, init: () => ({ qs: [] }),
+    mount(b, wd) {
+      const st = wd.state; if (!Array.isArray(st.qs)) st.qs = [];
+      const PC = ['gelb', 'blau', 'gruen', 'pink', 'orange'];
+      function render(focus) {
+        const open = st.qs.filter(q => !q.ok).length;
+        b.innerHTML = `<form class="pk-add"><input class="inp" data-role="q" maxlength="200" placeholder="${T('pkPh')}" aria-label="${T('pkPh')}"><button class="btn btn--s">+</button></form>
+          <div class="pk-list">${st.qs.length ? st.qs.map((q, i) => `<div class="pk-q pk-${PC[i % 5]}${q.ok ? ' is-ok' : ''}"><button class="pk-ck" data-ok="${i}" aria-pressed="${!!q.ok}" title="${T('pkDone')}" aria-label="${T('pkDone')}">${q.ok ? '✓' : ''}</button><span class="pk-t">${esc(q.t)}</span><button class="w-x" data-del="${i}" title="${T('delete')}" aria-label="${T('delete')}">×</button></div>`).join('') : `<p class="lbl-s pk-empty">${T('pkEmpty')}</p>`}</div>
+          ${st.qs.length ? `<div class="ctl"><span class="lbl-s">${open} ${T('pkOpen')}</span><span style="flex:1"></span>${st.qs.some(q => q.ok) ? `<button class="btn btn--s btn--ghost" data-act="clean">${T('pkClean')}</button>` : ''}</div>` : ''}`;
+        if (focus) { const f = $('[data-role=q]', b); if (f) f.focus(); }
+      }
+      b.addEventListener('submit', e => { e.preventDefault(); const f = $('[data-role=q]', b), v = f.value.trim(); if (!v) return; st.qs.push({ t: v.slice(0, 200), ok: false }); if (st.qs.length > 60) st.qs.shift(); save(); render(true); const L = $('.pk-list', b); if (L) L.scrollTop = L.scrollHeight; });
+      b.addEventListener('click', e => {
+        const ok = e.target.closest('[data-ok]'); if (ok) { const q = st.qs[+ok.dataset.ok]; q.ok = !q.ok; save(); render(); return; }
+        const d = e.target.closest('[data-del]'); if (d) { st.qs.splice(+d.dataset.del, 1); save(); render(); return; }
+        if (e.target.closest('[data-act=clean]')) { st.qs = st.qs.filter(q => !q.ok); save(); render(); }
+      });
+      render();
+    }
+  },
+
+  /* ----- QR code : un lien à ouvrir sur le téléphone ----- */
+  qr: {
+    glyph: '▦', w: 360, h: 400, sets: true, init: () => ({ url: '', label: '' }),
+    mount(b, wd, ctx) {
+      const st = wd.state; let editing = !st.url;
+      const okUrl = u => /^https?:\/\/[^\s<>"]{3,}$/i.test(u);
+      function render() {
+        if (editing || !okUrl(st.url)) {
+          const here = location.origin + location.pathname.replace(/index\.html$/, '');
+          b.innerHTML = `<div class="panel-sub qr-edit"><label class="field"><span>${T('qrUrl')}</span><input class="inp" data-role="url" value="${esc(st.url)}" placeholder="https://…"></label>
+            <label class="field"><span>${T('qrLabel')}</span><input class="inp" data-role="lbl" value="${esc(st.label)}" maxlength="60"></label>
+            <div class="row"><button class="btn btn--s btn--ghost" data-act="student">${T('qrStudent')}</button><span style="flex:1"></span><button class="btn" data-act="ok">OK</button></div>
+            <p class="lbl-s">${T('qrHint')}</p></div>`;
+          $('[data-act=student]', b).dataset.u = here + 'eleve/';
+          return;
+        }
+        b.innerHTML = `<div class="qr-box"><div class="qr-img" role="img" aria-label="QR : ${esc(st.url)}"></div>${st.label ? `<b class="qr-lbl">${esc(st.label)}</b>` : ''}<a class="qr-url" href="${esc(st.url)}" target="_blank" rel="noopener">${esc(st.url.replace(/^https?:\/\//, ''))}</a></div>`;
+        loadVendor('qrcode.js', 'qrcode').then(QR => {
+          const box = $('.qr-img', b); if (!box) return; const q = QR(0, 'M'); q.addData(unescape(encodeURIComponent(st.url))); q.make();
+          const n = q.getModuleCount(), m = 2; let d = '';
+          for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+          box.innerHTML = `<svg viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+        }).catch(() => { const box = $('.qr-img', b); if (box) box.textContent = T('qrFail'); });
+      }
+      ctx.onSets = () => { editing = !editing || !okUrl(st.url); render(); };
+      b.addEventListener('click', e => {
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'student') { const f = $('[data-role=url]', b); f.value = a.dataset.u; f.focus(); }
+        if (a.dataset.act === 'ok') { const u = $('[data-role=url]', b).value.trim(), l = $('[data-role=lbl]', b).value.trim(); if (!okUrl(u)) { $('[data-role=url]', b).classList.add('is-bad'); return; } st.url = u.slice(0, 600); st.label = l.slice(0, 60); editing = false; save(); render(); }
+      });
+      b.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('.qr-edit input')) { e.preventDefault(); const ok = $('[data-act=ok]', b); if (ok) ok.click(); } });
+      render();
+    }
+  },
+
+  /* ----- Ticket de sortie : où j'en suis + ce que je retiens ----- */
+  exit: {
+    icon: 'like-1', w: 520, h: 360, sets: true, init: () => ({ counts: [0, 0, 0], hide: true, prompts: '' }),
+    mount(b, wd) {
+      const st = wd.state; if (!Array.isArray(st.counts) || st.counts.length !== 3) st.counts = [0, 0, 0];
+      let reveal = !st.hide;
+      const OPTS = [['happy-face', 'exGot', 'gruen'], ['help-question-1', 'exAlmost', 'gelb'], ['sad-face', 'exAgain', 'pink']];
+      const prompts = () => (st.prompts || T('exPrompts')).split('\n').map(x => x.trim()).filter(Boolean).slice(0, 4);
+      function render() {
+        const tot = st.counts.reduce((a, c) => a + c, 0);
+        b.innerHTML = `<div class="ex2"><div class="ex2-opts">${OPTS.map(([ic, k, c], i) => `<button class="ex2-o ex2-${c}" data-v="${i}"><span class="ex2-ic">${ICON(ic)}</span><span class="ex2-l">${T(k)}</span>${reveal ? `<b class="ex2-n">${st.counts[i]}</b><span class="ex2-bar"><i style="width:${tot ? Math.round(st.counts[i] / tot * 100) : 0}%"></i></span>` : ''}</button>`).join('')}</div>
+          <ul class="ex2-p">${prompts().map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>
+          <div class="ctl"><span class="lbl-s">${tot} ${T('exVotes')}</span><span style="flex:1"></span><button class="btn btn--s btn--ghost" data-act="reveal">${reveal ? T('exHide') : T('exShow')}</button>
+            <button class="btn btn--s btn--ghost w-set" data-act="zero">${T('scZero')}</button></div>
+          <div class="w-set ex2-set"><label class="field"><span>${T('exPromptsLbl')}</span><textarea class="inp" data-role="pr" rows="3">${esc(st.prompts || T('exPrompts'))}</textarea></label></div>`;
+      }
+      b.addEventListener('click', e => {
+        const v = e.target.closest('[data-v]'); if (v) { st.counts[+v.dataset.v]++; save(); render(); const n = b.querySelector(`[data-v="${v.dataset.v}"]`); if (n) n.classList.add('is-bump'); return; }
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'reveal') { reveal = !reveal; render(); }
+        if (a.dataset.act === 'zero') { st.counts = [0, 0, 0]; reveal = false; save(); render(); }
+      });
+      b.addEventListener('input', e => { if (e.target.dataset.role === 'pr') { st.prompts = e.target.value.slice(0, 400); save(); } });
+      b.addEventListener('change', e => { if (e.target.dataset.role === 'pr') render(); });
       render();
     }
   },
@@ -2701,7 +2837,7 @@ const WIDGETS = {
 /* Code couleur des outils (validé par Tony le 01.12.2026) : chaque nouvel outil prend la couleur de sa famille */
 const CAT_COLOR = { clock: 'pink', timer: 'pink', stopwatch: 'pink', pomodoro: 'pink', countdown: 'pink', schedule: 'pink',
   roster: 'gruen', random: 'gruen', groups: 'gruen', seats: 'gruen', homework: 'gruen', plan: 'gruen',
-  exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb',
+  exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb', score: 'gelb', exit: 'gruen', parking: 'orange', qr: 'orange',
   text: 'blau', mind: 'blau', image: 'blau', pdf: 'blau', embed: 'blau',
   work: 'orange', light: 'orange', noise: 'orange', rec: 'orange', calc: 'orange', draw: 'orange' };
 /* Aperçu automatique (v1.43) : fond de la page + un bloc par outil, à sa place, couleur de sa famille, avec son icône.
@@ -3792,7 +3928,7 @@ function renderBoard() {
 }
 const WCOLS = ['blanc', 'rot', 'gelb', 'orange', 'blau', 'gruen', 'pink'];
 // outils qui peuvent se poser sans fond ni cadre sur le tableau (lisibles sans cadre)
-const CLEAR_TYPES = ['image', 'draw', 'clock', 'timer', 'stopwatch', 'countdown', 'pomodoro', 'schedule', 'mind', 'plan', 'work', 'light', 'noise', 'dice'];
+const CLEAR_TYPES = ['image', 'draw', 'clock', 'timer', 'stopwatch', 'countdown', 'pomodoro', 'schedule', 'mind', 'plan', 'work', 'light', 'noise', 'dice', 'score', 'qr'];
 function clampBox(wd, B) {
   const v = B || viewBox(), r = { width: v.W, height: v.H };
   if (!B && !v.ok) return; // tableau caché (accueil, espace prof) : ne jamais toucher aux positions
@@ -3931,8 +4067,8 @@ function trameSnap(wd) {
   const m = mounted.get(wd.id); if (m) { placeEl(m.el, PH ? Object.assign({ z: wd.z }, wd.m) : wd); if (m.el.trame) m.el.trame(); }
 }
 /* Outils rangés en familles ; la barre du bas montre seulement les favoris + « Tous les outils » */
-const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'pomodoro', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'noise', 'poll', 'plan', 'homework']],
-  ['act', ['flash', 'exo', 'goose', 'dice']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'sticker', 'draw', 'rec', 'calc']]];
+const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'pomodoro', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'noise', 'poll', 'exit', 'parking', 'plan', 'homework', 'qr']],
+  ['act', ['flash', 'exo', 'goose', 'dice', 'score']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'sticker', 'draw', 'rec', 'calc']]];
 const DEFAULT_FAV = ['clock', 'timer', 'random', 'groups', 'flash', 'exo', 'text', 'image'];
 const favs = () => SPACE ? STUDENT_TOOLS.filter(k => WIDGETS[k]) : (Array.isArray(S.favTools) ? S.favTools : DEFAULT_FAV).filter(k => WIDGETS[k]);
 const toolVis = k => { const d = WIDGETS[k]; return d.icon ? ICON(d.icon) : `<span class="glyph" aria-hidden="true">${d.glyph}</span>`; };
@@ -4141,7 +4277,7 @@ function saveAsTemplate(i) {
     const ok = () => {
       const name = inp.value.trim() || pageName(p, i);
       // l'état des widgets est copié, sauf les résultats du moment (tirages, votes, chronos en cours)
-      const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, pomodoro: { endAt: null }, flash: { pos: 0, known: [], flipped: false } };
+      const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, exit: { counts: [0, 0, 0] }, parking: { qs: [] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, pomodoro: { endAt: null }, flash: { pos: 0, known: [], flipped: false } };
       const widgets = p.widgets.map(w => [w.type, +(w.x / W).toFixed(3), +(w.y / H).toFixed(3), +(w.w / W).toFixed(3), +(w.h / H).toFixed(3), Object.assign(JSON.parse(JSON.stringify(w.state || {})), reset[w.type] || {}, w.color ? { _color: w.color } : {})]);
       S.templates = S.templates || []; S.templates.push({ id: uid(), name, bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, glass: p.glass || undefined, book: p.book || undefined, widgets, created: Date.now() });
       if (!save(true)) { S.templates.pop(); alertBox(T('storageFull')); return; }
