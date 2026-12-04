@@ -44,7 +44,7 @@ function ensureCourses() {
   }
 }
 ensureCourses();
-/* v1.63 (Tony) : plus de fonds multicolores (Aurore, Lagune) ni d'effet Verre : les pages concernées passent à un fond uni Didac */
+/* v1.63 (Tony) : plus de fonds multicolores (Aurore, Lagune) ni d'effet Verre : les pages concernées passent à un fond uni */
 const OLD_BG = { aurore: 'rot', lagune: 'blau' };
 const sober = p => { if (p && OLD_BG[p.bg]) p.bg = OLD_BG[p.bg]; if (p) delete p.glass; return p; };
 (S.pages || []).forEach(sober); (S.templates || []).forEach(sober);
