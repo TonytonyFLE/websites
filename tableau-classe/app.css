@@ -1665,7 +1665,8 @@ body.exp-cap .w.w--clear :is(.ctl, .dr-tools) { display: none !important; }
 .stu-nav.stu-nav--dock { position: static; transform: none; box-shadow: none; border: 0; background: none; opacity: 1; padding: 0 6px; margin: 0; gap: 6px; }
 @media (min-width: 1280px) { body:not(.student) .stu-nav.stu-nav--dock { box-shadow: none; opacity: 1; } }
 /* masquage automatique : la barre flotte au-dessus du bas du tableau et glisse hors de l'écran */
-body.dock-auto { --dock-h: 0px; }
+body.dock-auto { --dock-h: 48px; } /* bande réservée en bas : Précédente/Suivante et le bouton Outils ne couvrent plus les outils */
+body.dock-auto .stu-nav--prof { bottom: 6px; }
 body.dock-auto .dock { position: fixed; left: 0; right: 0; bottom: 0; height: 84px; z-index: 900; box-shadow: 0 -6px 20px rgba(0,0,0,.12); transition: transform .3s ease; }
 body.dock-auto.dock-away .dock { transform: translateY(100%); box-shadow: none; }
 body.dock-auto.dock-away::after { content: ''; position: fixed; left: 50%; bottom: 4px; width: 60px; height: 5px; margin-left: -30px; border-radius: 999px; background: var(--d-gris3); opacity: .6; z-index: 899; pointer-events: none; }
@@ -1907,14 +1908,14 @@ body.dock-auto.dock-away::after { content: ''; position: fixed; left: 50%; botto
 .spy-guess { gap: 8px; align-items: center; background: var(--d-blau); border-radius: 10px; padding: 8px 10px; }
 
 /* ---------- Bandeau supérieur masqué automatiquement (v1.53.1) ---------- */
-body.top-auto { --head-h: 0px; }
+body.top-auto { --head-h: 14px; } /* la bande rose garde sa place : les titres des outils ne passent plus dessous */
 body.top-auto .top { position: fixed; left: 0; right: 0; top: 0; height: 64px; z-index: 4500; box-shadow: 0 6px 20px rgba(0,0,0,.15); transition: transform .3s ease; }
 body.top-auto.top-away .top { transform: translateY(calc(-100% + 14px)); box-shadow: 0 2px 8px rgba(0,0,0,.15); cursor: pointer; }
 body.top-auto.top-away .top > * { visibility: hidden; }
 body.top-auto .top::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 56px; height: 5px; margin-left: -28px; border-radius: 999px; background: var(--d-blanc); opacity: 0; transition: opacity .3s; pointer-events: none; }
 body.top-auto.top-away .top::after { opacity: .9; }
-@media (hover: none), (max-width: 760px) { body.top-auto.top-away .top { transform: translateY(calc(-100% + 20px)); } body.top-auto .top::after { bottom: 7px; } }
-body.home-on #topPin { display: none; }
+@media (hover: none), (max-width: 760px) { body.top-auto { --head-h: 20px; } body.top-auto.top-away .top { transform: translateY(calc(-100% + 20px)); } body.top-auto .top::after { bottom: 7px; } }
+body.home-on #topPin, body.home-on #topHide { display: none; }
 .top-pin { padding: 6px 8px; }
 .top-pin svg { width: 20px; height: 20px; }
 /* Audio avec questions (v1.54.0) */

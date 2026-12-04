@@ -307,6 +307,7 @@ window.DIDAC_I18N.en = {
   exo_search: "Word search", exoD_search: "Find the words hidden in a grid", exoPh_search: "One word per line, with a clue if you like (students then look for the word from the clue):\nchien ; dog\nchat ; cat",
   exoHelp_search: "word ; clue (optional). Accents are removed in the grid. 15 letters max.", veHelp_search: "Write the words to hide. With a clue (translation, definition), students look for the word without seeing it.",
   exoHint_search: "Drag from the start to the end of a word (or click the first then the last letter).", srDiag: "Diagonals",
+  topHide: 'Hide the header (it comes back when you touch the pink strip)',
   pagesTitle: 'Pages', pinnedPages: '★ Pinned', otherPages: 'Other pages', filterPages: 'Filter pages…', toggleSide: 'Show / hide the pages panel', hideSide: 'Hide the pages panel',
   allPages: 'All pages', pinTab: 'Pin to the top of the panel', unpinTab: 'Unpin', nTools: '{n} tool(s)', openedOn: 'opened on', noPageFound: 'No page found.',
   pageSearchPh: 'Search for a page (name, date, content)…', sortBy: 'Sort', sort_recent: 'Recently opened', sort_name: 'Name A → Z', sort_nameDesc: 'Name Z → A', sort_order: 'Tab order',

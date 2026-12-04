@@ -5252,6 +5252,11 @@ function applyTop() {
   const box = document.querySelector('.top-actions'); if (!box) return;
   let b = $('#topPin');
   if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'topPin'; b.className = 'top-btn top-pin'; b.onclick = () => { S.topAuto = S.topAuto === false; save(); applyTop(); }; box.insertBefore(b, box.firstChild); }
+  let h = $('#topHide');
+  if (!h) { h = document.createElement('button'); h.type = 'button'; h.id = 'topHide'; h.className = 'top-btn top-pin'; h.innerHTML = DOCK_SVG(true); h.title = T('topHide'); h.setAttribute('aria-label', T('topHide'));
+    h.onclick = e => { e.stopPropagation(); if (S.topAuto === false) { S.topAuto = true; save(); applyTop(); } clearTimeout(topIdle); topIdle = null; document.activeElement && document.activeElement.blur(); document.body.classList.add('top-away'); };
+    box.insertBefore(h, b.nextSibling); }
+  h.title = T('topHide'); h.setAttribute('aria-label', T('topHide'));
   const auto = topAutoOn();
   b.innerHTML = PIN_SVG; b.setAttribute('aria-pressed', String(!auto)); b.title = auto ? T('topPinOff') : T('topPinOn'); b.setAttribute('aria-label', b.title);
   document.body.classList.toggle('top-auto', auto);
