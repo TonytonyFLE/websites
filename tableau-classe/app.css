@@ -1679,3 +1679,71 @@ body.dock-auto.dock-away::after { content: ''; position: fixed; left: 50%; botto
 .cam-off { grid-area: 1 / 1; position: relative; z-index: 1; text-align: center; padding: 12px; color: var(--d-blanc); }
 .cam-off .lbl-s { color: #ddd; max-width: 34em; margin: 8px auto 0; }
 .w[data-type="cam"] .w-body { overflow: hidden; }
+
+/* v1.49 : exercice « Placer sur une image » */
+.pn-empty { min-height: 160px; }
+.ve-pins { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 34%); gap: 10px; min-height: 0; flex: 1; overflow: hidden; }
+@container (max-width: 560px) { .ve-pins { grid-template-columns: 1fr; overflow: auto; } }
+.pn-wrap { min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.pn-stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; user-select: none; -webkit-user-select: none; }
+.pn-stage img { display: block; max-width: 100%; max-height: min(62cqh, 900px); border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.ve-pins .pn-stage img { max-height: max(140px, calc(100cqh - 230px)); }
+.ex-pins .pn-stage img { max-height: max(140px, calc(100cqh - 150px)); }
+.pn-stage.is-edit { cursor: crosshair; }
+.pn-list { overflow: auto; align-content: start; }
+.pn-dot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 3px solid var(--d-rot); background: var(--d-blanc); box-shadow: 0 1px 5px rgba(0,0,0,.35); font: 700 13px/1 var(--d-font, inherit); color: var(--d-schwarz, #000); display: grid; place-items: center; padding: 0; cursor: pointer; z-index: 1; }
+.pn-dot.is-edit { cursor: grab; touch-action: none; background: var(--d-gelb); border-color: var(--d-schwarz, #000); }
+.pn-stage.is-aim .pn-dot:not(.is-full) { animation: pnPulse 1s ease-in-out infinite; }
+@keyframes pnPulse { 50% { transform: scale(1.25); } }
+.pn-dot.is-full { background: var(--d-rot); }
+.pn-dot.is-ok { background: var(--d-gruen); border-color: var(--d-gruen); }
+.pn-dot.is-ko { background: var(--d-orange); border-color: var(--d-orange); }
+.pn-tw { position: absolute; width: 0; height: 0; z-index: 2; pointer-events: none; }
+.pn-tag { position: absolute; left: 16px; top: -14px; white-space: nowrap; line-height: 1.2; font-weight: 700; font-size: 15px; background: var(--d-blanc); color: #000; border: 2px solid var(--d-rot); border-radius: 999px; padding: 4px 10px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.pn-tag.is-l { left: auto; right: 16px; }
+.pn-tag.is-ok { border-color: var(--d-gruen); background: #eef7e2; }
+.pn-tag.is-ko { border-color: var(--d-orange); background: #fff1e0; }
+.pn-tag.is-sol { border-color: var(--d-blau); background: #e5f5fa; }
+.ex-pins { display: flex; flex-direction: column; gap: 10px; align-items: stretch; height: 100%; min-height: 0; }
+.pn-bank { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.pn-chip.is-sel { outline: 3px solid var(--d-rot); outline-offset: 1px; }
+.ex-pins .pn-wrap { flex: 1; }
+.pn-cred { margin: 0; font-size: 11px; text-align: right; }
+
+/* v1.49 : exercice « Vidéo avec questions » */
+.vx { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; }
+.vx .ex-head { flex-wrap: wrap; }
+.vx-url { flex: 1 1 200px; min-width: 0; }
+.vx-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(220px, 1fr); gap: 10px; }
+@container (max-width: 620px) { .vx-main:not(.is-play) { grid-template-columns: 1fr; overflow: auto; } .vx-main:not(.is-play) .vx-stage { min-height: 180px; } }
+.vx-main.is-play { grid-template-columns: 1fr; position: relative; }
+.vx-stage { position: relative; min-height: 0; background: #000; border-radius: 10px; overflow: hidden; display: flex; }
+.vx-stage .big { background: var(--d-gris1); width: 100%; }
+.vx-stage iframe, .vx-stage video, .vx-stage > div:not(.big) { width: 100%; height: 100%; border: 0; display: block; }
+.vx-side { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.vx-list { display: flex; flex-direction: column; gap: 8px; }
+.vx-stop { border: 1px solid var(--d-gris2, #ccc); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; background: var(--d-blanc); }
+.vx-stop .ve-row { display: flex; align-items: center; gap: 6px; }
+.vx-t { width: 5.5em; text-align: center; font-variant-numeric: tabular-nums; }
+.vx-stop .ve-opts { grid-template-columns: 1fr 1fr; }
+.vx-q { position: absolute; inset: 0; background: rgba(0,0,0,.55); display: grid; place-items: center; padding: 14px; z-index: 3; border-radius: 10px; }
+.vx-card { background: var(--d-blanc); color: #000; border-radius: 14px; padding: 16px 18px; width: min(560px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+.vx-qq { font-size: 1.15em; }
+.vx-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@container (max-width: 420px) { .vx-opts { grid-template-columns: 1fr; } }
+.vx-opt { display: flex; align-items: center; gap: 8px; text-align: left; border: 2px solid transparent; border-radius: 10px; padding: 10px 12px; font: inherit; font-weight: 700; color: #000; cursor: pointer; }
+.vx-opt.c0 { background: var(--d-blau); } .vx-opt.c1 { background: var(--d-gelb); } .vx-opt.c2 { background: var(--d-gruen); } .vx-opt.c3 { background: var(--d-orange); } .vx-opt.c4 { background: var(--d-pink); } .vx-opt.c5 { background: var(--d-gris1); }
+.vx-opt.is-on { border-color: #000; box-shadow: inset 0 0 0 2px #fff; }
+.vx-opt.is-ok { outline: 4px solid var(--d-gruen); outline-offset: 2px; }
+.vx-opt.is-ko { opacity: .55; text-decoration: line-through; }
+.vx-opt:disabled { cursor: default; }
+.vx-in { font-size: 1.1em; }
+.vx-in.is-ok { border-color: var(--d-gruen); } .vx-in.is-ko { border-color: var(--d-orange); }
+.vx-fb { margin: 0; font-weight: 700; } .vx-fb.is-ok { color: #2e6b12; } .vx-fb.is-ko { color: #9a4a00; }
+.vx-dots { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.vx-dot { min-width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--d-blanc); border: 2px solid var(--d-gris3, #999); color: #000; padding: 0 6px; }
+.vx-dot.is-cur { border-color: var(--d-rot); }
+.vx-dot.is-ok { background: var(--d-gruen); border-color: var(--d-gruen); }
+.vx-dot.is-ko { background: var(--d-orange); border-color: var(--d-orange); }
+.vx-dot.is-done { background: var(--d-gris1); }
+.vx-err { margin: 0; }
