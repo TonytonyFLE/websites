@@ -92,6 +92,33 @@ function embedSrc(raw) {
   if (h === 'learningapps.org' && (id = u.pathname.match(/^\/(\d+)/))) return `https://learningapps.org/watch?app=${id[1]}`;
   return u.href;
 }
+/* Cartes secrètes : petite page s/ qui lit le contenu dans le # (rien n'est envoyé à un serveur ;
+   brouillage XOR simple pour qu'un coup d'œil sur le lien ne dévoile pas le mot) */
+function secretURL(o) {
+  const k = new TextEncoder().encode('tableau-classe-secret'), u = new TextEncoder().encode(JSON.stringify(o));
+  let bin = ''; u.forEach((x, i) => { bin += String.fromCharCode(x ^ k[i % k.length]); });
+  return new URL('s/', document.baseURI).href + '#' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function qrSVG(text) {
+  return loadVendor('qrcode.js', 'qrcode').then(QR => {
+    const q = QR(0, 'L'); q.addData(unescape(encodeURIComponent(text))); q.make();
+    const n = q.getModuleCount(), m = 2; let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+    return `<svg viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  });
+}
+/* cartes à découper (A4) : html déjà échappé */
+function printCards(html, title, css) {
+  const base = location.href.replace(/[^/]*$/, '');
+  const doc = `<!doctype html><html lang="${S.lang}"><head><meta charset="utf-8"><title>${esc(title || '')}</title><link rel="stylesheet" href="${base}fonts/fonts.css">
+  <style>@page{size:A4;margin:10mm}body{font-family:"Atkinson Hyperlegible Next",Verdana,sans-serif;color:#000;margin:0}h1{font-size:14pt;margin:0 0 6mm}
+  .pc{display:grid;grid-template-columns:repeat(3,1fr);gap:0}.pc>div{border:1px dashed #999;padding:5mm;break-inside:avoid;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3mm;min-height:60mm}
+  .pc svg{width:34mm;height:34mm}.pc .n{font-weight:700;font-size:13pt}.pc .s{font-size:9pt;color:#444}.pc .w{font-weight:700;font-size:18pt}.pc .fold{width:100%;border-top:1px dotted #000;font-size:7pt;color:#666;padding-top:1mm}${css || ''}</style></head>
+  <body><h1>${esc(title || '')}</h1>${html}</body></html>`;
+  const fr = $('#printFrame');
+  fr.onload = () => { setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { console.error(e); } }, 400); fr.onload = null; };
+  fr.srcdoc = doc;
+}
 /* Vidéo avec questions : lien YouTube (API IFrame, chargée seulement à l'usage, youtube-nocookie) ou fichier vidéo https (.mp4, .webm…) */
 function vidSrc(raw) {
   const url = String(raw || '').trim(); if (!url) return null;
@@ -3049,7 +3076,7 @@ const WIDGETS = {
 
   /* ----- L'imposteur (façon Undercover) : chacun voit son mot en secret, l'imposteur a un mot voisin, Mr White n'en a pas ----- */
   spy: {
-    glyph: '🕵', w: 720, h: 460, sets: true, init: () => ({ text: '', listId: '', classId: '', n: 6, nImp: 1, white: false, used: [], g: null }),
+    glyph: '🕵', w: 720, h: 460, sets: true, init: () => ({ text: '', listId: '', classId: '', n: 6, nImp: 1, white: false, dist: 'pass', used: [], g: null }),
     mount(b, wd) {
       const st = wd.state;
       const pairs = () => listCards(listById(st.listId) ? listById(st.listId).text : st.text).filter(p => p.f && p.b);
@@ -3062,8 +3089,15 @@ const WIDGETS = {
         const n = names.length, nImp = Math.max(1, Math.min(st.nImp, Math.floor((n - 1) / 2))), white = st.white && n >= 4;
         const roles = shuffleCopy([...Array(nImp).fill('i'), ...(white ? ['w'] : []), ...Array(Math.max(0, n - nImp - (white ? 1 : 0))).fill('c')]);
         const order = shuffleCopy(names.map((_, i) => i)); if (roles[order[0]] === 'w' && order.length > 1) order.push(order.shift()); // Mr White ne commence jamais
-        st.g = { pl: names.map((nm, i) => ({ n: nm, r: roles[i] })), w: pr, step: 'deal', d: 0, show: false, order, out: [], win: null, guess: false };
+        st.g = { pl: names.map((nm, i) => ({ n: nm, r: roles[i] })), w: pr, step: 'deal', d: 0, show: false, order, out: [], win: null, guess: false, all: false };
+        if (st.dist === 'print') { st.g.step = 'play'; printSpy(st.g); }
       }
+      const wordOf = (g, p) => p.r === 'w' ? null : p.r === 'i' ? g.w[1] : g.w[0];
+      const secret = (g, i) => secretURL({ t: 'w', n: g.pl[i].n, w: wordOf(g, g.pl[i]), l: S.lang, z: uid().slice(0, 4) });
+      function printSpy(g) {
+        printCards(`<div class="pc">${g.pl.map(p => `<div><span class="n">${esc(p.n)}</span><span class="s">${T('spyPrintFold')}</span><span class="fold">✂ · · · · · · · · · · · · · ·</span>${wordOf(g, p) ? `<span class="s">${T('spyYourWord')}</span><span class="w">${esc(wordOf(g, p))}</span>` : `<span class="w">${T('spyWhite')}</span><span class="s">${T('spyNoWord')}</span>`}</div>`).join('')}</div>`, T('w_spy'));
+      }
+      function fillQR() { b.querySelectorAll('[data-qr]').forEach(x => { const g = st.g; if (!g || !g.pl[+x.dataset.qr]) return; qrSVG(secret(g, +x.dataset.qr)).then(v => { x.innerHTML = v; }).catch(() => { x.textContent = T('qrFail'); }); }); }
       const alive = g => g.pl.map((_, i) => i).filter(i => !g.out.includes(i));
       function checkWin(g) {
         const A = alive(g), bad = A.filter(i => g.pl[i].r !== 'c').length, good = A.length - bad;
@@ -3080,12 +3114,21 @@ const WIDGETS = {
             <div class="row spy-row"><label class="field"><span>${T('spyPlayers')}</span><select class="inp" data-role="classId"><option value="">${T('spyNumbers')}</option>${S.classes.map(c => `<option value="${c.id}" ${c.id === st.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
               ${st.classId ? '' : `<label class="field"><span>${T('spyHowMany')}</span><input class="inp" type="number" min="3" max="30" value="${st.n}" data-role="n" style="width:5em"></label>`}
               <label class="field"><span>${T('spyImps')}</span><select class="inp" data-role="nImp">${[1, 2, 3].map(x => `<option ${x === st.nImp ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-              <label class="chk" title="${T('spyWhiteHint')}"><input type="checkbox" data-role="white" ${st.white ? 'checked' : ''}> ${T('spyWhite')}</label>
+              <label class="chk" title="${T('spyWhiteHint')}"><input type="checkbox" data-role="white" ${st.white ? 'checked' : ''}> ${T('spyWhite')}</label></div>
+            <div class="row spy-row"><span class="lbl-s">${T('spyDist')}</span><div class="seg-s" role="group" aria-label="${T('spyDist')}">${['pass', 'qr', 'print'].map(k => `<button data-dist="${k}" aria-pressed="${(st.dist || 'pass') === k}" title="${T('spyDistH_' + k)}">${T('spyDist_' + k)}</button>`).join('')}</div>
               <span style="flex:1"></span><button class="btn" data-act="deal" ${P.length ? '' : 'disabled'}>${T('spyStart')} (${P.length})</button></div></div>`;
           return;
         }
+        if (g.step === 'deal' && st.dist === 'qr') {
+          if (g.all) { b.innerHTML = `<div class="spy-qrs"><div class="spy-qgrid">${g.pl.map((p, i) => `<figure><div class="spy-qr" data-qr="${i}"></div><figcaption>${esc(p.n)}</figcaption></figure>`).join('')}</div>
+            <div class="ctl"><span class="lbl-s">${T('spyQrAll')}</span><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-act="qrOne">${T('spyQrOne')}</button><button class="btn" data-act="qrDone">${T('spyQrDone')} →</button></div></div>`; fillQR(); return; }
+          const p = g.pl[g.d];
+          b.innerHTML = `<div class="spy-deal is-qr"><span class="lbl-s">${g.d + 1} / ${g.pl.length}</span><b class="spy-name">${esc(p.n)}</b><div class="spy-qr is-big" data-qr="${g.d}"></div><span class="lbl-s">${T('spyQrScan')}</span>
+            <div class="ctl"><button class="btn btn--ghost btn--s" data-act="qrAll">${T('spyQrGrid')}</button><span style="flex:1"></span><button class="btn" data-act="hide">${g.d + 1 < g.pl.length ? T('spyNext') + ' →' : T('spyQrDone') + ' →'}</button></div></div>`;
+          fillQR(); return;
+        }
         if (g.step === 'deal') {
-          const p = g.pl[g.d], word = p.r === 'w' ? null : p.r === 'i' ? g.w[1] : g.w[0];
+          const p = g.pl[g.d], word = wordOf(g, p);
           b.innerHTML = `<div class="spy-deal"><span class="lbl-s">${g.d + 1} / ${g.pl.length}</span><b class="spy-name">${esc(p.n)}</b>
             ${g.show ? `<div class="spy-card is-up">${word ? `<span class="lbl-s">${T('spyYourWord')}</span><b>${esc(word)}</b>` : `<b>${T('spyWhite')}</b><span class="lbl-s">${T('spyNoWord')}</span>`}</div><button class="btn" data-act="hide">${T('spyHide')} →</button>`
               : `<button class="spy-card" data-act="show"><span>👁</span><span>${T('spyTap')}</span></button><span class="lbl-s">${T('spyPass')}</span>`}</div>`;
@@ -3097,10 +3140,11 @@ const WIDGETS = {
           ${g.guess ? `<div class="row spy-guess"><b>${T('spyWhite')}</b><button class="btn" data-act="wRight">${T('spyGuessOk')}</button><button class="btn btn--ghost" data-act="wWrong">${T('spyGuessNo')}</button></div>` : ''}
           <ol class="spy-list">${g.order.map((i, k) => { const p = g.pl[i], out = g.out.includes(i), showR = out || g.step === 'end';
             return `<li class="${out ? 'is-out' : ''} ${showR ? 'r-' + p.r : ''}"><span class="spy-k">${k + 1}</span><span class="spy-n">${esc(p.n)}</span>${showR ? `<span class="spy-r">${T(ROLE[p.r])}</span>` : ''}${!out && g.step !== 'end' && !g.guess ? `<button class="btn btn--ghost btn--s" data-out="${i}">${T('spyVote')}</button>` : ''}</li>`; }).join('')}</ol>
-          <div class="ctl"><span class="lbl-s">${A.length} ${T('spyAlive')}</span><span style="flex:1"></span>${g.step === 'end' ? `<button class="btn" data-act="deal">${T('spyAgain')}</button>` : ''}<button class="btn btn--ghost btn--s" data-act="setup">${T('spySetup')}</button></div></div>`;
+          <div class="ctl"><span class="lbl-s">${A.length} ${T('spyAlive')}</span><span style="flex:1"></span>${g.step !== 'end' && st.dist === 'qr' ? `<button class="btn btn--ghost btn--s" data-act="qrAll">QR</button>` : ''}${g.step !== 'end' && st.dist === 'print' ? `<button class="btn btn--ghost btn--s" data-act="reprint">${T('spyReprint')}</button>` : ''}${g.step === 'end' ? `<button class="btn" data-act="deal">${T('spyAgain')}</button>` : ''}<button class="btn btn--ghost btn--s" data-act="setup">${T('spySetup')}</button></div></div>`;
       }
       b.addEventListener('click', e => {
-        const o = e.target.closest('[data-out]'), g = st.g;
+        const o = e.target.closest('[data-out]'), g = st.g, ds = e.target.closest('[data-dist]');
+        if (ds) { st.dist = ds.dataset.dist; save(); render(); return; }
         if (o && g) { const i = +o.dataset.out; g.out.push(i); if (g.pl[i].r === 'w') g.guess = true; else checkWin(g); save(); render(); return; }
         const a = e.target.closest('[data-act]'); if (!a) return; const k = a.dataset.act;
         if (k === 'csvEx') { const csv = '﻿' + [[T('spyCivil'), T('spyImp')], ['chat', 'chien'], ['plage', 'piscine'], ['café', 'thé'], ['train', 'bus'], ['pomme', 'poire']].map(r => r.join(';')).join('\r\n') + '\r\n'; const x = document.createElement('a'); x.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); x.download = 'imposteur-exemple.csv'; document.body.appendChild(x); x.click(); setTimeout(() => { URL.revokeObjectURL(x.href); x.remove(); }, 1000); return; }
@@ -3110,6 +3154,10 @@ const WIDGETS = {
         if (k === 'wRight' && g) { g.guess = false; g.win = 'w'; g.step = 'end'; save(); render(); return; }
         if (k === 'wWrong' && g) { g.guess = false; checkWin(g); save(); render(); return; }
         if (k === 'setup') { st.g = null; save(); render(); }
+        if (k === 'qrAll' && g) { g.step = 'deal'; g.all = true; save(); render(); }
+        if (k === 'qrOne' && g) { g.all = false; save(); render(); }
+        if (k === 'qrDone' && g) { g.all = false; g.step = 'play'; save(); render(); }
+        if (k === 'reprint' && g) printSpy(g);
       });
       b.addEventListener('input', e => { if (e.target.dataset.role === 'text') { st.text = e.target.value.slice(0, 20000); save(); const d = $('[data-act=deal]', b); if (d) { const n = pairs().length; d.textContent = `${T('spyStart')} (${n})`; d.disabled = !n; } } });
       b.addEventListener('change', e => {
@@ -3118,6 +3166,210 @@ const WIDGETS = {
         if (r === 'white') st.white = e.target.checked; else if (r === 'n') st.n = Math.max(3, Math.min(30, +e.target.value || 6)); else if (r === 'nImp') st.nImp = +e.target.value; else st[r] = e.target.value;
         save(); render();
       });
+      render();
+    }
+  },
+
+  /* ----- Quiz Jeopardy : catégories × points, équipes ----- */
+  jeo: {
+    glyph: '?$', w: 900, h: 560, sets: true, init: () => ({ text: '', teams: 2, step: 100, sc: [0, 0], done: {}, cur: null, rev: false, turn: 0 }),
+    mount(b, wd, ctx) {
+      const st = wd.state; let editing = false;
+      const TC = ['blau', 'gelb', 'gruen', 'orange', 'pink', 'gris2'];
+      const parse = () => { // blocs « Catégorie » + lignes « question ; réponse », ou lignes « catégorie ; question ; réponse »
+        const cats = [], by = new Map(), add = (c, q, a) => { c = c.trim() || '?'; if (!by.has(c)) { by.set(c, { name: c, qs: [] }); cats.push(by.get(c)); } if (q.trim()) by.get(c).qs.push({ q: q.trim(), a: (a || '').trim() }); };
+        String(st.text || '').replace(/\r/g, '').split(/\n\s*\n/).forEach(bl => { const L = bl.split('\n').map(x => x.trim()).filter(Boolean); let cur = null;
+          L.forEach(l => { const f = l.split(/\s*[;\t]\s*/); if (f.length >= 3) add(f[0], f[1], f.slice(2).join(' ; ')); else if (f.length === 2) add(cur || '?', f[0], f[1]); else { cur = l; if (!by.has(l)) add(l, ''); } }); });
+        return cats.filter(c => c.qs.length).slice(0, 6).map(c => ({ name: c.name, qs: c.qs.slice(0, 6) }));
+      };
+      const fix = () => { st.teams = Math.max(1, Math.min(6, +st.teams || 2)); st.sc = Array.from({ length: st.teams }, (_, i) => +(st.sc || [])[i] || 0); st.done = st.done || {}; };
+      function render() {
+        fix(); const C = parse(), rows = Math.max(0, ...C.map(c => c.qs.length)), pts = r => (r + 1) * (+st.step || 100);
+        if (editing || !C.length) {
+          b.innerHTML = `<div class="jeo-edit"><p class="lbl-s">${T('jeoHelp')}</p><textarea class="inp jeo-ta" data-role="text" placeholder="${T('jeoPh')}" spellcheck="false">${esc(st.text)}</textarea>
+            <div class="row"><label class="btn btn--ghost btn--s">CSV<input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden data-role="csv"></label><button class="btn btn--ghost btn--s" data-act="csvEx">${T('csvEx')}</button>
+              <label class="field"><span>${T('scTeams')}</span><select class="inp" data-role="teams">${[1, 2, 3, 4, 5, 6].map(x => `<option ${x === st.teams ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+              <label class="field"><span>${T('jeoStep')}</span><select class="inp" data-role="step">${[1, 10, 100].map(x => `<option ${x === +st.step ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+              <span style="flex:1"></span><button class="btn btn--ghost btn--s" data-act="reset">${T('scZero')}</button><button class="btn" data-act="ok" ${C.length ? '' : 'disabled'}>${T('jeoPlay')} (${C.length} × ${rows})</button></div></div>`;
+          return;
+        }
+        const teams = st.sc.map((v, i) => `<div class="jeo-team jc-${TC[i]} ${st.turn === i ? 'is-turn' : ''}"><button class="jeo-tn" data-turn="${i}" title="${T('jeoTurn')}">${T('team')} ${i + 1}</button><b>${v}</b><button class="jeo-adj" data-adj="${i}:-1" aria-label="−">−</button><button class="jeo-adj" data-adj="${i}:1" aria-label="+">+</button></div>`).join('');
+        if (st.cur) {
+          const [ci, qi] = st.cur, c = C[ci], x = c && c.qs[qi]; if (!x) { st.cur = null; render(); return; }
+          b.innerHTML = `<div class="jeo-q"><div class="jeo-qh"><span>${esc(c.name)}</span><b>${pts(qi)}</b></div><div class="jeo-qt">${esc(x.q)}</div>
+            ${st.rev ? `<div class="jeo-qa">${esc(x.a || '—')}</div><div class="jeo-win">${st.sc.map((_, i) => `<button class="btn jeo-give jc-${TC[i]}" data-give="${i}">${T('team')} ${i + 1} +${pts(qi)}</button>`).join('')}<button class="btn btn--ghost" data-give="-1">${T('jeoNobody')}</button></div>`
+              : `<div class="jeo-win"><button class="btn btn--ghost btn--s" data-act="back">← ${T('jeoBack')}</button><button class="btn" data-act="rev">${T('jeoShow')}</button></div>`}
+            <div class="jeo-teams">${teams}</div></div>`;
+          return;
+        }
+        b.innerHTML = `<div class="jeo"><div class="jeo-grid" style="--cols:${C.length};--rows:${rows}">${C.map((c, ci) => `<div class="jeo-cat jc-${['blau', 'gelb', 'gruen', 'orange', 'pink', 'gris2'][ci]}">${esc(c.name)}</div>`).join('')}
+          ${Array.from({ length: rows }, (_, r) => C.map((c, ci) => { const k = ci + '-' + r, d = st.done[k]; if (!c.qs[r]) return '<span></span>';
+            return d === undefined ? `<button class="jeo-tile" data-q="${ci}:${r}">${pts(r)}</button>` : `<button class="jeo-tile is-done" data-q="${ci}:${r}" title="${T('jeoAgain')}">${d >= 0 ? `<span class="jeo-dot jc-${TC[d]}">${d + 1}</span>` : '·'}</button>`; }).join('')).join('')}</div>
+          <div class="jeo-teams">${teams}</div></div>`;
+      }
+      ctx.onSets = () => { editing = !editing; render(); };
+      b.addEventListener('click', e => {
+        const t = e.target, q = t.closest('[data-q]'), gv = t.closest('[data-give]'), adj = t.closest('[data-adj]'), tu = t.closest('[data-turn]'), a = t.closest('[data-act]');
+        if (q) { const [ci, r] = q.dataset.q.split(':').map(Number); const k = ci + '-' + r; if (st.done[k] !== undefined) { const d = st.done[k]; if (d >= 0) st.sc[d] -= (r + 1) * (+st.step || 100); delete st.done[k]; save(); render(); return; } st.cur = [ci, r]; st.rev = false; save(); render(); return; }
+        if (gv && st.cur) { const i = +gv.dataset.give, [ci, r] = st.cur; if (i >= 0) { st.sc[i] += (r + 1) * (+st.step || 100); st.turn = i; } else st.turn = (st.turn + 1) % st.teams; st.done[ci + '-' + r] = i; st.cur = null; st.rev = false; save(); render(); return; }
+        if (adj) { const [i, sg] = adj.dataset.adj.split(':').map(Number); st.sc[i] += sg * (+st.step || 100); save(); render(); return; }
+        if (tu) { st.turn = +tu.dataset.turn; save(); render(); return; }
+        if (!a) return; const k = a.dataset.act;
+        if (k === 'rev') { st.rev = true; save(); render(); }
+        if (k === 'back') { st.cur = null; save(); render(); }
+        if (k === 'ok') { editing = false; render(); }
+        if (k === 'reset') confirmBox(T('jeoResetQ'), () => { st.sc = st.sc.map(() => 0); st.done = {}; st.cur = null; st.turn = 0; save(); render(); });
+        if (k === 'csvEx') { const csv = '﻿' + [[T('jeoCat'), T('veQuestion'), T('veAnswer')], ['Vocabulaire', 'Le contraire de « grand »', 'petit'], ['Vocabulaire', 'Un fruit jaune et long', 'la banane'], ['Grammaire', 'Le passé composé de « aller » (je)', 'je suis allé(e)'], ['Grammaire', 'Le pluriel de « un cheval »', 'des chevaux'], ['Culture', 'La capitale de la Suisse', 'Berne'], ['Culture', 'Combien de langues nationales en Suisse ?', '4']].map(r => r.join(';')).join('\r\n') + '\r\n'; const x = document.createElement('a'); x.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); x.download = 'jeopardy-exemple.csv'; document.body.appendChild(x); x.click(); setTimeout(() => { URL.revokeObjectURL(x.href); x.remove(); }, 1000); }
+      });
+      b.addEventListener('input', e => { if (e.target.dataset.role === 'text') { st.text = e.target.value.slice(0, 20000); save(); const C = parse(), ok = $('[data-act=ok]', b); if (ok) { ok.disabled = !C.length; ok.textContent = `${T('jeoPlay')} (${C.length} × ${Math.max(0, ...C.map(c => c.qs.length))})`; } } });
+      b.addEventListener('change', e => { const r = e.target.dataset.role;
+        if (r === 'csv' && e.target.files[0]) { readTextFile(e.target.files[0]).then(t => { const R = csvRows(t).filter(x => x[0] && x[1]); if (R.length && /cat|kateg|question|frage/i.test(R[0].join(' '))) R.shift(); st.text = R.map(x => x.map(y => String(y).trim()).join(' ; ')).join('\n'); save(); render(); }); }
+        if (r === 'teams') { st.teams = +e.target.value; fix(); save(); render(); }
+        if (r === 'step') { st.step = +e.target.value; save(); render(); } });
+      render();
+    }
+  },
+
+  /* ----- Devine le mot : Tabou, Time's Up (3 manches), Devine-tête (chaise chaude) ----- */
+  guess: {
+    glyph: '🙊', w: 720, h: 480, sets: true, init: () => ({ text: '', listId: '', mode: 'tabou', sec: 60, teams: 2, sc: [0, 0], g: null }),
+    mount(b, wd, ctx) {
+      const st = wd.state; let editing = false, tick = null;
+      const TC = ['blau', 'gelb', 'gruen', 'orange', 'pink', 'gris2'];
+      const cards = () => { const l = listById(st.listId); return (l ? listCards(l.text).map(c => ({ w: c.f, x: c.b ? c.b.split(/\s*[,/]\s*/).filter(Boolean) : [] }))
+        : String(st.text || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => { const [w, ...r] = x.split(/\s*[;\t]\s*/); return { w, x: r.join(',').split(/\s*,\s*/).map(y => y.trim()).filter(Boolean) }; })).filter(c => c.w).slice(0, 300); };
+      const ROUNDS = ['guR1', 'guR2', 'guR3'];
+      const left = () => { const g = st.g; if (!g) return 0; return g.endAt ? Math.max(0, (g.endAt - Date.now()) / 1000) : g.left; };
+      function newGame() { const C = cards(); st.sc = Array.from({ length: st.teams }, () => 0); st.g = { pile: shuffleCopy(C.map((_, i) => i)), all: C.length, round: 0, turn: 0, step: 'ready', endAt: null, left: st.sec, got: [], cur: null }; }
+      function draw(g) { g.cur = g.pile.length ? g.pile.shift() : null; }
+      function endTurn(g) { g.endAt = null; clearInterval(tick); tick = null; if (g.cur !== null) { g.pile.push(g.cur); g.cur = null; } g.step = 'sum'; }
+      function nextTurn(g) {
+        g.turn = (g.turn + 1) % st.teams; g.got = []; g.left = st.sec;
+        if (!g.pile.length) { if (st.mode === 'timesup' && g.round < 2) { g.round++; g.pile = shuffleCopy(cards().map((_, i) => i)); g.step = 'round'; return; } g.step = 'end'; return; }
+        g.step = 'ready';
+      }
+      function render() {
+        clearInterval(tick); tick = null;
+        const C = cards(), g = st.g, lists = S.lists || [];
+        if (editing || !C.length || !g) {
+          b.innerHTML = `<div class="gu-edit"><div class="seg-s" role="group" aria-label="${T('guMode')}">${['tabou', 'timesup', 'heads'].map(k => `<button data-mode="${k}" aria-pressed="${st.mode === k}" title="${T('guModeH_' + k)}">${T('guMode_' + k)}</button>`).join('')}</div>
+            <p class="lbl-s">${T('guModeH_' + st.mode)}</p>
+            <div class="row"><select class="inp" data-role="listId" aria-label="${T('myLists')}"><option value="">${T('listHere')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
+            ${listById(st.listId) ? `<p class="lbl-s">${T('guListHint')}</p>` : `<textarea class="inp gu-ta" data-role="text" placeholder="${T(st.mode === 'tabou' ? 'guPhTabou' : 'guPh')}" spellcheck="false">${esc(st.text)}</textarea>`}
+            <div class="row"><label class="field"><span>${T('scTeams')}</span><select class="inp" data-role="teams">${[1, 2, 3, 4].map(x => `<option ${x === st.teams ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+              <label class="field"><span>${T('guSec')}</span><select class="inp" data-role="sec">${[30, 45, 60, 90, 120].map(x => `<option ${x === +st.sec ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+              <span style="flex:1"></span><button class="btn" data-act="new" ${C.length ? '' : 'disabled'}>${T('guNew')} (${C.length})</button></div></div>`;
+          return;
+        }
+        const team = i => `<span class="gu-chip jc-${TC[i]}">${T('team')} ${i + 1}</span>`;
+        const scores = `<div class="jeo-teams">${st.sc.map((v, i) => `<div class="jeo-team jc-${TC[i]} ${g.turn === i && g.step !== 'end' ? 'is-turn' : ''}"><span class="jeo-tn">${T('team')} ${i + 1}</span><b>${v}</b></div>`).join('')}</div>`;
+        const roundLbl = st.mode === 'timesup' ? `<span class="gu-round">${T('guRound')} ${g.round + 1} / 3 · ${T(ROUNDS[g.round])}</span>` : '';
+        if (g.step === 'ready' || g.step === 'round') {
+          b.innerHTML = `<div class="gu-mid">${g.step === 'round' ? `<b class="gu-big">${T('guRound')} ${g.round + 1}</b><p>${T(ROUNDS[g.round] + 'H')}</p>` : roundLbl}
+            <p class="gu-who">${team(g.turn)} ${T('guReady')}</p><p class="lbl-s">${T('guHot_' + st.mode)}</p><span class="lbl-s">${g.pile.length} ${T('guLeft')}</span>
+            <button class="btn gu-go" data-act="go">▶ ${T('guGo')} (${fmtMS(st.sec)})</button>${scores}<div class="ctl"><span style="flex:1"></span><button class="btn btn--ghost btn--s" data-act="stop">${T('guStop')}</button></div></div>`;
+          return;
+        }
+        if (g.step === 'play') {
+          const c = C[g.cur]; if (!c) { endTurn(g); save(); render(); return; }
+          b.innerHTML = `<div class="gu-play ${st.mode === 'heads' ? 'is-heads' : ''}"><div class="gu-top">${team(g.turn)}${roundLbl}<span style="flex:1"></span><b class="gu-time">${fmtMS(Math.ceil(left()))}</b></div>
+            <div class="gu-card"><b class="gu-word">${esc(c.w)}</b>${st.mode === 'tabou' && c.x.length ? `<ul class="gu-x">${c.x.slice(0, 6).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>
+            <div class="gu-btns"><button class="btn gu-ok" data-act="ok">✓ ${T('guOk')}</button><button class="btn btn--ghost" data-act="pass">⟳ ${T('guPass')}</button>${st.mode === 'tabou' ? `<button class="btn gu-ko" data-act="taboo">✗ ${T('guTaboo')}</button>` : ''}<button class="btn btn--ghost btn--s" data-act="pause" title="${T('pause')}">${g.endAt ? '❚❚' : '▶'}</button></div></div>`;
+          if (g.endAt) tick = setInterval(() => { const L = left(), el = $('.gu-time', b); if (el) { el.textContent = fmtMS(Math.ceil(L)); el.classList.toggle('is-low', L <= 10); } if (L <= 0) { beep(2); endTurn(st.g); save(); render(); } }, 250);
+          return;
+        }
+        if (g.step === 'sum') {
+          b.innerHTML = `<div class="gu-mid"><b class="gu-big">${team(g.turn)} +${g.got.length}</b><div class="gu-got">${g.got.map(i => `<span>${esc((C[i] || {}).w || '')}</span>`).join('') || `<span class="lbl-s">—</span>`}</div>${scores}
+            <button class="btn" data-act="next">${T('guNext')} →</button></div>`;
+          return;
+        }
+        const best = Math.max(...st.sc), win = st.sc.map((v, i) => v === best ? i : -1).filter(i => i >= 0);
+        b.innerHTML = `<div class="gu-mid"><b class="gu-big">🏆 ${win.map(team).join(' ')}</b>${scores}<div class="ctl"><button class="btn" data-act="new">${T('guAgain')}</button><button class="btn btn--ghost btn--s" data-act="stop">${T('guStop')}</button></div></div>`;
+      }
+      ctx.onSets = () => { editing = !editing; render(); };
+      b.addEventListener('click', e => {
+        const m = e.target.closest('[data-mode]'); if (m) { st.mode = m.dataset.mode; save(); render(); return; }
+        const a = e.target.closest('[data-act]'); if (!a) return; const k = a.dataset.act, g = st.g;
+        if (k === 'new') { newGame(); editing = false; save(); render(); return; }
+        if (k === 'stop') { st.g = null; save(); render(); return; }
+        if (!g) return;
+        if (k === 'go') { g.step = 'play'; g.left = st.sec; g.endAt = Date.now() + st.sec * 1000; g.got = []; draw(g); save(); render(); return; }
+        if (k === 'ok') { st.sc[g.turn] = (st.sc[g.turn] || 0) + 1; g.got.push(g.cur); g.cur = null; draw(g); if (g.cur === null) endTurn(g); save(); render(); return; }
+        if (k === 'pass') { if (g.pile.length) { g.pile.push(g.cur); draw(g); } save(); render(); return; }
+        if (k === 'taboo') { g.cur = null; draw(g); if (g.cur === null) endTurn(g); save(); render(); return; }
+        if (k === 'pause') { if (g.endAt) { g.left = left(); g.endAt = null; } else g.endAt = Date.now() + g.left * 1000; save(); render(); return; }
+        if (k === 'next') { nextTurn(g); save(); render(); }
+      });
+      b.addEventListener('input', e => { if (e.target.dataset.role === 'text') { st.text = e.target.value.slice(0, 20000); save(); const n = cards().length, bt = $('[data-act=new]', b); if (bt) { bt.disabled = !n; bt.textContent = `${T('guNew')} (${n})`; } } });
+      b.addEventListener('change', e => { const r = e.target.dataset.role; if (!r || r === 'text') return; st[r] = r === 'listId' ? e.target.value : +e.target.value; if (r === 'teams') st.sc = Array.from({ length: st.teams }, (_, i) => st.sc[i] || 0); save(); render(); });
+      render();
+      return () => clearInterval(tick);
+    }
+  },
+
+  /* ----- Bingo : cartes par QR code ou imprimées, le prof tire les mots (ou leurs définitions) ----- */
+  bingo: {
+    glyph: '▦★', w: 760, h: 480, sets: true, init: () => ({ text: '', listId: '', title: '', call: 'word', size: 4, n: 24, seed: '', drawn: [], cur: null, view: 'call' }),
+    mount(b, wd, ctx) {
+      const st = wd.state; let editing = false, check = '';
+      const items = () => { const l = listById(st.listId), seen = new Set(); return (l ? listCards(l.text).map(c => ({ w: c.f, d: c.b || '' }))
+        : String(st.text || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => { const [w, ...r] = x.split(/\s*[;\t]\s*/); return { w: (w || '').trim(), d: r.join(' ; ').trim() }; }))
+        .filter(x => x.w && !seen.has(x.w.toLowerCase()) && seen.add(x.w.toLowerCase())).slice(0, 200); };
+      const need = () => st.size * st.size - (st.size % 2 ? 1 : 0);
+      const rng = k => { let a = 0; for (const ch of st.seed + ':' + k) a = (Math.imul(a ^ ch.charCodeAt(0), 2654435761) >>> 0); return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+      function card(k) { // carte n° k : toujours la même pour une partie (graine)
+        const I = items(), r = rng(k), idx = I.map((_, i) => i);
+        for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+        const pick = idx.slice(0, need()).map(i => I[i].w); if (st.size % 2) pick.splice(Math.floor(pick.length / 2), 0, '★'); return pick;
+      }
+      const secret = k => secretURL({ t: 'b', w: card(k), c: k, title: st.title || T('w_bingo'), id: st.seed + '-' + k, l: S.lang });
+      function render() {
+        const I = items(), ok = I.length >= need();
+        if (editing || !st.seed || !ok) {
+          const lists = S.lists || [];
+          b.innerHTML = `<div class="gu-edit"><p class="lbl-s">${T('bgHelp')}</p>
+            <div class="row"><input class="inp" data-role="title" value="${esc(st.title)}" placeholder="${T('bgTitle')}" maxlength="60" style="flex:1"><select class="inp" data-role="listId" aria-label="${T('myLists')}"><option value="">${T('listHere')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
+            ${listById(st.listId) ? '' : `<textarea class="inp gu-ta" data-role="text" placeholder="${T('bgPh')}" spellcheck="false">${esc(st.text)}</textarea>`}
+            <div class="row"><label class="field"><span>${T('bgSize')}</span><select class="inp" data-role="size">${[3, 4, 5].map(x => `<option value="${x}" ${x === st.size ? 'selected' : ''}>${x} × ${x}</option>`).join('')}</select></label>
+              <label class="field"><span>${T('bgCall')}</span><select class="inp" data-role="call"><option value="word" ${st.call === 'word' ? 'selected' : ''}>${T('bgCallWord')}</option><option value="def" ${st.call === 'def' ? 'selected' : ''}>${T('bgCallDef')}</option></select></label>
+              <label class="field"><span>${T('bgCards')}</span><input class="inp" type="number" min="1" max="40" value="${st.n}" data-role="n" style="width:4.5em"></label>
+              <span style="flex:1"></span><span class="lbl-s">${I.length} / ${need()}+</span><button class="btn" data-act="new" ${ok ? '' : 'disabled'}>${T('bgNew')}</button></div></div>`;
+          return;
+        }
+        const tabs = `<div class="seg-s" role="group">${['call', 'qr', 'check'].map(k => `<button data-view="${k}" aria-pressed="${st.view === k}">${T('bgV_' + k)}</button>`).join('')}</div>`;
+        if (st.view === 'qr') {
+          b.innerHTML = `<div class="spy-qrs"><div class="ctl">${tabs}<span style="flex:1"></span><button class="btn btn--ghost btn--s" data-act="print">${T('bgPrint')}</button></div><div class="spy-qgrid">${Array.from({ length: st.n }, (_, i) => `<figure><div class="spy-qr" data-qr="${i + 1}"></div><figcaption>${T('bgCard')} ${i + 1}</figcaption></figure>`).join('')}</div><p class="lbl-s">${T('bgQrHint')}</p></div>`;
+          b.querySelectorAll('[data-qr]').forEach(x => qrSVG(secret(+x.dataset.qr)).then(v => { x.innerHTML = v; }).catch(() => { x.textContent = T('qrFail'); }));
+          return;
+        }
+        if (st.view === 'check') {
+          const k = Math.max(0, Math.min(st.n, +check || 0)), c = k ? card(k) : null, D = new Set(st.drawn.map(i => (I[i] || {}).w));
+          b.innerHTML = `<div class="bg-check"><div class="ctl">${tabs}<span style="flex:1"></span><label class="field"><span>${T('bgCard')}</span><input class="inp" type="number" min="1" max="${st.n}" value="${k || ''}" data-role="check" style="width:4.5em"></label></div>
+            ${c ? `<div class="bg-grid" style="--n:${st.size}">${c.map(w => `<span class="${w === '★' || D.has(w) ? 'is-on' : ''}">${esc(w)}</span>`).join('')}</div>` : `<p class="lbl-s">${T('bgCheckHint')}</p>`}</div>`;
+          return;
+        }
+        const cur = st.cur !== null && I[st.cur], left = I.length - st.drawn.length;
+        b.innerHTML = `<div class="bg-call"><div class="ctl">${tabs}<span style="flex:1"></span><span class="lbl-s">${st.drawn.length} / ${I.length}</span></div>
+          <div class="gu-card bg-cur">${cur ? `<b class="gu-word">${esc(st.call === 'def' && cur.d ? cur.d : cur.w)}</b>${st.call === 'def' && cur.d && st.rev ? `<span class="bg-ans">${esc(cur.w)}</span>` : ''}` : `<span class="lbl-s">${T('bgStart')}</span>`}</div>
+          <div class="gu-btns">${st.call === 'def' && cur && cur.d ? `<button class="btn btn--ghost" data-act="rev">${st.rev ? T('bgHide') : T('bgShowWord')}</button>` : ''}<button class="btn" data-act="draw" ${left ? '' : 'disabled'}>${T('bgDraw')}</button></div>
+          <div class="bg-hist">${st.drawn.slice().reverse().map(i => `<span>${esc((I[i] || {}).w || '')}</span>`).join('')}</div></div>`;
+      }
+      ctx.onSets = () => { editing = !editing; render(); };
+      b.addEventListener('click', e => {
+        const v = e.target.closest('[data-view]'); if (v) { st.view = v.dataset.view; save(); render(); return; }
+        const a = e.target.closest('[data-act]'); if (!a) return; const k = a.dataset.act, I = items();
+        if (k === 'new') { st.seed = uid().slice(0, 6); st.drawn = []; st.cur = null; st.rev = false; st.view = 'qr'; editing = false; save(); render(); }
+        if (k === 'draw') { const free = I.map((_, i) => i).filter(i => !st.drawn.includes(i)); if (!free.length) return; st.cur = free[Math.floor(Math.random() * free.length)]; st.drawn.push(st.cur); st.rev = false; save(); render(); }
+        if (k === 'rev') { st.rev = !st.rev; save(); render(); }
+        if (k === 'print') printCards(`<div class="pc">${Array.from({ length: st.n }, (_, i) => `<div><span class="n">${esc(st.title || T('w_bingo'))} · ${T('bgCard')} ${i + 1}</span><table class="bg"><tbody>${(c => Array.from({ length: st.size }, (_, r) => `<tr>${c.slice(r * st.size, r * st.size + st.size).map(w => `<td>${esc(w)}</td>`).join('')}</tr>`).join(''))(card(i + 1))}</tbody></table></div>`).join('')}</div>`, st.title || T('w_bingo'),
+          `.pc{grid-template-columns:repeat(2,1fr)}.pc>div{min-height:auto;padding:4mm}table.bg{border-collapse:collapse;width:100%;table-layout:fixed}table.bg td{border:1.5px solid #000;height:${st.size > 4 ? 13 : 16}mm;text-align:center;font-size:${st.size > 4 ? 8.5 : 10}pt;padding:1mm;overflow-wrap:anywhere}`);
+      });
+      b.addEventListener('input', e => { const r = e.target.dataset.role;
+        if (r === 'text') { st.text = e.target.value.slice(0, 20000); save(); const bt = $('[data-act=new]', b), n = items().length; if (bt) bt.disabled = n < need(); const c = bt && bt.previousElementSibling; if (c) c.textContent = `${n} / ${need()}+`; }
+        if (r === 'title') { st.title = e.target.value.slice(0, 60); save(); }
+        if (r === 'check') { check = e.target.value; render(); const f = $('[data-role=check]', b); if (f) { f.focus(); const L = f.value.length; try { f.setSelectionRange(L, L); } catch (err) { } } } });
+      b.addEventListener('change', e => { const r = e.target.dataset.role; if (!r || r === 'text' || r === 'title' || r === 'check') return;
+        if (r === 'listId' || r === 'call') st[r] = e.target.value; else if (r === 'n') st.n = Math.max(1, Math.min(40, +e.target.value || 24)); else st[r] = +e.target.value; save(); render(); });
       render();
     }
   },
@@ -3524,7 +3776,7 @@ const WIDGETS = {
 /* Code couleur des outils (validé par Tony le 01.12.2026) : chaque nouvel outil prend la couleur de sa famille */
 const CAT_COLOR = { clock: 'pink', timer: 'pink', stopwatch: 'pink', pomodoro: 'pink', countdown: 'pink', schedule: 'pink',
   roster: 'gruen', random: 'gruen', groups: 'gruen', seats: 'gruen', homework: 'gruen', plan: 'gruen',
-  exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb', score: 'gelb', bac: 'gelb', story: 'gelb', spy: 'gelb', kanban: 'gruen', exit: 'gruen', parking: 'orange', qr: 'orange',
+  exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb', score: 'gelb', bac: 'gelb', story: 'gelb', spy: 'gelb', jeo: 'gelb', guess: 'gelb', bingo: 'gelb', kanban: 'gruen', exit: 'gruen', parking: 'orange', qr: 'orange',
   text: 'blau', mind: 'blau', image: 'blau', pdf: 'blau', embed: 'blau', cam: 'blau',
   work: 'orange', light: 'orange', noise: 'orange', rec: 'orange', calc: 'orange', draw: 'orange' };
 /* Aperçu automatique (v1.43) : fond de la page + un bloc par outil, à sa place, couleur de sa famille, avec son icône.
@@ -4779,7 +5031,7 @@ function trameSnap(wd) {
 }
 /* Outils rangés en familles ; la barre du bas montre seulement les favoris + « Tous les outils » */
 const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'pomodoro', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'noise', 'poll', 'exit', 'parking', 'plan', 'kanban', 'homework', 'qr']],
-  ['act', ['flash', 'exo', 'goose', 'dice', 'story', 'bac', 'spy', 'score']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'cam', 'sticker', 'draw', 'rec', 'calc']]];
+  ['act', ['flash', 'exo', 'goose', 'dice', 'story', 'bac', 'spy', 'jeo', 'guess', 'bingo', 'score']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'cam', 'sticker', 'draw', 'rec', 'calc']]];
 const DEFAULT_FAV = ['clock', 'timer', 'random', 'groups', 'flash', 'exo', 'text', 'image'];
 const favs = () => SPACE ? STUDENT_TOOLS.filter(k => WIDGETS[k]) : (Array.isArray(S.favTools) ? S.favTools : DEFAULT_FAV).filter(k => WIDGETS[k]);
 const toolVis = k => { const d = WIDGETS[k]; return d.icon ? ICON(d.icon) : `<span class="glyph" aria-hidden="true">${d.glyph}</span>`; };
@@ -5038,7 +5290,7 @@ function saveAsTemplate(i) {
     const ok = () => {
       const name = inp.value.trim() || pageName(p, i);
       // l'état des widgets est copié, sauf les résultats du moment (tirages, votes, chronos en cours)
-      const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, exit: { counts: [0, 0, 0] }, parking: { qs: [] }, bac: { letter: '', used: [], endAt: null, left: null }, spy: { g: null, used: [] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, pomodoro: { endAt: null }, flash: { pos: 0, known: [], flipped: false } };
+      const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, exit: { counts: [0, 0, 0] }, parking: { qs: [] }, bac: { letter: '', used: [], endAt: null, left: null }, spy: { g: null, used: [] }, jeo: { sc: [], done: {}, cur: null, rev: false, turn: 0 }, guess: { sc: [], g: null }, bingo: { drawn: [], cur: null, seed: '' }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, pomodoro: { endAt: null }, flash: { pos: 0, known: [], flipped: false } };
       const widgets = p.widgets.map(w => [w.type, +(w.x / W).toFixed(3), +(w.y / H).toFixed(3), +(w.w / W).toFixed(3), +(w.h / H).toFixed(3), Object.assign(JSON.parse(JSON.stringify(w.state || {})), reset[w.type] || {}, w.color ? { _color: w.color } : {})]);
       S.templates = S.templates || []; S.templates.push({ id: uid(), name, bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, glass: p.glass || undefined, book: p.book || undefined, widgets, created: Date.now() });
       if (!save(true)) { S.templates.pop(); alertBox(T('storageFull')); return; }

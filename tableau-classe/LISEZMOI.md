@@ -414,3 +414,8 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - Bandeau supérieur masqué automatiquement après 30 s (comme la barre d'outils) : il revient quand on approche du haut ; une fine bande rose reste visible (à toucher sur téléphone). Épingle propre dans le bandeau (S.topAuto). Jamais sur la page élève.
 - Exercice « Audio avec questions » (kind 'audio', même moteur que la vidéo, AVK) : lien direct .mp3/.m4a/.wav… ou fichier de l'ordinateur (IndexedDB AudioDB, ligne « fichier:<id> nom », hors sauvegarde et partage).
 - Barre et bandeau : un clic sur un bouton ne bloque plus le masquage (focus-visible seulement).
+
+## v1.55.0 (4.12.2026)
+- L'imposteur : distribution des mots au choix (st.dist) : passer l'appareil, QR codes (un par un ou tous, page s/), cartes à imprimer (printCards).
+- Nouveaux outils : Quiz Jeopardy (jeo : catégories × points, équipes, tour), Devine le mot (guess : Tabou, Time's Up en 3 manches, Devine-tête), Bingo (bingo : cartes par graine st.seed, QR ou impression, tirage du mot ou de la définition, vérification d'une carte).
+- Helpers globaux : secretURL(o), qrSVG(text), printCards(html, title, css).

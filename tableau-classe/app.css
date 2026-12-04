@@ -1925,3 +1925,72 @@ body.top-auto.top-away .top::after { opacity: .9; }
 .vx-aud-n { font-weight: 700; font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vx-aud audio { width: min(100%, 520px); height: 44px; }
 @media (prefers-reduced-motion: reduce) { .vx-aud.is-on .vx-aud-ic { animation: none; } }
+/* Imposteur : QR codes (v1.55.0) */
+.spy-deal.is-qr { gap: 6px; }
+.spy-qr { background: #fff; aspect-ratio: 1; }
+.spy-qr svg { width: 100%; height: 100%; display: block; }
+.spy-qr.is-big { height: min(52cqh, 60cqw); }
+.spy-deal.is-qr .ctl { width: 100%; }
+.spy-qrs { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+.spy-qgrid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; align-content: start; }
+.spy-qgrid figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.spy-qgrid .spy-qr { width: 100%; }
+.spy-qgrid figcaption { font-weight: 700; font-size: 14px; text-align: center; }
+/* Quiz Jeopardy (v1.55.0) */
+.jc-blau { background: var(--d-blau); } .jc-gelb { background: var(--d-gelb); } .jc-gruen { background: var(--d-gruen); } .jc-orange { background: var(--d-orange); } .jc-pink { background: var(--d-pink); } .jc-gris2 { background: var(--d-gris2); }
+.jeo, .jeo-q { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px; color: #000; }
+.jeo-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: auto repeat(var(--rows), minmax(0, 1fr)); gap: 6px; }
+.jeo-cat { border-radius: 10px; padding: 6px; font-weight: 700; text-align: center; display: flex; align-items: center; justify-content: center; font-size: clamp(12px, 3.2cqh, 24px); line-height: 1.1; color: #000; overflow-wrap: anywhere; }
+.jeo-tile { border: 0; border-radius: 10px; background: var(--d-rot); color: #fff; font: inherit; font-weight: 700; font-size: clamp(16px, 7cqh, 54px); cursor: pointer; min-height: 0; }
+.jeo-tile:hover { filter: brightness(1.15); }
+.jeo-tile.is-done { background: var(--d-gris1); color: var(--d-gris3); font-size: 18px; }
+.jeo-dot { display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; color: #000; font-weight: 700; }
+.jeo-teams { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 15px; }
+.jeo-team { display: flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 6px 3px 4px; color: #000; outline: 3px solid transparent; }
+.jeo-team.is-turn { outline-color: #000; }
+.jeo-team b { font-size: 20px; font-variant-numeric: tabular-nums; min-width: 2.4em; text-align: center; }
+.jeo-tn { border: 0; background: rgba(255,255,255,.55); border-radius: 999px; padding: 3px 10px; font: inherit; font-weight: 700; color: #000; cursor: pointer; }
+.jeo-adj { border: 0; background: rgba(255,255,255,.55); width: 26px; height: 26px; padding: 0; line-height: 1; font-size: 16px; border-radius: 50%; font: inherit; font-weight: 700; color: #000; cursor: pointer; }
+.jeo-q { align-items: stretch; }
+.jeo-qh { display: flex; justify-content: space-between; font-weight: 700; font-size: clamp(14px, 4cqh, 26px); }
+.jeo-qh b { color: var(--d-rot); }
+.jeo-qt { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-size: clamp(18px, 8cqh, 60px); font-weight: 700; line-height: 1.15; overflow: auto; overflow-wrap: anywhere; }
+.jeo-qa { text-align: center; font-size: clamp(16px, 6cqh, 44px); background: var(--d-gelb); border-radius: 12px; padding: 8px 12px; overflow-wrap: anywhere; }
+.jeo-win { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.jeo-give { color: #000 !important; border: 0; }
+.jeo-edit { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.jeo-ta { flex: 1; min-height: 120px; resize: none; font-family: inherit; }
+/* Devine le mot : Tabou, Time's Up, Devine-tête (v1.55.0) */
+.gu-edit { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow: auto; }
+.gu-ta { flex: 1; min-height: 100px; resize: none; font-family: inherit; }
+.gu-mid { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px; text-align: center; overflow: auto; color: #000; }
+.gu-big { font-size: clamp(20px, 9cqh, 48px); }
+.gu-who { font-size: 20px; font-weight: 700; margin: 0; }
+.gu-chip { display: inline-block; border-radius: 999px; padding: 2px 12px; font-weight: 700; color: #000; }
+.gu-go { font-size: 22px; padding: 10px 28px; }
+.gu-round { font-weight: 700; }
+.gu-play { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px; color: #000; }
+.gu-top { display: flex; align-items: center; gap: 10px; }
+.gu-time { font-size: clamp(20px, 8cqh, 44px); font-variant-numeric: tabular-nums; }
+.gu-time.is-low { color: var(--d-rot); }
+.gu-card { flex: 1; min-height: 0; border-radius: 16px; background: var(--d-gelb); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; text-align: center; overflow: auto; }
+.gu-word { font-size: clamp(24px, 13cqh, 96px); line-height: 1.05; overflow-wrap: anywhere; }
+.is-heads .gu-word { font-size: clamp(28px, 20cqh, 150px); }
+.gu-x { list-style: none; margin: 0; padding: 8px 14px; background: var(--d-blanc); border-radius: 10px; border: 3px solid var(--d-rot); display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; font-size: clamp(14px, 5cqh, 30px); font-weight: 700; }
+.gu-x li::before { content: '✗ '; color: var(--d-rot); }
+.gu-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.gu-btns .btn { font-size: 18px; }
+.gu-ok { background: var(--d-gruen) !important; color: #000 !important; border-color: var(--d-gruen) !important; }
+.gu-ko { background: var(--d-pink) !important; color: #000 !important; border-color: var(--d-pink) !important; }
+.gu-got { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.gu-got span { background: var(--d-gris1); border-radius: 8px; padding: 2px 10px; }
+/* Bingo (v1.55.0) */
+.bg-call, .bg-check { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px; color: #000; }
+.bg-cur { flex: 1; }
+.bg-ans { font-size: clamp(16px, 6cqh, 36px); font-weight: 700; background: var(--d-blanc); border-radius: 10px; padding: 4px 14px; }
+.bg-hist { display: flex; flex-wrap: wrap; gap: 4px; max-height: 22%; overflow: auto; }
+.bg-hist span { background: var(--d-gris1); border-radius: 8px; padding: 1px 8px; font-size: 14px; }
+.bg-hist span:first-child { background: var(--d-gelb); font-weight: 700; }
+.bg-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 4px; }
+.bg-grid span { border: 2px solid var(--d-gris2); border-radius: 8px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px; font-weight: 700; font-size: clamp(12px, 4cqh, 26px); overflow-wrap: anywhere; }
+.bg-grid span.is-on { background: var(--d-gruen); border-color: var(--d-gruen); }
