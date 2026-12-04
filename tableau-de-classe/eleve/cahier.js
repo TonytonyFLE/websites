@@ -100,15 +100,15 @@ I.en = { space: 'Creative space', spaceHint: 'Your free pages for this subject: 
     backup: 'Back up', restore: 'Restore', backupHint: 'Your notebook is only on this device. Back it up regularly (file).', restoreQ: 'Replace your notebook with this backup?', restored: 'Notebook restored.', badFile: 'Unreadable file.', settings: 'Settings', privacy: 'Your notebook stays on this device: your teacher cannot see it.',
     full: 'Storage full: remove photos or make a backup.', toCahier: 'My notebook', imgCredit: 'Image' };
 /* textes du cahier « façon cahier » (v0.7) : remplacent les anciens */
-Object.assign(I.fr, { recentPages: "Pages récentes", pMenu: "Options de la page", tplApply: "Appliquer un modèle", tplSave: "Enregistrer comme modèle", tplMine: "Mes modèles", tplBuiltin: "Modèles", tplMineEmpty: "Ouvre une page que tu aimes et choisis ⋯ → « Enregistrer comme modèle ».", tplApplyQ: "Cette page contient déjà des choses. Que veux-tu faire ?", tplBgOnly: "Changer seulement le fond", tplWithTools: "Fond + outils du modèle", tplSaved: "Modèle enregistré", tplDelQ: "Supprimer le modèle « {n} » ?", exportPages: "Exporter en PowerPoint / PDF", tplHint: "Choisis un modèle : tu pourras tout changer ensuite.", tpl_lines: "Page lignée", tpl_grid: "Petits carreaux", tpl_seyes: "Grands carreaux (Seyès)", tpl_blank: "Page blanche", tpl_summary: "Résumé de leçon", tpl_vocab: "Vocabulaire", tpl_mind: "Mind map", tpl_draw: "Dessin libre", tpl_project: "Exposé / projet", importFile: "Importer un fichier du prof", shelf: "Mes cahiers", hello: "Salut ! 👋", helloSub: "Choisis un cahier, écris, dessine, révise.", nPages: "{n} p.", nCards: "{n} fiches", newBook: "Nouveau cahier", reviewNow: "Réviser maintenant", tPages: "Mes pages", tCards: "Fiches", tNotes: "Brouillon", pagesHint: "Tes pages à toi : texte, dessins, cartes mentales, images, exercices… Crée une page et utilise la barre d’outils en bas.", newPage: "Nouvelle page", pageN: "Page {n}", reloadHint: "Recharge la page pour activer tes pages.", cardsHint: "Crée tes paquets de fiches et révise-les. Les étoiles montrent ce que tu sais déjà.", profHint: "Les leçons que ton prof t’a envoyées. Range-les dans ce cahier.", icon: "Image du cahier", seqs: "Du prof", seqsNone: "Rien reçu pour l’instant. Ouvre le lien que ton prof t’envoie : la leçon apparaîtra ici.", importSeq: "Importer les fiches d’une leçon du prof", importNone: "Aucune liste de fiches dans les leçons du prof.", linkSeq: "Ranger ici", seqLinked: "Leçons du prof dans ce cahier", addFolder: "+ Cahier", noFolder: "Crée ton premier cahier : un par matière, par exemple.", folders: "Mes cahiers", flash: "Fiches", addDeck: "+ Paquet de fiches", folderOf: "Cahier", folderCreate: "Créer le cahier « {n} »", folderLink: "Ranger dans un cahier existant", folderNone: "Pas de cahier", folderQ: "Le cours « {n} » n’a pas encore de cahier.", toCahier: "Mon cahier" });
-Object.assign(I.de, { recentPages: "Zuletzt bearbeitet", pMenu: "Seitenoptionen", tplApply: "Vorlage anwenden", tplSave: "Als Vorlage speichern", tplMine: "Meine Vorlagen", tplBuiltin: "Vorlagen", tplMineEmpty: "Öffne eine Seite, die dir gefällt, und wähle ⋯ → «Als Vorlage speichern».", tplApplyQ: "Auf dieser Seite ist schon etwas. Was möchtest du tun?", tplBgOnly: "Nur den Hintergrund ändern", tplWithTools: "Hintergrund + Werkzeuge der Vorlage", tplSaved: "Vorlage gespeichert", tplDelQ: "Vorlage «{n}» löschen?", exportPages: "Als PowerPoint / PDF exportieren", tplHint: "Wähle eine Vorlage: Du kannst danach alles ändern.", tpl_lines: "Liniert", tpl_grid: "Kariert", tpl_seyes: "Grosse Karos (Seyès)", tpl_blank: "Leere Seite", tpl_summary: "Zusammenfassung", tpl_vocab: "Wortschatz", tpl_mind: "Mindmap", tpl_draw: "Freies Zeichnen", tpl_project: "Vortrag / Projekt", importFile: "Datei der Lehrperson importieren", shelf: "Meine Hefte", hello: "Hallo! 👋", helloSub: "Wähle ein Heft: schreiben, zeichnen, lernen.", nPages: "{n} S.", nCards: "{n} Karten", newBook: "Neues Heft", reviewNow: "Jetzt lernen", tPages: "Meine Seiten", tCards: "Lernkarten", tNotes: "Notizblock", pagesHint: "Deine eigenen Seiten: Text, Zeichnungen, Mindmaps, Bilder, Übungen… Erstelle eine Seite und nutze die Werkzeugleiste unten.", newPage: "Neue Seite", pageN: "Seite {n}", reloadHint: "Lade die Seite neu, um deine Seiten zu aktivieren.", cardsHint: "Erstelle Kartenstapel und lerne sie. Die Sterne zeigen, was du schon kannst.", profHint: "Lektionen, die dir deine Lehrperson geschickt hat. Lege sie in dieses Heft.", icon: "Bild des Hefts", seqs: "Von der Lehrperson", seqsNone: "Noch nichts erhalten. Öffne den Link deiner Lehrperson: Die Lektion erscheint hier.", importSeq: "Karten aus einer Lektion importieren", importNone: "Keine Kartenliste in den Lektionen.", linkSeq: "Hier ablegen", seqLinked: "Lektionen in diesem Heft", addFolder: "+ Heft", noFolder: "Erstelle dein erstes Heft, zum Beispiel eines pro Fach.", folders: "Meine Hefte", flash: "Lernkarten", addDeck: "+ Kartenstapel", folderOf: "Heft", folderCreate: "Heft «{n}» erstellen", folderLink: "In ein bestehendes Heft legen", folderNone: "Kein Heft", folderQ: "Das Fach «{n}» hat noch kein Heft." });
-Object.assign(I.it, { recentPages: "Pagine recenti", pMenu: "Opzioni della pagina", tplApply: "Applica un modello", tplSave: "Salva come modello", tplMine: "I miei modelli", tplBuiltin: "Modelli", tplMineEmpty: "Apri una pagina che ti piace e scegli ⋯ → «Salva come modello».", tplApplyQ: "Questa pagina contiene già qualcosa. Cosa vuoi fare?", tplBgOnly: "Cambia solo lo sfondo", tplWithTools: "Sfondo + strumenti del modello", tplSaved: "Modello salvato", tplDelQ: "Eliminare il modello «{n}»?", exportPages: "Esporta in PowerPoint / PDF", tplHint: "Scegli un modello: potrai cambiare tutto dopo.", tpl_lines: "Pagina a righe", tpl_grid: "Quadretti", tpl_seyes: "Quadretti grandi (Seyès)", tpl_blank: "Pagina bianca", tpl_summary: "Riassunto della lezione", tpl_vocab: "Vocabolario", tpl_mind: "Mappa mentale", tpl_draw: "Disegno libero", tpl_project: "Presentazione / progetto", importFile: "Importa un file del docente", shelf: "I miei quaderni", hello: "Ciao! 👋", helloSub: "Scegli un quaderno: scrivi, disegna, ripassa.", nPages: "{n} pag.", nCards: "{n} carte", newBook: "Nuovo quaderno", reviewNow: "Ripassa ora", tPages: "Le mie pagine", tCards: "Flashcard", tNotes: "Brutta copia", pagesHint: "Le tue pagine: testo, disegni, mappe mentali, immagini, esercizi… Crea una pagina e usa la barra degli strumenti in basso.", newPage: "Nuova pagina", pageN: "Pagina {n}", reloadHint: "Ricarica la pagina per attivare le tue pagine.", cardsHint: "Crea i tuoi mazzi e ripassali. Le stelle mostrano ciò che sai già.", profHint: "Le lezioni che il docente ti ha inviato. Mettile in questo quaderno.", icon: "Immagine del quaderno", seqs: "Dal docente", seqsNone: "Ancora niente. Apri il link del docente: la lezione apparirà qui.", importSeq: "Importa le carte di una lezione", importNone: "Nessuna lista di carte nelle lezioni.", linkSeq: "Metti qui", seqLinked: "Lezioni in questo quaderno", addFolder: "+ Quaderno", noFolder: "Crea il tuo primo quaderno, per esempio uno per materia.", folders: "I miei quaderni", flash: "Flashcard", addDeck: "+ Mazzo", folderOf: "Quaderno", folderCreate: "Crea il quaderno «{n}»", folderLink: "Metti in un quaderno esistente", folderNone: "Nessun quaderno", folderQ: "La materia «{n}» non ha ancora un quaderno." });
-Object.assign(I.en, { recentPages: "Recent pages", pMenu: "Page options", tplApply: "Apply a template", tplSave: "Save as template", tplMine: "My templates", tplBuiltin: "Templates", tplMineEmpty: "Open a page you like and choose ⋯ → “Save as template”.", tplApplyQ: "This page already has content. What do you want to do?", tplBgOnly: "Change the background only", tplWithTools: "Background + template tools", tplSaved: "Template saved", tplDelQ: "Delete the template “{n}”?", exportPages: "Export to PowerPoint / PDF", tplHint: "Pick a template: you can change everything afterwards.", tpl_lines: "Lined page", tpl_grid: "Squared paper", tpl_seyes: "French ruled (Seyès)", tpl_blank: "Blank page", tpl_summary: "Lesson summary", tpl_vocab: "Vocabulary", tpl_mind: "Mind map", tpl_draw: "Free drawing", tpl_project: "Presentation / project", importFile: "Import a file from my teacher", shelf: "My notebooks", hello: "Hi! 👋", helloSub: "Pick a notebook: write, draw, review.", nPages: "{n} p.", nCards: "{n} cards", newBook: "New notebook", reviewNow: "Review now", tPages: "My pages", tCards: "Flashcards", tNotes: "Scratchpad", pagesHint: "Your own pages: text, drawings, mind maps, images, exercises… Create a page and use the toolbar at the bottom.", newPage: "New page", pageN: "Page {n}", reloadHint: "Reload the page to enable your pages.", cardsHint: "Make your decks and review them. The stars show what you already know.", profHint: "Lessons your teacher sent you. Keep them in this notebook.", icon: "Notebook picture", seqs: "From my teacher", seqsNone: "Nothing received yet. Open the link your teacher sends you: the lesson will appear here.", importSeq: "Import cards from a lesson", importNone: "No card list in the lessons.", linkSeq: "Keep here", seqLinked: "Lessons in this notebook", addFolder: "+ Notebook", noFolder: "Create your first notebook, for example one per subject.", folders: "My notebooks", flash: "Flashcards", addDeck: "+ Deck", folderOf: "Notebook", folderCreate: "Create the notebook “{n}”", folderLink: "Put in an existing notebook", folderNone: "No notebook", folderQ: "The subject “{n}” has no notebook yet." });
+Object.assign(I.fr, { rcCopy: "Copier", rcCopied: "Code copié.", rcCheck: "J’ai imprimé ou noté mon code", rcDone: "Continuer", loginSub: "Connecte-toi pour ouvrir ton cahier.", haveT: "J’ai déjà un mot de passe", haveHint: "Mot de passe ou code de secours", createT: "Créer un mot de passe", createHint: "Ton nouveau cahier, protégé par ton mot de passe (au moins 6 caractères). Tu recevras aussi un code de secours.", createBtn: "Créer mon cahier", restoreLogin: "Restaurer une sauvegarde", noPw: "Utiliser sans mot de passe (appareil personnel)", pwWrong2: "Mot de passe ou code incorrect.", checking: "Vérification…", forgotT2: "Tape ton code de secours dans « J’ai déjà un mot de passe » (ton prof l’a peut-être gardé). Sans mot de passe ni code, personne ne peut rouvrir ce cahier : tu peux en créer un nouveau.", rcT: "Code de secours", rcHint: "Si tu oublies ton mot de passe, ce code ouvre ton cahier. Note-le ou donne-le à ton prof : il ne sera plus affiché.", rcPrint: "Imprimer", rcDone: "Je l’ai noté", rcName: "Nom", logout: "Se déconnecter", logoutNoPwQ: "Ton cahier n’a pas de mot de passe : la prochaine personne sur cet appareil pourrait le voir. Protège-le par un mot de passe pour pouvoir te déconnecter.", rcUsed: "Tu as ouvert ton cahier avec le code de secours. Choisis un nouveau mot de passe.", pwSaved: "Mot de passe changé.", rcNew: "Nouveau code de secours", rcNewQ: "L’ancien code ne marchera plus. Continuer ?", delBook: "Effacer mon cahier de cet appareil", delBookQ: "Effacer ton cahier et tes pages de cet appareil ? Fais d’abord une sauvegarde si tu veux les garder.", restoredLogin: "Sauvegarde ajoutée : connecte-toi avec son mot de passe.", pwHint: "Au moins 6 caractères. Tu recevras aussi un code de secours.", recentPages: "Pages récentes", pMenu: "Options de la page", tplApply: "Appliquer un modèle", tplSave: "Enregistrer comme modèle", tplMine: "Mes modèles", tplBuiltin: "Modèles", tplMineEmpty: "Ouvre une page que tu aimes et choisis ⋯ → « Enregistrer comme modèle ».", tplApplyQ: "Cette page contient déjà des choses. Que veux-tu faire ?", tplBgOnly: "Changer seulement le fond", tplWithTools: "Fond + outils du modèle", tplSaved: "Modèle enregistré", tplDelQ: "Supprimer le modèle « {n} » ?", exportPages: "Exporter en PowerPoint / PDF", tplHint: "Choisis un modèle : tu pourras tout changer ensuite.", tpl_lines: "Page lignée", tpl_grid: "Petits carreaux", tpl_seyes: "Grands carreaux (Seyès)", tpl_blank: "Page blanche", tpl_summary: "Résumé de leçon", tpl_vocab: "Vocabulaire", tpl_mind: "Mind map", tpl_draw: "Dessin libre", tpl_project: "Exposé / projet", importFile: "Importer un fichier du prof", shelf: "Mes cahiers", hello: "Salut ! 👋", helloSub: "Choisis un cahier, écris, dessine, révise.", nPages: "{n} p.", nCards: "{n} fiches", newBook: "Nouveau cahier", reviewNow: "Réviser maintenant", tPages: "Mes pages", tCards: "Fiches", tNotes: "Brouillon", pagesHint: "Tes pages à toi : texte, dessins, cartes mentales, images, exercices… Crée une page et utilise la barre d’outils en bas.", newPage: "Nouvelle page", pageN: "Page {n}", reloadHint: "Recharge la page pour activer tes pages.", cardsHint: "Crée tes paquets de fiches et révise-les. Les étoiles montrent ce que tu sais déjà.", profHint: "Les leçons que ton prof t’a envoyées. Range-les dans ce cahier.", icon: "Image du cahier", seqs: "Du prof", seqsNone: "Rien reçu pour l’instant. Ouvre le lien que ton prof t’envoie : la leçon apparaîtra ici.", importSeq: "Importer les fiches d’une leçon du prof", importNone: "Aucune liste de fiches dans les leçons du prof.", linkSeq: "Ranger ici", seqLinked: "Leçons du prof dans ce cahier", addFolder: "+ Cahier", noFolder: "Crée ton premier cahier : un par matière, par exemple.", folders: "Mes cahiers", flash: "Fiches", addDeck: "+ Paquet de fiches", folderOf: "Cahier", folderCreate: "Créer le cahier « {n} »", folderLink: "Ranger dans un cahier existant", folderNone: "Pas de cahier", folderQ: "Le cours « {n} » n’a pas encore de cahier.", toCahier: "Mon cahier" });
+Object.assign(I.de, { rcCopy: "Kopieren", rcCopied: "Code kopiert.", rcCheck: "Ich habe meinen Code gedruckt oder notiert", rcDone: "Weiter", loginSub: "Melde dich an, um dein Heft zu öffnen.", haveT: "Ich habe schon ein Passwort", haveHint: "Passwort oder Notfallcode", createT: "Passwort erstellen", createHint: "Dein neues Heft, mit deinem Passwort geschützt (mindestens 6 Zeichen). Du bekommst auch einen Notfallcode.", createBtn: "Mein Heft erstellen", restoreLogin: "Sicherung laden", noPw: "Ohne Passwort benutzen (eigenes Gerät)", pwWrong2: "Falsches Passwort oder falscher Code.", checking: "Wird geprüft…", forgotT2: "Gib deinen Notfallcode bei «Ich habe schon ein Passwort» ein (vielleicht hat ihn deine Lehrperson). Ohne Passwort und Code kann niemand dieses Heft öffnen: Du kannst ein neues erstellen.", rcT: "Notfallcode", rcHint: "Wenn du dein Passwort vergisst, öffnet dieser Code dein Heft. Notiere ihn oder gib ihn deiner Lehrperson: Er wird nicht mehr angezeigt.", rcPrint: "Drucken", rcDone: "Ich habe ihn notiert", rcName: "Name", logout: "Abmelden", logoutNoPwQ: "Dein Heft hat kein Passwort: Die nächste Person an diesem Gerät könnte es sehen. Schütze es mit einem Passwort, um dich abmelden zu können.", rcUsed: "Du hast dein Heft mit dem Notfallcode geöffnet. Wähle ein neues Passwort.", pwSaved: "Passwort geändert.", rcNew: "Neuer Notfallcode", rcNewQ: "Der alte Code funktioniert dann nicht mehr. Weiter?", delBook: "Mein Heft von diesem Gerät löschen", delBookQ: "Dein Heft und deine Seiten von diesem Gerät löschen? Mache zuerst eine Sicherung, wenn du sie behalten willst.", restoredLogin: "Sicherung hinzugefügt: Melde dich mit ihrem Passwort an.", pwHint: "Mindestens 6 Zeichen. Du bekommst auch einen Notfallcode.", recentPages: "Zuletzt bearbeitet", pMenu: "Seitenoptionen", tplApply: "Vorlage anwenden", tplSave: "Als Vorlage speichern", tplMine: "Meine Vorlagen", tplBuiltin: "Vorlagen", tplMineEmpty: "Öffne eine Seite, die dir gefällt, und wähle ⋯ → «Als Vorlage speichern».", tplApplyQ: "Auf dieser Seite ist schon etwas. Was möchtest du tun?", tplBgOnly: "Nur den Hintergrund ändern", tplWithTools: "Hintergrund + Werkzeuge der Vorlage", tplSaved: "Vorlage gespeichert", tplDelQ: "Vorlage «{n}» löschen?", exportPages: "Als PowerPoint / PDF exportieren", tplHint: "Wähle eine Vorlage: Du kannst danach alles ändern.", tpl_lines: "Liniert", tpl_grid: "Kariert", tpl_seyes: "Grosse Karos (Seyès)", tpl_blank: "Leere Seite", tpl_summary: "Zusammenfassung", tpl_vocab: "Wortschatz", tpl_mind: "Mindmap", tpl_draw: "Freies Zeichnen", tpl_project: "Vortrag / Projekt", importFile: "Datei der Lehrperson importieren", shelf: "Meine Hefte", hello: "Hallo! 👋", helloSub: "Wähle ein Heft: schreiben, zeichnen, lernen.", nPages: "{n} S.", nCards: "{n} Karten", newBook: "Neues Heft", reviewNow: "Jetzt lernen", tPages: "Meine Seiten", tCards: "Lernkarten", tNotes: "Notizblock", pagesHint: "Deine eigenen Seiten: Text, Zeichnungen, Mindmaps, Bilder, Übungen… Erstelle eine Seite und nutze die Werkzeugleiste unten.", newPage: "Neue Seite", pageN: "Seite {n}", reloadHint: "Lade die Seite neu, um deine Seiten zu aktivieren.", cardsHint: "Erstelle Kartenstapel und lerne sie. Die Sterne zeigen, was du schon kannst.", profHint: "Lektionen, die dir deine Lehrperson geschickt hat. Lege sie in dieses Heft.", icon: "Bild des Hefts", seqs: "Von der Lehrperson", seqsNone: "Noch nichts erhalten. Öffne den Link deiner Lehrperson: Die Lektion erscheint hier.", importSeq: "Karten aus einer Lektion importieren", importNone: "Keine Kartenliste in den Lektionen.", linkSeq: "Hier ablegen", seqLinked: "Lektionen in diesem Heft", addFolder: "+ Heft", noFolder: "Erstelle dein erstes Heft, zum Beispiel eines pro Fach.", folders: "Meine Hefte", flash: "Lernkarten", addDeck: "+ Kartenstapel", folderOf: "Heft", folderCreate: "Heft «{n}» erstellen", folderLink: "In ein bestehendes Heft legen", folderNone: "Kein Heft", folderQ: "Das Fach «{n}» hat noch kein Heft." });
+Object.assign(I.it, { rcCopy: "Copia", rcCopied: "Codice copiato.", rcCheck: "Ho stampato o annotato il mio codice", rcDone: "Continua", loginSub: "Accedi per aprire il tuo quaderno.", haveT: "Ho già una password", haveHint: "Password o codice di emergenza", createT: "Crea una password", createHint: "Il tuo nuovo quaderno, protetto dalla tua password (almeno 6 caratteri). Riceverai anche un codice di emergenza.", createBtn: "Crea il mio quaderno", restoreLogin: "Ripristina un salvataggio", noPw: "Usa senza password (dispositivo personale)", pwWrong2: "Password o codice sbagliati.", checking: "Verifica…", forgotT2: "Scrivi il codice di emergenza in «Ho già una password» (forse ce l’ha il docente). Senza password né codice nessuno può riaprire questo quaderno: puoi crearne uno nuovo.", rcT: "Codice di emergenza", rcHint: "Se dimentichi la password, questo codice apre il tuo quaderno. Annotalo o dallo al docente: non sarà più mostrato.", rcPrint: "Stampa", rcDone: "L’ho annotato", rcName: "Nome", logout: "Esci", logoutNoPwQ: "Il tuo quaderno non ha una password: la prossima persona su questo dispositivo potrebbe vederlo. Proteggilo con una password per poter uscire.", rcUsed: "Hai aperto il quaderno con il codice di emergenza. Scegli una nuova password.", pwSaved: "Password cambiata.", rcNew: "Nuovo codice di emergenza", rcNewQ: "Il vecchio codice non funzionerà più. Continuare?", delBook: "Cancella il mio quaderno da questo dispositivo", delBookQ: "Cancellare quaderno e pagine da questo dispositivo? Prima fai un salvataggio se vuoi tenerli.", restoredLogin: "Salvataggio aggiunto: accedi con la sua password.", pwHint: "Almeno 6 caratteri. Riceverai anche un codice di emergenza.", recentPages: "Pagine recenti", pMenu: "Opzioni della pagina", tplApply: "Applica un modello", tplSave: "Salva come modello", tplMine: "I miei modelli", tplBuiltin: "Modelli", tplMineEmpty: "Apri una pagina che ti piace e scegli ⋯ → «Salva come modello».", tplApplyQ: "Questa pagina contiene già qualcosa. Cosa vuoi fare?", tplBgOnly: "Cambia solo lo sfondo", tplWithTools: "Sfondo + strumenti del modello", tplSaved: "Modello salvato", tplDelQ: "Eliminare il modello «{n}»?", exportPages: "Esporta in PowerPoint / PDF", tplHint: "Scegli un modello: potrai cambiare tutto dopo.", tpl_lines: "Pagina a righe", tpl_grid: "Quadretti", tpl_seyes: "Quadretti grandi (Seyès)", tpl_blank: "Pagina bianca", tpl_summary: "Riassunto della lezione", tpl_vocab: "Vocabolario", tpl_mind: "Mappa mentale", tpl_draw: "Disegno libero", tpl_project: "Presentazione / progetto", importFile: "Importa un file del docente", shelf: "I miei quaderni", hello: "Ciao! 👋", helloSub: "Scegli un quaderno: scrivi, disegna, ripassa.", nPages: "{n} pag.", nCards: "{n} carte", newBook: "Nuovo quaderno", reviewNow: "Ripassa ora", tPages: "Le mie pagine", tCards: "Flashcard", tNotes: "Brutta copia", pagesHint: "Le tue pagine: testo, disegni, mappe mentali, immagini, esercizi… Crea una pagina e usa la barra degli strumenti in basso.", newPage: "Nuova pagina", pageN: "Pagina {n}", reloadHint: "Ricarica la pagina per attivare le tue pagine.", cardsHint: "Crea i tuoi mazzi e ripassali. Le stelle mostrano ciò che sai già.", profHint: "Le lezioni che il docente ti ha inviato. Mettile in questo quaderno.", icon: "Immagine del quaderno", seqs: "Dal docente", seqsNone: "Ancora niente. Apri il link del docente: la lezione apparirà qui.", importSeq: "Importa le carte di una lezione", importNone: "Nessuna lista di carte nelle lezioni.", linkSeq: "Metti qui", seqLinked: "Lezioni in questo quaderno", addFolder: "+ Quaderno", noFolder: "Crea il tuo primo quaderno, per esempio uno per materia.", folders: "I miei quaderni", flash: "Flashcard", addDeck: "+ Mazzo", folderOf: "Quaderno", folderCreate: "Crea il quaderno «{n}»", folderLink: "Metti in un quaderno esistente", folderNone: "Nessun quaderno", folderQ: "La materia «{n}» non ha ancora un quaderno." });
+Object.assign(I.en, { rcCopy: "Copy", rcCopied: "Code copied.", rcCheck: "I printed or wrote down my code", rcDone: "Continue", loginSub: "Sign in to open your notebook.", haveT: "I already have a password", haveHint: "Password or recovery code", createT: "Create a password", createHint: "Your new notebook, protected by your password (at least 6 characters). You will also get a recovery code.", createBtn: "Create my notebook", restoreLogin: "Restore a backup", noPw: "Use without a password (personal device)", pwWrong2: "Wrong password or code.", checking: "Checking…", forgotT2: "Type your recovery code in “I already have a password” (your teacher may have kept it). Without the password or the code, nobody can reopen this notebook: you can create a new one.", rcT: "Recovery code", rcHint: "If you forget your password, this code opens your notebook. Write it down or give it to your teacher: it will not be shown again.", rcPrint: "Print", rcDone: "I wrote it down", rcName: "Name", logout: "Sign out", logoutNoPwQ: "Your notebook has no password: the next person on this device could see it. Protect it with a password to be able to sign out.", rcUsed: "You opened your notebook with the recovery code. Choose a new password.", pwSaved: "Password changed.", rcNew: "New recovery code", rcNewQ: "The old code will stop working. Continue?", delBook: "Erase my notebook from this device", delBookQ: "Erase your notebook and pages from this device? Make a backup first if you want to keep them.", restoredLogin: "Backup added: sign in with its password.", pwHint: "At least 6 characters. You will also get a recovery code.", recentPages: "Recent pages", pMenu: "Page options", tplApply: "Apply a template", tplSave: "Save as template", tplMine: "My templates", tplBuiltin: "Templates", tplMineEmpty: "Open a page you like and choose ⋯ → “Save as template”.", tplApplyQ: "This page already has content. What do you want to do?", tplBgOnly: "Change the background only", tplWithTools: "Background + template tools", tplSaved: "Template saved", tplDelQ: "Delete the template “{n}”?", exportPages: "Export to PowerPoint / PDF", tplHint: "Pick a template: you can change everything afterwards.", tpl_lines: "Lined page", tpl_grid: "Squared paper", tpl_seyes: "French ruled (Seyès)", tpl_blank: "Blank page", tpl_summary: "Lesson summary", tpl_vocab: "Vocabulary", tpl_mind: "Mind map", tpl_draw: "Free drawing", tpl_project: "Presentation / project", importFile: "Import a file from my teacher", shelf: "My notebooks", hello: "Hi! 👋", helloSub: "Pick a notebook: write, draw, review.", nPages: "{n} p.", nCards: "{n} cards", newBook: "New notebook", reviewNow: "Review now", tPages: "My pages", tCards: "Flashcards", tNotes: "Scratchpad", pagesHint: "Your own pages: text, drawings, mind maps, images, exercises… Create a page and use the toolbar at the bottom.", newPage: "New page", pageN: "Page {n}", reloadHint: "Reload the page to enable your pages.", cardsHint: "Make your decks and review them. The stars show what you already know.", profHint: "Lessons your teacher sent you. Keep them in this notebook.", icon: "Notebook picture", seqs: "From my teacher", seqsNone: "Nothing received yet. Open the link your teacher sends you: the lesson will appear here.", importSeq: "Import cards from a lesson", importNone: "No card list in the lessons.", linkSeq: "Keep here", seqLinked: "Lessons in this notebook", addFolder: "+ Notebook", noFolder: "Create your first notebook, for example one per subject.", folders: "My notebooks", flash: "Flashcards", addDeck: "+ Deck", folderOf: "Notebook", folderCreate: "Create the notebook “{n}”", folderLink: "Put in an existing notebook", folderNone: "No notebook", folderQ: "The subject “{n}” has no notebook yet." });
 const lang = () => (A.state && I[A.state.lang]) ? A.state.lang : 'fr';
 const t = (k, v) => { let s = (I[lang()] || I.fr)[k] || I.fr[k] || k; if (v) Object.keys(v).forEach(x => { s = s.replace('{' + x + '}', v[x]); }); return s; };
 
 /* ---------- État et stockage ---------- */
-let D = null, key = null, salt = null, locked = false, saveT = 0, lastAct = Date.now();
+let D = null, prof = null, K = null, Kraw = null, wraps = null, locked = true, booting = true, saveT = 0, lastAct = Date.now();
 const blank = () => ({ v: 1, slots: DIDAC_SLOTS.map(x => Object.assign({}, x)), folders: [], tts: [{ id: uid(), from: '2000-01-01', blocks: [] }], rdv: [], hol: [], imgSide: 'a', reverse: false });
 const str = (v, n) => String(v == null ? '' : v).slice(0, n);
 function clean(d) { // tout ce qui vient d'un fichier ou du stockage est vérifié
@@ -134,19 +134,94 @@ function clean(d) { // tout ce qui vient d'un fichier ou du stockage est vérifi
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b)));
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-async function derive(pw, s) { const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: s, iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
-async function sealed() { const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(D)));
-  return { v: 1, enc: { kdf: 'PBKDF2-SHA256', iter: ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct) } }; }
-async function openSealed(e, pw) { const k = await derive(pw, unb64(e.salt)); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(e.iv) }, k, unb64(e.ct)); return { k, d: JSON.parse(dec.decode(pt)) }; }
-const raw = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+/* Comptes du cahier (v1.6) : chaque cahier protégé = un « profil » chiffré, clé PFX + id.
+   Une clé de données aléatoire (K) chiffre le cahier ET ses pages (vault) ; K est enveloppée deux fois :
+   par le mot de passe et par un code de secours. Plusieurs élèves peuvent avoir leur cahier sur un même ordinateur.
+   Pendant la session, K reste dans sessionStorage (onglet seulement) ; « Se déconnecter » l'efface et range les pages. */
+const PFX = 'tdc-cahier-p-', SKEY = 'tdc-cahier-sess', ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+async function derive(pw, s, it) { const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: s, iterations: it || ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+const importK = r => crypto.subtle.importKey('raw', r, 'AES-GCM', false, ['encrypt', 'decrypt']);
+function genCode() { const r = rnd(20); let s = ''; for (let i = 0; i < 20; i++) s += ALPH[r[i] % ALPH.length]; return s.match(/.{4}/g).join('-'); }
+const normCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const isCode = s => { const n = normCode(s); return n.length === 20 && [...n].every(c => ALPH.includes(c)); };
+async function wrapK(secret) { const s = rnd(16), iv = rnd(12), kek = await derive(secret, s); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, kek, Kraw); return { salt: b64(s), iv: b64(iv), ct: b64(ct), iter: ITER }; }
+async function unwrapK(w, secret) { const kek = await derive(secret, unb64(w.salt), w.iter); return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(w.iv) }, kek, unb64(w.ct))); }
+async function seal(obj) { const iv = rnd(12); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, K, enc.encode(JSON.stringify(obj))); return { v: 2, id: prof, wraps, iv: b64(iv), ct: b64(ct) }; }
+async function unseal(rec, k) { return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(rec.iv) }, k, unb64(rec.ct)))); }
+async function openLegacy(e, pw) { const k = await derive(pw, unb64(e.salt), e.iter); const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(e.iv) }, k, unb64(e.ct)); return JSON.parse(dec.decode(pt)); }
+const readJ = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const raw = () => readJ(KEY);
+const profKeys = () => { const r = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf(PFX) === 0) r.push(k); } } catch (e) { } return r; };
+const hasLegacy = () => { const r = raw(); return !!(r && r.enc); };
+/* pages de l'espace créatif du cahier ouvert (dans le stockage du tableau) */
+function snapVault() { const S = A.state; if (!S || !D) return null; const ids = new Set(D.folders.map(f => 'own-' + f.id));
+  return { courses: S.courses.filter(c => c.own && ids.has(c.id)), pages: S.pages.filter(p => ids.has(p.course)), templates: (S.templates || []).slice() }; }
+function restoreVault(v, imported) {
+  const S = A.state; if (!S || !v || typeof v !== 'object') return;
+  let pages = Array.isArray(v.pages) ? v.pages : [];
+  if (imported) { // fichier venu de l'extérieur : nettoyé par le tableau (ids neufs, états vérifiés), on remet le bon espace
+    if (!A.cleanPages) return; const src = pages.filter(p => p && /^own-[\w-]{1,60}$/.test(p.course)), cl = A.cleanPages(src) || [];
+    pages = cl.length === src.length ? cl.map((q, i) => Object.assign(q, { course: src[i].course })) : []; }
+  (Array.isArray(v.courses) ? v.courses : []).forEach(c => { if (c && /^own-[\w-]{1,60}$/.test(c.id) && !S.courses.some(x => x.id === c.id)) S.courses.push({ id: c.id, name: str(c.name, 80), color: 'rot', own: true, created: +c.created || Date.now() }); });
+  pages.forEach(p => { if (p && p.id && /^own-/.test(p.course) && !S.pages.some(x => x.id === p.id)) S.pages.push(p); });
+  if (!imported && Array.isArray(v.templates)) { S.templates = S.templates || []; v.templates.forEach(x => { if (x && x.id && !S.templates.some(y => y.id === x.id)) S.templates.push(x); }); }
+  if (A.save) A.save(true);
+}
+function dropOwn(keepIds) { // retire de l'écran les pages des espaces qui ne sont pas à garder
+  const S = A.state; if (!S) return false; const keep = new Set(keepIds || []), before = S.pages.length + S.courses.length;
+  S.pages = S.pages.filter(p => !/^own-/.test(p.course || '') || keep.has(p.course)); S.courses = S.courses.filter(c => !c.own || keep.has(c.id));
+  if (!keepIds) S.templates = [];
+  if (!S.pages.length && A.addPage) A.addPage('');
+  S.current = Math.max(0, Math.min(S.current || 0, S.pages.length - 1));
+  if (A.save) A.save(true); return before !== S.pages.length + S.courses.length;
+}
+const setSess = () => { try { if (prof && Kraw) sessionStorage.setItem(SKEY, JSON.stringify({ id: prof, k: b64(Kraw) })); else sessionStorage.removeItem(SKEY); } catch (e) { } };
+let lastSig = '', heldVault = null; // heldVault : pages d'une sauvegarde importée, gardées chiffrées tant que le tableau ne sait pas les nettoyer
 async function persist() {
   if (!D) return;
-  try { const rec = key ? await sealed() : { v: 1, plain: D }; localStorage.setItem(KEY, JSON.stringify(rec)); }
-  catch (e) { console.warn('cahier', e); A.toast ? A.toast(t('full')) : alert(t('full')); }
+  try {
+    if (prof && K) { const v = snapVault(); lastSig = JSON.stringify(v); const rec = await seal(Object.assign({}, D, { vault: heldVault || v })); if (heldVault) rec.imported = true; localStorage.setItem(PFX + prof, JSON.stringify(rec)); }
+    else localStorage.setItem(KEY, JSON.stringify({ v: 1, plain: D }));
+  } catch (e) { console.warn('cahier', e); A.toast ? A.toast(t('full')) : alert(t('full')); }
 }
 const save = () => { clearTimeout(saveT); saveT = setTimeout(persist, 300); };
-function load() { const r = raw(); if (r && r.enc) { locked = true; D = null; } else { D = clean(r && r.plain); } }
+async function enter(id, raw32, data, imported) { // ouvre le profil id avec sa clé
+  prof = id; Kraw = raw32; K = await importK(raw32); const rec = readJ(PFX + id); wraps = rec ? rec.wraps : wraps;
+  heldVault = imported && !A.cleanPages ? (data && data.vault) || null : null;
+  D = clean(data); if (!heldVault) restoreVault(data && data.vault, imported); locked = false; lastAct = Date.now(); setSess();
+  await persist();
+}
+async function boot() {
+  let s = null; try { s = JSON.parse(sessionStorage.getItem(SKEY) || 'null'); } catch (e) { }
+  if (s && s.id) { const rec = readJ(PFX + s.id);
+    if (rec) try { const r32 = unb64(s.k), k = await importK(r32), d = await unseal(rec, k); await enter(s.id, r32, d, rec.imported); return; } catch (e) { } }
+  try { sessionStorage.removeItem(SKEY); } catch (e) { }
+  const r = raw(), P = profKeys();
+  if (r && r.plain && !P.length) { D = clean(r.plain); locked = false; return; } // appareil perso, sans mot de passe
+  // personne n'est connecté : rien ne doit rester visible des cahiers protégés
+  if (P.length && !hasLegacy()) dropOwn(r && r.plain ? clean(r.plain).folders.map(f => 'own-' + f.id) : []);
+  D = null; locked = true;
+}
+async function unlockWith(secret) {
+  const P = profKeys(), code = isCode(secret) ? normCode(secret).match(/.{4}/g).join('-') : null;
+  for (const k of P) { const rec = readJ(k); if (!rec || !rec.wraps) continue;
+    for (const w of [rec.wraps.pw, code && rec.wraps.rc]) { if (!w) continue;
+      try { const r32 = await unwrapK(w, w === rec.wraps.rc ? code : secret); const d = await unseal(rec, await importK(r32)); await enter(rec.id, r32, d, rec.imported); return w === rec.wraps.rc ? 'rc' : 'pw'; } catch (e) { } } }
+  const L = raw(); if (L && L.enc) { try { const d = await openLegacy(L.enc, secret); await createProf(secret, d); localStorage.removeItem(KEY); return 'legacy'; } catch (e) { } }
+  return null;
+}
+async function createProf(pw, data) { // nouveau cahier protégé (ou cahier existant que l'on protège)
+  prof = uid(); Kraw = rnd(32); K = await importK(Kraw); const code = genCode(); lastCode = code;
+  wraps = { pw: await wrapK(pw), rc: await wrapK(code) };
+  D = clean(data || null); locked = false; lastAct = Date.now(); setSess(); await persist(); return code;
+}
+async function logout() {
+  clearTimeout(saveT); A.closeDlg && A.closeDlg();
+  if (prof && K) { await persist(); try { sessionStorage.removeItem('student-space'); sessionStorage.removeItem('student-course'); } catch (e) { } if (A.leaveSpace) A.leaveSpace(true); dropOwn(null); }
+  prof = null; K = null; Kraw = null; wraps = null; D = null; heldVault = null; locked = true; view = { v: 'home' }; setSess(); render();
+}
 
 /* ---------- Calculs ---------- */
 const folder = id => D.folders.find(f => f.id === id);
@@ -186,7 +261,9 @@ function mount() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeM(); });
   window.addEventListener('didac-lang', paintLang);
   ['click', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
-  setInterval(() => { if (key && !locked && Date.now() - lastAct > LOCK_MIN * 60000) doLock(); }, 30000);
+  setInterval(() => { if (prof && !locked && Date.now() - lastAct > LOCK_MIN * 60000) logout(); }, 30000);
+  setInterval(() => { if (prof && K && D && JSON.stringify(snapVault()) !== lastSig) persist(); }, 10000); // pages modifiées : copie chiffrée à jour
+  document.addEventListener('visibilitychange', () => { if (document.hidden && prof && K && D) persist(); });
 }
 function show(on) { root.hidden = !on; document.body.classList.toggle('chr-on', on); if (on) render(); }
 const go = v => { view = v; render(); root.scrollTop = 0; };
@@ -196,7 +273,7 @@ function shell(inner, back) {
   const cur = view.v === 'week' ? 'week' : 'home';
   return `<div class="chr-in">
     <nav class="chr-nav" aria-label="${esc(t('title'))}">${nav.map(([k, l, ic]) => `<button type="button" data-go="${k}" aria-current="${cur === k ? 'page' : 'false'}"><span class="chr-ni">${ICO(ic, cur === k ? 'blanc' : 'couleur')}</span>${esc(l)}</button>`).join('')}
-      <span class="chr-sp"></span>${A.mountCalc ? `<button type="button" class="chr-tool" data-act="calc"><span class="chr-ni">${ICO('computer-pc-desktop')}</span><span class="chr-tl">${esc(A.T('w_calc'))}</span></button>` : ''}<button type="button" class="chr-tool" data-act="settings" aria-label="${esc(t('settings'))}"><span class="chr-ni">⚙</span><span class="chr-tl">${esc(t('settings'))}</span></button>${key ? `<button type="button" class="chr-tool" data-act="lock" aria-label="${esc(t('lock'))}"><span class="chr-ni">🔒</span></button>` : ''}</nav>
+      <span class="chr-sp"></span>${A.mountCalc ? `<button type="button" class="chr-tool" data-act="calc"><span class="chr-ni">${ICO('computer-pc-desktop')}</span><span class="chr-tl">${esc(A.T('w_calc'))}</span></button>` : ''}<button type="button" class="chr-tool" data-act="settings" aria-label="${esc(t('settings'))}"><span class="chr-ni">⚙</span><span class="chr-tl">${esc(t('settings'))}</span></button><button type="button" class="chr-tool" data-act="lock" aria-label="${esc(t('logout'))}"><span class="chr-ni">🚪</span><span class="chr-tl">${esc(t('logout'))}</span></button></nav>
     ${back ? `<button type="button" class="chr-back" data-back="1">‹ ${esc(back)}</button>` : ''}
     ${inner}</div>`;
 }
@@ -643,59 +720,104 @@ function calcDlg() {
   }, true);
 }
 
-/* --- Verrou, réglages, sauvegarde --- */
+/* --- Connexion, réglages, sauvegarde --- */
 function renderLock() {
-  root.innerHTML = `<div class="chr-in"><div class="chr-card chr-lock"><h1 class="chr-h1">🔒 ${esc(t('unlockT'))}</h1>
-    <form id="clF"><label class="field"><span>${esc(t('pw'))}</span><input class="inp" type="password" id="clP" autocomplete="current-password"></label>
-    <p class="chr-err" id="clE" role="alert"></p><div class="row"><button class="btn">${esc(t('unlock'))}</button><button type="button" class="btn btn--ghost" id="clForgot">${esc(t('forgot'))}</button></div></form></div></div>`;
-  $('#clF', root).onsubmit = async e => { e.preventDefault(); const r = raw(); if (!r || !r.enc) { load(); render(); return; }
-    try { const o = await openSealed(r.enc, $('#clP', root).value); key = o.k; salt = unb64(r.enc.salt); D = clean(o.d); locked = false; lastAct = Date.now(); render(); }
-    catch (err) { $('#clE', root).textContent = t('pwWrong'); } };
-  $('#clForgot', root).onclick = () => A.openDlg(`<h2>${esc(t('forgot'))}</h2><p>${esc(t('forgotT'))}</p><div class="row row--end"><label class="btn btn--ghost">${esc(t('restore'))}<input type="file" accept=".json,application/json" hidden id="cfR"></label><button class="btn btn--ghost" id="cfW">${esc(t('wipe'))}</button><button class="btn" data-act="closeDlg">${esc(t('close'))}</button></div>`, body => {
-    $('#cfW', body).onclick = () => A.confirmBox(esc(t('wipeQ')), t('wipe')).then(ok => { if (!ok) return; localStorage.removeItem(KEY); key = null; salt = null; locked = false; D = blank(); persist(); render(); });
-    $('#cfR', body).onchange = e => restoreFile(e.target.files[0]);
-  });
+  if (booting) { root.innerHTML = ''; return; }
+  root.innerHTML = `<div class="chr-in"><header class="chr-hello"><h1>${esc(t('hello'))}</h1><p>${esc(t('loginSub'))}</p></header>
+    <div class="chr-login">
+      <form class="chr-card chr-lcol" id="clF"><h2 class="chr-h2">🔑 ${esc(t('haveT'))}</h2>
+        <label class="field"><span>${esc(t('haveHint'))}</span><input class="inp" type="password" id="clP" autocomplete="current-password"></label>
+        <p class="chr-err" id="clE" role="alert"></p><div class="row"><button class="btn" id="clGo">${esc(t('unlock'))}</button><button type="button" class="chr-link" id="clForgot">${esc(t('forgot'))}</button></div></form>
+      <form class="chr-card chr-lcol" id="cnF"><h2 class="chr-h2">✨ ${esc(t('createT'))}</h2><p class="lbl-s">${esc(t('createHint'))}</p>
+        <label class="field"><span>${esc(t('pw'))}</span><input class="inp" type="password" id="cn1" autocomplete="new-password"></label>
+        <label class="field"><span>${esc(t('pw2'))}</span><input class="inp" type="password" id="cn2" autocomplete="new-password"></label>
+        <p class="chr-err" id="cnE" role="alert"></p><div class="row"><button class="btn">${esc(t('createBtn'))}</button></div></form>
+    </div>
+    <div class="row chr-lfoot"><label class="chr-link">${esc(t('restoreLogin'))}<input type="file" accept=".json,application/json" hidden id="clR"></label>${raw() && raw().plain ? '' : `<button type="button" class="chr-link" id="clNo">${esc(t('noPw'))}</button>`}</div>
+    <p class="chr-muted chr-priv">${esc(t('privacy'))}</p></div>`;
+  $('#clF', root).onsubmit = async e => { e.preventDefault(); const v = $('#clP', root).value; if (!v) return;
+    const bt = $('#clGo', root); bt.disabled = true; $('#clE', root).textContent = t('checking');
+    const how = await unlockWith(v); bt.disabled = false;
+    if (!how) { $('#clE', root).textContent = t('pwWrong2'); return; }
+    view = { v: 'home' }; render(); if (how === 'rc') pwDlg(null, true); if (how === 'legacy') codeDlg(lastCode); };
+  $('#cnF', root).onsubmit = async e => { e.preventDefault(); const a = $('#cn1', root).value, b = $('#cn2', root).value;
+    if (a.length < 6) { $('#cnE', root).textContent = t('pwShort'); return; } if (a !== b) { $('#cnE', root).textContent = t('pwDiff'); return; }
+    const code = await createProf(a, null); view = { v: 'home' }; render(); codeDlg(code); };
+  $('#clForgot', root).onclick = () => A.openDlg(`<h2>${esc(t('forgot'))}</h2><p>${esc(t('forgotT2'))}</p><div class="row row--end"><button class="btn" data-act="closeDlg">${esc(t('close'))}</button></div>`);
+  $('#clR', root).onchange = e => restoreFile(e.target.files[0]);
+  const no = $('#clNo', root); if (no) no.onclick = async () => { D = clean(null); locked = false; await persist(); render(); };
   setTimeout(() => { const p = $('#clP', root); if (p) p.focus(); }, 50);
 }
-function doLock() { if (!key) return; clearTimeout(saveT); persist().then(() => { D = null; key = null; locked = true; A.closeDlg(); render(); }); }
-function pwDlg(done) {
-  A.openDlg(`<h2>${esc(t(key ? 'pwChange' : 'pwSet'))}</h2><p class="lbl-s">${esc(t('pwHint'))}</p>
+let lastCode = '';
+function codeDlg(code) {
+  if (!code) return;
+  A.openDlg(`<h2>${esc(t('rcT'))}</h2><p>${esc(t('rcHint'))}</p><p class="chr-code">${esc(code)}</p>
+    <label class="chk"><input type="checkbox" id="rcOkC"> ${esc(t('rcCheck'))}</label>
+    <div class="row row--end"><button class="btn btn--ghost" id="rcCp">${esc(t('rcCopy'))}</button><button class="btn btn--ghost" id="rcPr">${esc(t('rcPrint'))}</button><button class="btn" id="rcGo" disabled>${esc(t('rcDone'))}</button></div>`, body => {
+    $('#rcOkC', body).onchange = e => { $('#rcGo', body).disabled = !e.target.checked; };
+    $('#rcGo', body).onclick = () => A.closeDlg();
+    $('#rcCp', body).onclick = () => { try { navigator.clipboard.writeText(code); if (A.toast) A.toast(esc(t('rcCopied'))); } catch (e) { } };
+    $('#rcPr', body).onclick = () => { const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0'; document.body.appendChild(f);
+      f.contentDocument.write(`<!doctype html><meta charset="utf-8"><title>${esc(t('rcT'))}</title><body style="font:16px Verdana,sans-serif;padding:24px"><div style="border:2px dashed #000;padding:18px 22px;max-width:420px">
+        <p style="margin:0 0 6px;font-weight:700">${esc(t('title'))} · ${esc(t('rcT'))}</p><p style="font:700 24px monospace;letter-spacing:2px;margin:10px 0">${esc(code)}</p>
+        <p style="margin:18px 0 0">${esc(t('rcName'))} : ________________________</p></div></body>`); f.contentDocument.close();
+      setTimeout(() => { f.contentWindow.print(); setTimeout(() => f.remove(), 1000); }, 100); };
+  });
+}
+function logoutDlg() {
+  if (prof) { logout(); return; }
+  A.openDlg(`<h2>${esc(t('logout'))}</h2><p>${esc(t('logoutNoPwQ'))}</p>
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${esc(t('cancel'))}</button><button class="btn" id="loPw">${esc(t('pwSet'))}</button></div>`, body => {
+    $('#loPw', body).onclick = () => { A.closeDlg(); pwDlg(() => logout()); };
+  });
+}
+function pwDlg(done, afterRc) { // créer (cahier sans mot de passe) ou changer le mot de passe
+  A.openDlg(`<h2>${esc(t(prof ? 'pwChange' : 'pwSet'))}</h2><p class="lbl-s">${esc(t(afterRc ? 'rcUsed' : 'pwHint'))}</p>
     <label class="field"><span>${esc(t('pw'))}</span><input class="inp" type="password" id="cp1" autocomplete="new-password"></label>
     <label class="field"><span>${esc(t('pw2'))}</span><input class="inp" type="password" id="cp2" autocomplete="new-password"></label><p class="chr-err" id="cpE" role="alert"></p>
     <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${esc(t('cancel'))}</button><button class="btn" id="cpOk">${esc(t('save'))}</button></div>`, body => {
     $('#cpOk', body).onclick = async () => { const a = $('#cp1', body).value, b = $('#cp2', body).value;
       if (a.length < 6) { $('#cpE', body).textContent = t('pwShort'); return; } if (a !== b) { $('#cpE', body).textContent = t('pwDiff'); return; }
-      salt = crypto.getRandomValues(new Uint8Array(16)); key = await derive(a, salt); await persist(); A.closeDlg(); done && done(); };
+      $('#cpOk', body).disabled = true;
+      if (prof) { wraps = Object.assign({}, wraps, { pw: await wrapK(a) }); await persist(); A.closeDlg(); if (A.toast) A.toast(esc(t('pwSaved'))); done && done(); return; }
+      const code = await createProf(a, D); try { localStorage.removeItem(KEY); } catch (e) { } A.closeDlg(); render(); codeDlg(code);
+      if (done) { const w = () => { if (!$('#dlg').open) { done(); } else setTimeout(w, 400); }; setTimeout(w, 400); } };
     $('#cp1', body).focus();
   });
 }
+async function backupRec() { if (prof && K) return seal(Object.assign({}, D, { vault: heldVault || snapVault() })); return { v: 1, plain: D }; }
 function settingsDlg() {
   A.openDlg(`<h2>${esc(t('settings'))}</h2>${langBar()}<p class="lbl-s">${esc(t('privacy'))}</p>
-    <div class="chr-col"><button class="btn btn--ghost" id="csPw">${esc(t(key ? 'pwChange' : 'pwSet'))}</button>${key ? `<button class="btn btn--ghost" id="csOff">${esc(t('pwOff'))}</button>` : ''}</div>
+    <div class="chr-col"><button class="btn btn--ghost" id="csPw">${esc(t(prof ? 'pwChange' : 'pwSet'))}</button>${prof ? `<button class="btn btn--ghost" id="csRc">${esc(t('rcNew'))}</button>` : ''}</div>
     <p class="lbl-s">${esc(t('backupHint'))}</p>
     <div class="row"><button class="btn" id="csB">${esc(t('backup'))}</button><label class="btn btn--ghost">${esc(t('restore'))}<input type="file" accept=".json,application/json" hidden id="csR"></label></div>
+    <div class="row"><button class="btn btn--ghost" id="csDel">${esc(t('delBook'))}</button></div>
     <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${esc(t('close'))}</button></div>`, body => {
     $('#csPw', body).onclick = () => pwDlg(render);
     body.querySelectorAll('[data-lang2]').forEach(b => b.onclick = () => { setLang2(b.dataset.lang2); A.closeDlg(); });
-    if (key) $('#csOff', body).onclick = async () => { key = null; salt = null; await persist(); A.closeDlg(); render(); };
-    $('#csB', body).onclick = async () => { const rec = key ? await sealed() : { v: 1, plain: D };
+    if (prof) $('#csRc', body).onclick = () => A.confirmBox(esc(t('rcNewQ')), t('rcNew')).then(async ok => { if (!ok) return; const code = genCode(); wraps = Object.assign({}, wraps, { rc: await wrapK(code) }); await persist(); codeDlg(code); });
+    $('#csB', body).onclick = async () => { const rec = await backupRec();
       A.download(`mon-cahier-${iso(new Date())}.json`, JSON.stringify(Object.assign({ app: 'didac-cahier', saved: new Date().toISOString() }, rec))); };
     $('#csR', body).onchange = e => restoreFile(e.target.files[0]);
+    $('#csDel', body).onclick = () => A.confirmBox(esc(t('delBookQ')), t('wipe')).then(ok => { if (!ok) return;
+      const ids = D.folders.map(f => 'own-' + f.id); if (prof) try { localStorage.removeItem(PFX + prof); } catch (e) { } else try { localStorage.removeItem(KEY); } catch (e) { }
+      const S = A.state; if (S) { S.pages = S.pages.filter(p => !ids.includes(p.course)); S.courses = S.courses.filter(c => !ids.includes(c.id)); if (prof) S.templates = []; if (!S.pages.length && A.addPage) A.addPage(''); S.current = 0; A.save(true); }
+      try { sessionStorage.removeItem('student-space'); } catch (e) { } if (A.leaveSpace) A.leaveSpace(true);
+      prof = null; K = null; Kraw = null; wraps = null; D = null; locked = true; setSess(); A.closeDlg(); render(); });
   });
 }
-function restoreFile(file) {
+function restoreFile(file) { // une sauvegarde protégée devient un cahier de cet appareil ; on l'ouvre ensuite avec son mot de passe
   if (!file) return;
   file.text().then(async txt => {
     let p; try { p = JSON.parse(txt); if (p.app !== 'didac-cahier') throw 0; } catch (e) { A.closeDlg(); A.openDlg('<h2>' + esc(t('badFile')) + '</h2><div class="row row--end"><button class="btn" data-act="closeDlg">OK</button></div>'); return; }
-    const ok = await A.confirmBox(esc(t('restoreQ')), t('restore')); if (!ok) return;
-    if (p.plain) { D = clean(p.plain); key = null; salt = null; locked = false; await persist(); render(); if (A.toast) A.toast(esc(t('restored'))); return; }
-    if (p.enc) { // sauvegarde protégée : on demande son mot de passe
-      A.openDlg(`<h2>${esc(t('restore'))}</h2><label class="field"><span>${esc(t('pw'))}</span><input class="inp" type="password" id="crP"></label><p class="chr-err" id="crE"></p>
-        <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${esc(t('cancel'))}</button><button class="btn" id="crOk">${esc(t('unlock'))}</button></div>`, body => {
-        $('#crOk', body).onclick = async () => { try { const o = await openSealed(p.enc, $('#crP', body).value); key = o.k; salt = unb64(p.enc.salt); D = clean(o.d); locked = false; await persist(); A.closeDlg(); render(); if (A.toast) A.toast(esc(t('restored'))); }
-          catch (e) { $('#crE', body).textContent = t('pwWrong'); } };
-      });
+    if (p.v === 2 && p.wraps && p.wraps.pw && p.iv && p.ct) {
+      const id = /^[\w-]{1,40}$/.test(p.id || '') && !readJ(PFX + p.id) ? p.id : uid();
+      localStorage.setItem(PFX + id, JSON.stringify({ v: 2, id, wraps: { pw: p.wraps.pw, rc: p.wraps.rc }, iv: p.iv, ct: p.ct, imported: true }));
+      A.closeDlg(); if (prof || D) await logout(); else render(); if (A.toast) A.toast(esc(t('restoredLogin'))); return;
     }
+    if (p.plain) { const ok = await A.confirmBox(esc(t('restoreQ')), t('restore')); if (!ok) return;
+      if (prof) await logout(); D = clean(p.plain); locked = false; await persist(); render(); if (A.toast) A.toast(esc(t('restored'))); return; }
+    if (p.enc) { localStorage.setItem(KEY, JSON.stringify({ v: 1, enc: p.enc })); A.closeDlg(); if (prof || D) await logout(); else render(); if (A.toast) A.toast(esc(t('restoredLogin'))); }
   });
 }
 
@@ -721,6 +843,7 @@ async function importFile(file) {
 function wire() {
   root.onchange = e => { if (e.target.dataset && e.target.dataset.role === 'impfile') { const f = e.target.files[0]; e.target.value = ''; importFile(f); } };
   root.onclick = e => {
+    if (!D) return; // écran de connexion : ses boutons ont leurs propres actions
     const x = e.target.closest('button, [data-edit], [data-folder]'); if (!x || !root.contains(x)) return;
     const d = x.dataset;
     if (d.go) { go({ v: d.go }); return; }
@@ -743,7 +866,7 @@ function wire() {
     switch (d.act) {
       case 'settings': settingsDlg(); break;
       case 'calc': calcDlg(); break;
-      case 'lock': doLock(); break;
+      case 'lock': logoutDlg(); break;
       case 'addBlock': blockDlg(null); break;
       case 'addRdv': rdvDlg(null); break;
       case 'hol': holDlg(); break;
@@ -773,9 +896,10 @@ function wire() {
 }
 
 /* ---------- Démarrage ---------- */
-load(); mount();
-window.addEventListener('beforeunload', () => { if (saveT && D) { clearTimeout(saveT); if (!key) try { localStorage.setItem(KEY, JSON.stringify({ v: 1, plain: D })); } catch (e) { } } });
-window.addEventListener('storage', e => { if (e.key === KEY && !key) { load(); render(); } });
+mount();
+boot().catch(e => { console.warn('cahier', e); D = null; locked = true; }).then(() => { booting = false; render(); });
+window.addEventListener('beforeunload', () => { if (saveT && D) { clearTimeout(saveT); if (!prof) try { localStorage.setItem(KEY, JSON.stringify({ v: 1, plain: D })); } catch (e) { } } });
+window.addEventListener('storage', e => { if (e.key === KEY && !prof && D) { const r = raw(); if (r && r.plain) { D = clean(r.plain); render(); } } });
 let skip = false; try { skip = sessionStorage.getItem('cahier-skip') === '1' || !!sessionStorage.getItem('student-space'); sessionStorage.removeItem('cahier-skip'); } catch (e) { }
 const E0 = String(window.DIDAC_ENTRY != null ? window.DIDAC_ENTRY : location.search + location.hash);
 // lien de séquence (?cours= ou #share=) : la séquence d'abord ; sinon le cahier s'ouvre

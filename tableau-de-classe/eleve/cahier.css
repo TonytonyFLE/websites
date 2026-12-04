@@ -304,3 +304,9 @@ body.student .seg-side { display: none; }
   .chr-home .chr-hello h1 { margin-top: 0; }
   .chr-home .chr-postit { max-width: none; align-self: stretch; }
 }
+/* Connexion */
+.chr-login { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; align-items: start; }
+.chr-lcol { gap: 12px; }
+.chr-lcol .field { display: flex; flex-direction: column; gap: 4px; }
+.chr-lfoot { gap: 16px; flex-wrap: wrap; }
+.chr-code { font: 700 clamp(20px, 5vw, 28px)/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 2px; background: var(--d-gelb); color: var(--d-noir); padding: 14px 16px; border-radius: 10px; text-align: center; user-select: all; }
