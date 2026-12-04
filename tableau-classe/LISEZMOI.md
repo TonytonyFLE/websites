@@ -460,3 +460,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.62.0 (4.12.2026)
 - Page élève (espace créatif) : les outils sont rangés en 5 familles colorées (Écrire, Exercices et jeux, Temps, Organiser, Outils) ; chaque famille ouvre un petit menu au-dessus de la barre. Précédente / Suivante restent visibles ; sur téléphone, elles flottent au-dessus de la barre.
 - DidacApp.cleanPages(pages) pour Mon cahier : pages d'une sauvegarde nettoyées (états, HTML, ids), rien n'est inséré.
+
+## v1.63.0 (4.12.2026)
+- Fonds multicolores (Aurore, Lagune) et effet Verre retirés (demande de Tony : trop coloré). Les pages qui les utilisaient passent à un fond uni Didac (Aurore → rouge, Lagune → bleu), aussi dans les modèles et les activités partagées reçues.

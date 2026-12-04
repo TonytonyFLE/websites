@@ -44,6 +44,10 @@ function ensureCourses() {
   }
 }
 ensureCourses();
+/* v1.63 (Tony) : plus de fonds multicolores (Aurore, Lagune) ni d'effet Verre : les pages concernées passent à un fond uni Didac */
+const OLD_BG = { aurore: 'rot', lagune: 'blau' };
+const sober = p => { if (p && OLD_BG[p.bg]) p.bg = OLD_BG[p.bg]; if (p) delete p.glass; return p; };
+(S.pages || []).forEach(sober); (S.templates || []).forEach(sober);
 /* Mes listes : listes de cartes enregistrées (flashcards, jeu de l'oie), partagées par tous les outils */
 S.lists = Array.isArray(S.lists) ? S.lists : [];
 const listById = id => (S.lists || []).find(l => l.id === id);
@@ -5117,8 +5121,6 @@ function removeWidget(id) {
 
 /* ---------- Dock ---------- */
 const BGS = [['blanc', '#FFFFFF'], ['gris1', '#DADADA'], ['rot', '#88004A'], ['gelb', '#F5C300'], ['orange', '#F07D00'], ['blau', '#29B8D8'], ['gruen', '#8CC63F'], ['pink', '#E8507A'],
-  ['aurore', 'radial-gradient(circle at 20% 25%, #E8507A, transparent 60%), radial-gradient(circle at 80% 80%, #F07D00, transparent 60%), #88004A'],
-  ['lagune', 'radial-gradient(circle at 25% 25%, #8CC63F, transparent 60%), radial-gradient(circle at 80% 75%, #88004A, transparent 65%), #29B8D8'],
   // trames de cahier (v1.37)
   ['lignes', 'linear-gradient(90deg, transparent 6px, rgba(232,80,122,.5) 6px 7px, transparent 7px), repeating-linear-gradient(#fff 0 6px, #b9dfee 6px 7px)'],
   ['carreaux', 'linear-gradient(90deg, transparent 6px, rgba(232,80,122,.5) 6px 7px, transparent 7px), repeating-linear-gradient(#fff 0 4px, #b9dfee 4px 5px), repeating-linear-gradient(90deg, transparent 0 4px, #b9dfee 4px 5px), #fff'],
@@ -5208,8 +5210,7 @@ function renderDock() {
     <div class="bgpick"><button type="button" class="bg-cur" data-act="bgpop" aria-expanded="false" aria-controls="bgPop" title="${T('background')}"><span class="bg-dot" style="background:${p.bg === 'image' ? 'linear-gradient(135deg, #29B8D8, #8CC63F 50%, #F5C300)' : ((BGS.find(b => b[0] === p.bg) || BGS[0])[1])}"></span><span class="lbl-s">${T('background')}</span></button>
     <div class="bg-pop" id="bgPop" role="group" aria-label="${T('background')}" hidden>${BGS.map(([k, c]) => `<button class="sw" style="background:${c}" data-bg="${k}" aria-pressed="${p.bg === k}" aria-label="${T('bg_' + k)}" title="${T('bg_' + k)}"></button>`).join('')}
     <label class="btn btn--s btn--ghost" title="${T('bgImageHint')}" ${p.bg === 'image' ? 'style="background:var(--d-gris1)"' : ''}>${T('bg_image')}<input type="file" accept="image/*" hidden data-role="bgimg"></label>
-    <button type="button" class="btn btn--s ${p.book ? '' : 'btn--ghost'} book-btn" data-act="book" aria-pressed="${!!p.book}" title="${T('bookHint')}">${T('bookView')}</button></div>
-    <button class="btn btn--s ${p.glass ? '' : 'btn--ghost'} glass-btn" data-act="glass" aria-pressed="${!!p.glass}" title="${T('glassHint')}">${T('glass')}</button></div>
+    <button type="button" class="btn btn--s ${p.book ? '' : 'btn--ghost'} book-btn" data-act="book" aria-pressed="${!!p.book}" title="${T('bookHint')}">${T('bookView')}</button></div></div>
     <span class="dock-sep"></span><div class="phpick"><button class="btn btn--s ${PHONE_PREV ? '' : 'btn--ghost'}" data-act="phone" aria-pressed="${PHONE_PREV}" title="${T('phoneHint')}">${PHONE_SVG}<span>${T('phoneView')}</span></button>${PHONE_PREV && p.widgets.some(w => w.m) ? `<button class="btn btn--s btn--ghost" data-act="phoneReset" title="${T('phoneResetHint')}">${T('phoneReset')}</button>` : ''}</div>`;
   updStuNav();
 }
@@ -5432,12 +5433,12 @@ function tplWidgets(tpl, p, W, H) {
 // appliquer un modèle à une page existante : fond (+ cahier ouvert, verre) ; outils du modèle ajoutés par-dessus si demandé
 function applyTemplate(p, tpl, withWidgets) {
   p.bg = tpl.bg || 'blanc'; if (tpl.bgImg) p.bgImg = tpl.bgImg; else delete p.bgImg;
-  if (tpl.glass) p.glass = true; else delete p.glass; if (tpl.book) p.book = true; else delete p.book;
+  delete p.glass; if (OLD_BG[p.bg]) p.bg = OLD_BG[p.bg]; if (tpl.book) p.book = true; else delete p.book;
   if (withWidgets) { const r = p.ref && p.ref.w > 50 ? { W: p.ref.w, H: p.ref.h } : boardBox(); p.widgets.push(...tplWidgets(tpl, p, r.W, r.H)); }
 }
 function pageFromTemplate(tpl) {
   const { W, H } = boardBox();
-  const p = newPage(tpl.builtin ? T(tpl.name) : tpl.name); p.bg = tpl.bg || 'blanc'; if (tpl.bgImg) p.bgImg = tpl.bgImg; if (tpl.glass) p.glass = true; if (tpl.book) p.book = true; p.ref = { w: Math.round(W), h: Math.round(H) };
+  const p = newPage(tpl.builtin ? T(tpl.name) : tpl.name); p.bg = tpl.bg || 'blanc'; if (tpl.bgImg) p.bgImg = tpl.bgImg; sober(p); if (tpl.book) p.book = true; p.ref = { w: Math.round(W), h: Math.round(H) };
   p.widgets = tplWidgets(tpl, p, W, H);
   return p;
 }
@@ -5775,9 +5776,8 @@ function acceptShare(pkg, group) {
   pkg.pages.slice(0, 40).forEach(pg => {
     const p = newPage(String(pg.name || '').slice(0, 120), c.id); p.pinned = true;
     if (pg.ref && +pg.ref.w > 50 && +pg.ref.h > 50 && +pg.ref.w < 10000 && +pg.ref.h < 10000) p.ref = { w: Math.round(+pg.ref.w), h: Math.round(+pg.ref.h) };
-    if (pg.glass === true) p.glass = true;
     if (pg.book === true) p.book = true;
-    p.bg = SHARE_BGS.includes(pg.bg) ? pg.bg : 'blanc'; if (p.bg === 'image') { if (DATA_IMG.test(pg.bgImg || '')) p.bgImg = pg.bgImg; else p.bg = 'blanc'; }
+    p.bg = SHARE_BGS.includes(pg.bg) ? (OLD_BG[pg.bg] || pg.bg) : 'blanc'; if (p.bg === 'image') { if (DATA_IMG.test(pg.bgImg || '')) p.bgImg = pg.bgImg; else p.bg = 'blanc'; }
     p.widgets = (Array.isArray(pg.widgets) ? pg.widgets : []).slice(0, 60).filter(w => w && WIDGETS[w.type]).map(w => {
       const st = cleanState(w.type, w.state); if (st.listId) st.listId = listMap[st.listId] || ''; if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) t.listId = listMap[t.listId] || ''; });
       if (fromStudent && w.type === 'exo') { st.locked = false; st.noCorr = false; }
@@ -5796,9 +5796,9 @@ function cleanPages(pages) {
   if (!Array.isArray(pages) || !pages.length) return null;
   const n = v => Number.isFinite(+v) ? Math.round(+v) : 0;
   const out = pages.slice(0, 200).filter(pg => pg && typeof pg === 'object').map(pg => {
-    const p = { id: uid(), name: String(pg.name || '').slice(0, 120), pinned: pg.pinned !== false, bg: SHARE_BGS.includes(pg.bg) ? pg.bg : 'blanc', widgets: [] };
+    const p = { id: uid(), name: String(pg.name || '').slice(0, 120), pinned: pg.pinned !== false, bg: SHARE_BGS.includes(pg.bg) ? (OLD_BG[pg.bg] || pg.bg) : 'blanc', widgets: [] };
     if (pg.ref && +pg.ref.w > 50 && +pg.ref.h > 50 && +pg.ref.w < 10000 && +pg.ref.h < 10000) p.ref = { w: Math.round(+pg.ref.w), h: Math.round(+pg.ref.h) };
-    if (pg.glass === true) p.glass = true; if (pg.book === true) p.book = true;
+    if (pg.book === true) p.book = true;
     if (p.bg === 'image') { if (DATA_IMG.test(pg.bgImg || '')) p.bgImg = pg.bgImg; else p.bg = 'blanc'; }
     p.widgets = (Array.isArray(pg.widgets) ? pg.widgets : []).slice(0, 60).filter(w => w && WIDGETS[w.type] && (!SPACE || STUDENT_TOOLS.includes(w.type))).map(w => {
       const st = cleanState(w.type, w.state); if (st.listId && !listById(st.listId)) st.listId = '';
