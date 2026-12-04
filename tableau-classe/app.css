@@ -1999,7 +1999,7 @@ body.top-auto.top-away .top::after { opacity: .9; }
 .cn-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 700; }
 .cn-left { min-width: 2em; text-align: center; border-radius: 8px; padding: 2px 8px; font-size: 20px; font-weight: 700; }
 .cn-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.cn-c { border: 2px solid var(--d-gris2); border-radius: 10px; background: #F7F1E3; font: inherit; font-weight: 700; color: #000; font-size: clamp(12px, 4.2cqh, 30px); padding: 4px; cursor: pointer; overflow-wrap: anywhere; min-height: 0; }
+.cn-c { border: 2px solid var(--d-gris2); border-radius: 10px; background: #F7F1E3; font: inherit; font-weight: 700; color: #000; font-size: clamp(10px, min(4.2cqh, 2.7cqw), 30px); padding: 4px; cursor: pointer; overflow-wrap: break-word; hyphens: auto; min-height: 0; min-width: 0; overflow: hidden; }
 .cn-c:hover:not(:disabled) { border-color: var(--d-noir); }
 .cn-c.is-open { cursor: default; }
 .cn-c.k-r { background: var(--d-orange); border-color: var(--d-orange); } .cn-c.k-b { background: var(--d-blau); border-color: var(--d-blau); }

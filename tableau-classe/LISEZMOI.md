@@ -423,3 +423,8 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.56.0 (4.12.2026)
 - Outil Noms de code (codes : 5 × 5, clé des chefs par QR type 'k' ou impression, 9/8/7/1, tour, victoire/assassin).
 - Exercice Mots mêlés (kind 'search', searchLayout global, glisser ou clic-clic, indices = on cherche le mot à partir de la traduction, option Diagonales st.sdiag, impression).
+
+## v1.57.0 (4.12.2026)
+- Cours de démo : séquence de français par thème (Vocabulaire · Les animaux 1 Découvrir / 2 Jouer, Compréhension orale · À la boulangerie, Grammaire · Passé composé en équipes, Oral · Décrire et argumenter). Page « Nouveautés » renommée « Cahier · Écrire dans le cahier » (Tony : ne pas appeler « Nouveautés »).
+- Bandeau auto-masqué : il ne revient que sur la bande rose (16 px souris, 24 px doigt), pour pouvoir saisir les outils en haut de la page.
+- Noms de code : mots qui ne se coupent plus au milieu.
