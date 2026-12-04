@@ -1880,3 +1880,28 @@ body.dock-auto.dock-away::after { content: ''; position: fixed; left: 50%; botto
 .bac-chk { flex-wrap: wrap; }
 .bac-cats .bac-inw { color: #000; }
 .bac-cats .bac-in { color: #000; font-weight: 700; }
+
+/* v1.53 : L'imposteur */
+.spy-setup { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; overflow: auto; }
+.spy-intro p { margin: 2px 0 0; }
+.spy-row { gap: 8px; flex-wrap: wrap; align-items: end; }
+.spy-ta { flex: 1; min-height: 90px; resize: none; }
+.spy-deal { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.spy-name { font-size: clamp(22px, 7cqmin, 44px); }
+.spy-card { width: min(90%, 420px); min-height: min(45cqh, 220px); border-radius: 18px; border: 3px dashed var(--d-rot); background: var(--d-blanc); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font: inherit; font-weight: 700; color: #000; cursor: pointer; padding: 14px; }
+.spy-card span:first-child { font-size: 40px; }
+.spy-card.is-up { border-style: solid; background: var(--d-gelb); cursor: default; }
+.spy-card.is-up b { font-size: clamp(28px, 10cqmin, 64px); }
+.spy-play { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; }
+.spy-help { margin: 0; }
+.spy-list { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; align-content: start; }
+.spy-list li { display: flex; align-items: center; gap: 8px; border: 2px solid var(--d-gris1); border-radius: 10px; padding: 6px 8px; background: var(--d-blanc); }
+.spy-k { font-weight: 700; color: var(--d-gris3); min-width: 1.4em; }
+.spy-n { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.spy-list li.is-out .spy-n { text-decoration: line-through; color: var(--d-gris3); }
+.spy-r { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 8px; background: var(--d-gris1); color: #000; }
+.spy-list li.r-i .spy-r { background: var(--d-orange); } .spy-list li.r-w .spy-r { background: var(--d-blau); } .spy-list li.r-c .spy-r { background: var(--d-gruen); }
+.spy-win { display: flex; flex-direction: column; gap: 4px; border-radius: 12px; padding: 10px 14px; color: #000; }
+.spy-win.is-c { background: var(--d-gruen); } .spy-win.is-i { background: var(--d-orange); }
+.spy-win > b { font-size: 1.3em; }
+.spy-guess { gap: 8px; align-items: center; background: var(--d-blau); border-radius: 10px; padding: 8px 10px; }

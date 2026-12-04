@@ -3028,6 +3028,81 @@ const WIDGETS = {
     }
   },
 
+  /* ----- L'imposteur (façon Undercover) : chacun voit son mot en secret, l'imposteur a un mot voisin, Mr White n'en a pas ----- */
+  spy: {
+    glyph: '🕵', w: 720, h: 460, sets: true, init: () => ({ text: '', listId: '', classId: '', n: 6, nImp: 1, white: false, used: [], g: null }),
+    mount(b, wd) {
+      const st = wd.state;
+      const pairs = () => listCards(listById(st.listId) ? listById(st.listId).text : st.text).filter(p => p.f && p.b);
+      const ROLE = { c: 'spyCivil', i: 'spyImp', w: 'spyWhite' };
+      function deal() {
+        const P = pairs(); if (!P.length) return;
+        let free = P.map((_, i) => i).filter(i => !(st.used || []).includes(i)); if (!free.length) { st.used = []; free = P.map((_, i) => i); }
+        const k = free[Math.floor(Math.random() * free.length)], pr = [P[k].f, P[k].b]; st.used = [...(st.used || []), k];
+        const cls = st.classId && classById(st.classId), names = cls ? presentStudents(cls).map(x => x.name) : Array.from({ length: st.n }, (_, i) => `${T('spyPlayer')} ${i + 1}`);
+        const n = names.length, nImp = Math.max(1, Math.min(st.nImp, Math.floor((n - 1) / 2))), white = st.white && n >= 4;
+        const roles = shuffleCopy([...Array(nImp).fill('i'), ...(white ? ['w'] : []), ...Array(Math.max(0, n - nImp - (white ? 1 : 0))).fill('c')]);
+        const order = shuffleCopy(names.map((_, i) => i)); if (roles[order[0]] === 'w' && order.length > 1) order.push(order.shift()); // Mr White ne commence jamais
+        st.g = { pl: names.map((nm, i) => ({ n: nm, r: roles[i] })), w: pr, step: 'deal', d: 0, show: false, order, out: [], win: null, guess: false };
+      }
+      const alive = g => g.pl.map((_, i) => i).filter(i => !g.out.includes(i));
+      function checkWin(g) {
+        const A = alive(g), bad = A.filter(i => g.pl[i].r !== 'c').length, good = A.length - bad;
+        if (!bad) g.win = 'c'; else if (good <= 1 || bad >= good) g.win = 'i';
+        if (g.win) g.step = 'end';
+      }
+      function render() {
+        const g = st.g, P = pairs(), lists = S.lists || [];
+        if (!g) {
+          b.innerHTML = `<div class="spy-setup"><div class="spy-intro"><b>${T('w_spy')}</b><p class="lbl-s">${T('spyRules')}</p></div>
+            <div class="row spy-row"><select class="inp" data-role="listId" aria-label="${T('myLists')}"><option value="">${T('listHere')}</option>${lists.map(l => `<option value="${l.id}" ${l.id === st.listId ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
+              <label class="btn btn--ghost btn--s">CSV<input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden data-role="csv"></label><button class="btn btn--ghost btn--s" data-act="csvEx">${T('csvEx')}</button></div>
+            ${listById(st.listId) ? '' : `<textarea class="inp spy-ta" data-role="text" placeholder="${T('spyPh')}">${esc(st.text)}</textarea>`}
+            <div class="row spy-row"><label class="field"><span>${T('spyPlayers')}</span><select class="inp" data-role="classId"><option value="">${T('spyNumbers')}</option>${S.classes.map(c => `<option value="${c.id}" ${c.id === st.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+              ${st.classId ? '' : `<label class="field"><span>${T('spyHowMany')}</span><input class="inp" type="number" min="3" max="30" value="${st.n}" data-role="n" style="width:5em"></label>`}
+              <label class="field"><span>${T('spyImps')}</span><select class="inp" data-role="nImp">${[1, 2, 3].map(x => `<option ${x === st.nImp ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+              <label class="chk" title="${T('spyWhiteHint')}"><input type="checkbox" data-role="white" ${st.white ? 'checked' : ''}> ${T('spyWhite')}</label>
+              <span style="flex:1"></span><button class="btn" data-act="deal" ${P.length ? '' : 'disabled'}>${T('spyStart')} (${P.length})</button></div></div>`;
+          return;
+        }
+        if (g.step === 'deal') {
+          const p = g.pl[g.d], word = p.r === 'w' ? null : p.r === 'i' ? g.w[1] : g.w[0];
+          b.innerHTML = `<div class="spy-deal"><span class="lbl-s">${g.d + 1} / ${g.pl.length}</span><b class="spy-name">${esc(p.n)}</b>
+            ${g.show ? `<div class="spy-card is-up">${word ? `<span class="lbl-s">${T('spyYourWord')}</span><b>${esc(word)}</b>` : `<b>${T('spyWhite')}</b><span class="lbl-s">${T('spyNoWord')}</span>`}</div><button class="btn" data-act="hide">${T('spyHide')} →</button>`
+              : `<button class="spy-card" data-act="show"><span>👁</span><span>${T('spyTap')}</span></button><span class="lbl-s">${T('spyPass')}</span>`}</div>`;
+          return;
+        }
+        const A = alive(g);
+        b.innerHTML = `<div class="spy-play">${g.step === 'end' ? `<div class="spy-win ${g.win === 'c' ? 'is-c' : 'is-i'}"><b>${g.win === 'c' ? T('spyWinC') : g.win === 'w' ? T('spyWinW') : T('spyWinI')}</b><span>${T('spyWords')} : <b>${esc(g.w[0])}</b> · ${T('spyImp')} : <b>${esc(g.w[1])}</b></span></div>`
+            : `<p class="lbl-s spy-help">${g.guess ? T('spyGuessQ') : T('spyRound')}</p>`}
+          ${g.guess ? `<div class="row spy-guess"><b>${T('spyWhite')}</b><button class="btn" data-act="wRight">${T('spyGuessOk')}</button><button class="btn btn--ghost" data-act="wWrong">${T('spyGuessNo')}</button></div>` : ''}
+          <ol class="spy-list">${g.order.map((i, k) => { const p = g.pl[i], out = g.out.includes(i), showR = out || g.step === 'end';
+            return `<li class="${out ? 'is-out' : ''} ${showR ? 'r-' + p.r : ''}"><span class="spy-k">${k + 1}</span><span class="spy-n">${esc(p.n)}</span>${showR ? `<span class="spy-r">${T(ROLE[p.r])}</span>` : ''}${!out && g.step !== 'end' && !g.guess ? `<button class="btn btn--ghost btn--s" data-out="${i}">${T('spyVote')}</button>` : ''}</li>`; }).join('')}</ol>
+          <div class="ctl"><span class="lbl-s">${A.length} ${T('spyAlive')}</span><span style="flex:1"></span>${g.step === 'end' ? `<button class="btn" data-act="deal">${T('spyAgain')}</button>` : ''}<button class="btn btn--ghost btn--s" data-act="setup">${T('spySetup')}</button></div></div>`;
+      }
+      b.addEventListener('click', e => {
+        const o = e.target.closest('[data-out]'), g = st.g;
+        if (o && g) { const i = +o.dataset.out; g.out.push(i); if (g.pl[i].r === 'w') g.guess = true; else checkWin(g); save(); render(); return; }
+        const a = e.target.closest('[data-act]'); if (!a) return; const k = a.dataset.act;
+        if (k === 'csvEx') { const csv = '﻿' + [[T('spyCivil'), T('spyImp')], ['chat', 'chien'], ['plage', 'piscine'], ['café', 'thé'], ['train', 'bus'], ['pomme', 'poire']].map(r => r.join(';')).join('\r\n') + '\r\n'; const x = document.createElement('a'); x.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); x.download = 'imposteur-exemple.csv'; document.body.appendChild(x); x.click(); setTimeout(() => { URL.revokeObjectURL(x.href); x.remove(); }, 1000); return; }
+        if (k === 'deal') { deal(); save(); render(); return; }
+        if (k === 'show' && g) { g.show = true; save(); render(); return; }
+        if (k === 'hide' && g) { g.show = false; g.d++; if (g.d >= g.pl.length) g.step = 'play'; save(); render(); return; }
+        if (k === 'wRight' && g) { g.guess = false; g.win = 'w'; g.step = 'end'; save(); render(); return; }
+        if (k === 'wWrong' && g) { g.guess = false; checkWin(g); save(); render(); return; }
+        if (k === 'setup') { st.g = null; save(); render(); }
+      });
+      b.addEventListener('input', e => { if (e.target.dataset.role === 'text') { st.text = e.target.value.slice(0, 20000); save(); const d = $('[data-act=deal]', b); if (d) { const n = pairs().length; d.textContent = `${T('spyStart')} (${n})`; d.disabled = !n; } } });
+      b.addEventListener('change', e => {
+        const r = e.target.dataset.role; if (!r || r === 'text') return;
+        if (r === 'csv' && e.target.files[0]) { readTextFile(e.target.files[0]).then(t => { const R = csvRows(t).filter(x => x[0] && x[1]); if (R.length && /civil|imposteur|zivil|impost|word/i.test(R[0].join(' '))) R.shift(); st.text = R.map(x => `${x[0].trim()} ; ${x[1].trim()}`).join('\n'); st.listId = ''; save(); render(); }); return; }
+        if (r === 'white') st.white = e.target.checked; else if (r === 'n') st.n = Math.max(3, Math.min(30, +e.target.value || 6)); else if (r === 'nImp') st.nImp = +e.target.value; else st[r] = e.target.value;
+        save(); render();
+      });
+      render();
+    }
+  },
+
   /* ----- Kanban : À faire / En cours / Fait ----- */
   kanban: {
     icon: 'check-square', w: 760, h: 420, sets: true, init: () => ({ cols: null }),
@@ -3430,7 +3505,7 @@ const WIDGETS = {
 /* Code couleur des outils (validé par Tony le 01.12.2026) : chaque nouvel outil prend la couleur de sa famille */
 const CAT_COLOR = { clock: 'pink', timer: 'pink', stopwatch: 'pink', pomodoro: 'pink', countdown: 'pink', schedule: 'pink',
   roster: 'gruen', random: 'gruen', groups: 'gruen', seats: 'gruen', homework: 'gruen', plan: 'gruen',
-  exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb', score: 'gelb', bac: 'gelb', story: 'gelb', kanban: 'gruen', exit: 'gruen', parking: 'orange', qr: 'orange',
+  exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb', score: 'gelb', bac: 'gelb', story: 'gelb', spy: 'gelb', kanban: 'gruen', exit: 'gruen', parking: 'orange', qr: 'orange',
   text: 'blau', mind: 'blau', image: 'blau', pdf: 'blau', embed: 'blau', cam: 'blau',
   work: 'orange', light: 'orange', noise: 'orange', rec: 'orange', calc: 'orange', draw: 'orange' };
 /* Aperçu automatique (v1.43) : fond de la page + un bloc par outil, à sa place, couleur de sa famille, avec son icône.
@@ -4685,7 +4760,7 @@ function trameSnap(wd) {
 }
 /* Outils rangés en familles ; la barre du bas montre seulement les favoris + « Tous les outils » */
 const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'pomodoro', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'noise', 'poll', 'exit', 'parking', 'plan', 'kanban', 'homework', 'qr']],
-  ['act', ['flash', 'exo', 'goose', 'dice', 'story', 'bac', 'score']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'cam', 'sticker', 'draw', 'rec', 'calc']]];
+  ['act', ['flash', 'exo', 'goose', 'dice', 'story', 'bac', 'spy', 'score']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'cam', 'sticker', 'draw', 'rec', 'calc']]];
 const DEFAULT_FAV = ['clock', 'timer', 'random', 'groups', 'flash', 'exo', 'text', 'image'];
 const favs = () => SPACE ? STUDENT_TOOLS.filter(k => WIDGETS[k]) : (Array.isArray(S.favTools) ? S.favTools : DEFAULT_FAV).filter(k => WIDGETS[k]);
 const toolVis = k => { const d = WIDGETS[k]; return d.icon ? ICON(d.icon) : `<span class="glyph" aria-hidden="true">${d.glyph}</span>`; };
@@ -4914,7 +4989,7 @@ function saveAsTemplate(i) {
     const ok = () => {
       const name = inp.value.trim() || pageName(p, i);
       // l'état des widgets est copié, sauf les résultats du moment (tirages, votes, chronos en cours)
-      const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, exit: { counts: [0, 0, 0] }, parking: { qs: [] }, bac: { letter: '', used: [], endAt: null, left: null }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, pomodoro: { endAt: null }, flash: { pos: 0, known: [], flipped: false } };
+      const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, exit: { counts: [0, 0, 0] }, parking: { qs: [] }, bac: { letter: '', used: [], endAt: null, left: null }, spy: { g: null, used: [] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [] }, pomodoro: { endAt: null }, flash: { pos: 0, known: [], flipped: false } };
       const widgets = p.widgets.map(w => [w.type, +(w.x / W).toFixed(3), +(w.y / H).toFixed(3), +(w.w / W).toFixed(3), +(w.h / H).toFixed(3), Object.assign(JSON.parse(JSON.stringify(w.state || {})), reset[w.type] || {}, w.color ? { _color: w.color } : {})]);
       S.templates = S.templates || []; S.templates.push({ id: uid(), name, bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, glass: p.glass || undefined, book: p.book || undefined, widgets, created: Date.now() });
       if (!save(true)) { S.templates.pop(); alertBox(T('storageFull')); return; }
@@ -5183,6 +5258,7 @@ function cleanState(type, st) {
   if (type === 'random' && out.classId !== '__list') { out.classId = '__list'; out.drawn = []; }
   if (type === 'groups') { out.groups = []; }
   if (type === 'flash') { const im = cleanImgs(st && st.imgs); if (im.length) out.imgs = im; else delete out.imgs; }
+  if (type === 'spy') { out.g = null; out.classId = ''; }
   if (type === 'story') out.dw = (st && Array.isArray(st.dw) ? st.dw : []).slice(0, 9).map(x => String(x || '').slice(0, 2000));
   if (type === 'story') out.faces = (st && Array.isArray(st.faces) ? st.faces : []).slice(0, 80).map(f => f && typeof f === 'object' ? (typeof f.src === 'string' && (IMG_REMOTE.test(f.src) || (DATA_IMG.test(f.src) && f.src.length < 160000)) ? { src: f.src, by: String(f.by || '').slice(0, 160), lic: String(f.lic || '').slice(0, 60) } : typeof f.w === 'string' && f.w.trim() ? { w: f.w.slice(0, 40) } : null) : null).filter(Boolean);
   if (type === 'exo') { const im = st && st.pimg; out.pimg = typeof im === 'string' && ((DATA_IMG.test(im) && im.length < 3000000) || IMG_REMOTE.test(im)) ? im : ''; out.pcred = String((st && st.pcred) || '').slice(0, 200); }
