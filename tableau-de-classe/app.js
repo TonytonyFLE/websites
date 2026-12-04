@@ -2889,19 +2889,27 @@ const WIDGETS = {
       const st = wd.state; if (!Array.isArray(st.faces)) st.faces = []; if (!Array.isArray(st.vals)) st.vals = [];
       const READY = ['🏠', '🔑', '🌳', '🌙', '☀️', '⭐', '🌧️', '⚡', '🔥', '🌊', '⛰️', '🏝️', '🏰', '🚀', '✈️', '🚲', '🚂', '⛵', '🐉', '🐱', '🐶', '🐦', '🐟', '🦊', '🐢', '🦋', '🍎', '🎂', '🍕', '☕', '🎁', '🎈', '📱', '📷', '💡', '⏰', '🧭', '🗺️', '📚', '✉️', '🎸', '⚽', '👑', '💎', '🪄', '🧳', '🔍', '🕷️', '👻', '🤖', '🧙', '🏥', '🌈', '❓'];
       const bank = () => st.src === 'own' && st.faces.length ? st.faces.map(f => ({ own: f })) : READY.map(e => ({ e }));
+      // mode « Mots par dé » : chaque dé a sa liste (un mot par ligne, ou séparés par virgules / points-virgules)
+      if (!Array.isArray(st.dw)) st.dw = [];
+      const dieWords = i => String(st.dw[i] || '').split(/\n|[;,]/).map(x => x.trim()).filter(Boolean).slice(0, 30);
+      const perDie = () => st.src === 'dice';
       const faceHTML = f => f.e ? `<span class="sd-e">${f.e}</span>` : f.own.src ? `<img src="${esc(f.own.src)}" alt="${esc(f.own.w || '')}" referrerpolicy="no-referrer" draggable="false">` : `<span class="sd-w">${esc(f.own.w || '')}</span>`;
-      function roll() { const B = bank(), a = [...B.keys()]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } st.vals = a.slice(0, Math.min(st.n, B.length)); }
+      function roll() { if (perDie()) { st.vals = Array.from({ length: st.n }, (_, i) => { const W = dieWords(i); return W.length ? Math.floor(Math.random() * W.length) : -1; }); return; } const B = bank(), a = [...B.keys()]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } st.vals = a.slice(0, Math.min(st.n, B.length)); }
       function render(anim) {
-        const B = bank(); if (!st.vals.length || st.vals.some(v => !B[v])) roll();
-        b.innerHTML = `<div class="sd" style="--n:${st.vals.length};--rows:${Math.ceil(st.vals.length / 5)}">${st.vals.map((v, i) => `<button class="sd-die ${anim ? 'is-roll' : ''}" data-one="${i}" title="${T('sdOne')}" style="animation-delay:${i * 60}ms">${faceHTML(B[v])}</button>`).join('')}</div>
+        const B = bank(), pd = perDie();
+        if (pd ? st.vals.length !== st.n || st.vals.some((v, i) => v >= dieWords(i).length) : !st.vals.length || st.vals.some(v => !B[v])) roll();
+        const face = (v, i) => pd ? (v >= 0 ? `<span class="sd-w">${esc(dieWords(i)[v])}</span>` : `<span class="sd-w lbl-s">${i + 1}</span>`) : faceHTML(B[v]);
+        b.innerHTML = `<div class="sd" style="--n:${st.vals.length};--rows:${Math.ceil(st.vals.length / 5)}">${st.vals.map((v, i) => `<button class="sd-die ${anim ? 'is-roll' : ''}" data-one="${i}" title="${T('sdOne')}" style="animation-delay:${i * 60}ms">${face(v, i)}</button>`).join('')}</div>
           <div class="ctl"><span class="w-set w-set--in"><label class="lbl-s">${T('sdCount')} <select class="inp" data-role="n">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(x => `<option ${x === st.n ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-            <span class="seg-s" role="group"><button data-src="ready" aria-pressed="${st.src !== 'own'}">${T('sdReady')}</button><button data-src="own" aria-pressed="${st.src === 'own'}">${T('sdOwn')} (${st.faces.length})</button></span></span>
+            <span class="seg-s" role="group"><button data-src="ready" aria-pressed="${st.src !== 'own' && st.src !== 'dice'}">${T('sdReady')}</button><button data-src="own" aria-pressed="${st.src === 'own'}">${T('sdOwn')} (${st.faces.length})</button><button data-src="dice" aria-pressed="${st.src === 'dice'}">${T('sdPerDie')}</button></span></span>
             <span style="flex:1"></span><button class="btn" data-act="roll">${T('roll')}</button></div>
           ${st.src === 'own' ? `<div class="w-set sd-own"><div class="sd-faces">${st.faces.map((f, i) => `<span class="sd-face">${faceHTML({ own: f })}<button class="w-x" data-fdel="${i}" aria-label="${T('delete')}">×</button></span>`).join('') || `<span class="lbl-s">${T('sdOwnHint')}</span>`}</div>
-            <form class="row sd-add"><input class="inp" data-role="w" maxlength="40" placeholder="${T('sdWordPh')}"><button class="btn btn--s btn--ghost">+ ${T('sdWord')}</button><button type="button" class="btn btn--s btn--ghost" data-act="img">+ ${T('sdImg')}</button></form></div>` : ''}`;
+            <form class="row sd-add"><input class="inp" data-role="w" maxlength="40" placeholder="${T('sdWordPh')}"><button class="btn btn--s btn--ghost">+ ${T('sdWord')}</button><button type="button" class="btn btn--s btn--ghost" data-act="img">+ ${T('sdImg')}</button></form></div>` : ''}
+          ${pd ? `<div class="w-set sd-pd"><p class="lbl-s">${T('sdPerDieHint')}</p><div class="sd-pdg">${Array.from({ length: st.n }, (_, i) => `<label class="field"><span>${T('sdDie')} ${i + 1} (${dieWords(i).length})</span><textarea class="inp" rows="6" data-dw="${i}" placeholder="${T('sdPerDiePh')}">${esc(st.dw[i] || '')}</textarea></label>`).join('')}</div></div>` : ''}`;
       }
       b.addEventListener('click', e => {
-        const one = e.target.closest('[data-one]'); if (one) { const i = +one.dataset.one, B = bank(), free = [...B.keys()].filter(k => !st.vals.includes(k)); if (free.length) { st.vals[i] = free[Math.floor(Math.random() * free.length)]; save(); render(); const d = b.querySelector(`[data-one="${i}"]`); if (d) d.classList.add('is-roll'); } return; }
+        const one = e.target.closest('[data-one]'); if (one && perDie()) { const i = +one.dataset.one, W = dieWords(i); if (W.length) { let v = Math.floor(Math.random() * W.length); if (W.length > 1 && v === st.vals[i]) v = (v + 1) % W.length; st.vals[i] = v; save(); render(); const d = b.querySelector(`[data-one="${i}"]`); if (d) d.classList.add('is-roll'); } return; }
+        if (one) { const i = +one.dataset.one, B = bank(), free = [...B.keys()].filter(k => !st.vals.includes(k)); if (free.length) { st.vals[i] = free[Math.floor(Math.random() * free.length)]; save(); render(); const d = b.querySelector(`[data-one="${i}"]`); if (d) d.classList.add('is-roll'); } return; }
         const sr = e.target.closest('[data-src]'); if (sr) { st.src = sr.dataset.src; st.vals = []; save(); render(); return; }
         const fd = e.target.closest('[data-fdel]'); if (fd) { st.faces.splice(+fd.dataset.fdel, 1); st.vals = []; save(); render(); return; }
         const a = e.target.closest('[data-act]'); if (!a) return;
@@ -2909,7 +2917,16 @@ const WIDGETS = {
         if (a.dataset.act === 'img') imgPicker('', im => { st.faces.push({ src: im.src, by: im.by || '', lic: im.lic || '' }); st.vals = []; if (!save(true)) { st.faces.pop(); alertBox(T('storageFull')); } render(); });
       });
       b.addEventListener('submit', e => { e.preventDefault(); const f = $('[data-role=w]', b), v = f.value.trim(); if (!v) return; st.faces.push({ w: v.slice(0, 40) }); st.vals = []; save(); render(); const f2 = $('[data-role=w]', b); if (f2) f2.focus(); });
-      b.addEventListener('change', e => { if (e.target.dataset.role === 'n') { st.n = +e.target.value; roll(); save(); render(true); } });
+      b.addEventListener('change', e => {
+        if (e.target.dataset.role === 'n') { st.n = +e.target.value; roll(); save(); render(true); }
+        if (e.target.dataset.dw !== undefined) { st.dw[+e.target.dataset.dw] = e.target.value.slice(0, 2000); save(); roll(); render(); }
+      });
+      // coller plusieurs blocs (séparés par une ligne vide) dans une case = remplir les dés suivants
+      b.addEventListener('paste', e => {
+        const ta = e.target.closest && e.target.closest('[data-dw]'); if (!ta) return;
+        const txt = (e.clipboardData || window.clipboardData).getData('text/plain').replace(/\r/g, ''); const B2 = txt.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean); if (B2.length < 2) return;
+        e.preventDefault(); const i0 = +ta.dataset.dw; B2.slice(0, 9 - i0).forEach((x, k) => { st.dw[i0 + k] = x.slice(0, 2000); }); st.n = Math.max(st.n, Math.min(9, i0 + B2.length)); roll(); save(); render(true);
+      });
       render();
     }
   },
@@ -5069,6 +5086,7 @@ function cleanState(type, st) {
   if (type === 'random' && out.classId !== '__list') { out.classId = '__list'; out.drawn = []; }
   if (type === 'groups') { out.groups = []; }
   if (type === 'flash') { const im = cleanImgs(st && st.imgs); if (im.length) out.imgs = im; else delete out.imgs; }
+  if (type === 'story') out.dw = (st && Array.isArray(st.dw) ? st.dw : []).slice(0, 9).map(x => String(x || '').slice(0, 2000));
   if (type === 'story') out.faces = (st && Array.isArray(st.faces) ? st.faces : []).slice(0, 80).map(f => f && typeof f === 'object' ? (typeof f.src === 'string' && (IMG_REMOTE.test(f.src) || (DATA_IMG.test(f.src) && f.src.length < 160000)) ? { src: f.src, by: String(f.by || '').slice(0, 160), lic: String(f.lic || '').slice(0, 60) } : typeof f.w === 'string' && f.w.trim() ? { w: f.w.slice(0, 40) } : null) : null).filter(Boolean);
   if (type === 'exo') { const im = st && st.pimg; out.pimg = typeof im === 'string' && ((DATA_IMG.test(im) && im.length < 3000000) || IMG_REMOTE.test(im)) ? im : ''; out.pcred = String((st && st.pcred) || '').slice(0, 200); }
   if (type === 'exo') { out.texts = {}; out.pick = false; Object.keys(out).forEach(k => { if (/^v_|^qcm$/.test(k)) delete out[k]; }); }

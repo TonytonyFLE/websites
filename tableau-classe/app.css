@@ -1846,3 +1846,7 @@ body.dock-auto.dock-away::after { content: ''; position: fixed; left: 50%; botto
 .kb-mv .tb { width: 24px; height: 24px; font-size: 15px; padding: 0; }
 .kb-add { padding: 0 8px 8px; }
 .kb-add .inp { width: 100%; border-style: dashed; }
+.sd-pd { display: flex; flex-direction: column; gap: 6px; max-height: 45cqh; overflow: auto; }
+.sd-pd p { margin: 0; }
+.sd-pdg { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.sd-pdg textarea { width: 100%; font-size: 14px; }
