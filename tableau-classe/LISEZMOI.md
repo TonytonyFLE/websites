@@ -444,3 +444,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.59.1 (4.12.2026)
 - Espace prof : le bandeau reste fixe (comme sur l'accueil) et ne recouvre plus les boutons du haut.
+
+## v1.59.2 (4.12.2026)
+- Espace prof : plus de barre d'outils (elle remontait en masquage automatique) ; le contenu prend toute la hauteur.

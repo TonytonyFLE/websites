@@ -2026,6 +2026,10 @@ body.home-on #topPin, body.home-on #topHide, body.prof-open #topPin, body.prof-o
 .pg-more > summary { cursor: pointer; font-weight: 700; color: var(--d-rot); padding: 4px 0; }
 .pg-danger { border-top: 1px dashed var(--d-gris2, #ddd); padding-top: 10px; }
 
+/* v1.59.2 : pas de barre d'outils dans l'espace prof, même en masquage automatique */
+body.prof-open { --dock-h: 0px; }
+body.prof-open .dock, body.prof-open.dock-away::after { display: none !important; }
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */
