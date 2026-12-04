@@ -5308,23 +5308,35 @@ function pageMenu(i) {
   openDlg(`<h2>${T('pageSettings')}</h2>
     <label class="field"><span>${T('pageName')}</span><input class="inp" id="pgName" value="${esc(p.name)}" placeholder="${esc(pageName(p, i))}"></label>
     <label class="field"><span>${T('course')}</span><select class="inp" id="pgCourse">${S.courses.map(c => `<option value="${c.id}" ${c.id === p.course ? 'selected' : ''}>${esc(courseName(c))}</option>`).join('')}</select></label>
-    <div class="row">
-      <button class="btn btn--ghost btn--s" data-m="left" ${sib(-1) < 0 ? 'disabled' : ''}>↑ ${T('moveUp')}</button>
-      <button class="btn btn--ghost btn--s" data-m="right" ${sib(1) < 0 ? 'disabled' : ''}>↓ ${T('moveDown')}</button>
-      <button class="btn btn--ghost btn--s" data-m="pin">${isPinned(p) ? '★ ' + T('unpinTab') : '☆ ' + T('pinTab')}</button>
-      <button class="btn btn--ghost btn--s" data-m="dup">${T('duplicate')}</button>
-      <button class="btn btn--ghost btn--s" data-m="tpl" ${p.widgets.length ? '' : 'disabled'}>${T('saveTpl')}</button>
-      <button class="btn btn--ghost btn--s" data-m="applyTpl">${T('tplApply')}</button>
-      <button class="btn btn--ghost btn--s" data-m="share">${T('share')} ↗</button>
-      <button class="btn btn--ghost btn--s" data-m="export" title="${T('expHint')}">${T('expBtn')} ↓</button>
-      <button class="btn btn--ghost btn--s" data-m="tidy" ${p.widgets.length ? '' : 'disabled'}>${T('tidyPage')}</button>
-      <button class="btn btn--ghost btn--s" data-m="catcol" ${p.widgets.length ? '' : 'disabled'} title="${T('catColHint')}">${T('catCol')}</button>
-      <button class="btn btn--ghost btn--s" data-m="clear">${T('clearPage')}</button>
-      <button class="btn btn--black btn--s" data-m="del" ${S.pages.length < 2 ? 'disabled' : ''}>${T('deletePage')}</button>
-    </div>
-    <div class="field"><span>${T('scaleTitle')}</span><label class="chk"><input type="checkbox" id="pgScale" ${p.noScale ? '' : 'checked'}> ${T('scaleFit')}</label>
-      <p class="lbl-s" style="margin:2px 0 6px">${T('scaleFitHint')}${p.ref && i === S.current && !p.noScale ? ` (${Math.round(ZS * 100)} %)` : ''}</p>
-      <div class="row"><button class="btn btn--ghost btn--s" data-m="refHere" ${i === S.current ? '' : 'disabled'}>${T('scaleHere')}</button></div></div>
+    <div class="pg-sec"><h3>${T('pgSecShare')}</h3>
+      <div class="pg-main">
+        <button class="pg-big" data-m="share"><b>${T('share')} ↗</b><span>${T('pgShareSub')}</span></button>
+        <button class="pg-big" data-m="export"><b>${T('expBtn')} ↓</b><span>${T('pgExpSub')}</span></button>
+      </div></div>
+    <div class="pg-sec"><h3>${T('pgSecOrg')}</h3>
+      <div class="row">
+        <button class="btn btn--ghost btn--s" data-m="left" ${sib(-1) < 0 ? 'disabled' : ''}>↑ ${T('moveUp')}</button>
+        <button class="btn btn--ghost btn--s" data-m="right" ${sib(1) < 0 ? 'disabled' : ''}>↓ ${T('moveDown')}</button>
+        <button class="btn btn--ghost btn--s" data-m="pin">${isPinned(p) ? '★ ' + T('unpinTab') : '☆ ' + T('pinTab')}</button>
+        <button class="btn btn--ghost btn--s" data-m="dup">${T('duplicate')}</button>
+      </div></div>
+    <details class="pg-more"><summary>${T('pgMore')}</summary>
+      <div class="pg-sec"><h3>${T('pgSecTpl')}</h3><div class="row">
+        <button class="btn btn--ghost btn--s" data-m="tpl" ${p.widgets.length ? '' : 'disabled'}>${T('saveTpl')}</button>
+        <button class="btn btn--ghost btn--s" data-m="applyTpl">${T('tplApply')}</button>
+      </div></div>
+      <div class="pg-sec"><h3>${T('pgSecTools')}</h3><div class="row">
+        <button class="btn btn--ghost btn--s" data-m="tidy" ${p.widgets.length ? '' : 'disabled'}>${T('tidyPage')}</button>
+        <button class="btn btn--ghost btn--s" data-m="catcol" ${p.widgets.length ? '' : 'disabled'} title="${T('catColHint')}">${T('catCol')}</button>
+      </div></div>
+      <div class="pg-sec"><h3>${T('scaleTitle')}</h3><label class="chk"><input type="checkbox" id="pgScale" ${p.noScale ? '' : 'checked'}> ${T('scaleFit')}</label>
+        <p class="lbl-s" style="margin:2px 0 6px">${T('scaleFitHint')}${p.ref && i === S.current && !p.noScale ? ` (${Math.round(ZS * 100)} %)` : ''}</p>
+        <div class="row"><button class="btn btn--ghost btn--s" data-m="refHere" ${i === S.current ? '' : 'disabled'}>${T('scaleHere')}</button></div></div>
+      <div class="pg-sec pg-danger"><h3>${T('pgSecDanger')}</h3><div class="row">
+        <button class="btn btn--ghost btn--s" data-m="clear">${T('clearPage')}</button>
+        <button class="btn btn--black btn--s" data-m="del" ${S.pages.length < 2 ? 'disabled' : ''}>${T('deletePage')}</button>
+      </div></div>
+    </details>
     <div class="row row--end"><button class="btn" data-m="ok">${T('ok')}</button></div>`, body => {
     const inp = $('#pgName', body); inp.focus(); inp.select();
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-m=ok]', body).click(); } };

@@ -308,6 +308,7 @@ window.DIDAC_I18N.it = {
   exoHelp_search: "parola ; indizio (facoltativo). Gli accenti sono tolti nella griglia. Massimo 15 lettere.", veHelp_search: "Scrivi le parole da nascondere. Con un indizio (traduzione, definizione), gli allievi cercano la parola senza vederla.",
   exoHint_search: "Trascina dall’inizio alla fine di una parola (o clicca sulla prima e poi sull’ultima lettera).", srDiag: "Diagonali",
   topHide: 'Nascondi la barra in alto (ritorna toccando la striscia rosa)',
+  pgSecShare: 'Condividere ed esportare', pgShareSub: 'Un link per gli allievi o un collega', pgExpSub: 'PowerPoint o PDF, una diapositiva per pagina', pgSecOrg: 'Organizzare', pgMore: 'Altre opzioni', pgSecTpl: 'Modelli', pgSecTools: 'Strumenti della pagina', pgSecDanger: 'Svuotare o eliminare',
   pagesTitle: 'Pagine', pinnedPages: '★ Fissate', otherPages: 'Altre pagine', filterPages: 'Filtra le pagine…', toggleSide: 'Mostra / nascondi il pannello delle pagine', hideSide: 'Nascondi il pannello delle pagine',
   allPages: 'Tutte le pagine', pinTab: 'Fissa in cima al pannello', unpinTab: 'Non fissare più', nTools: '{n} strumento/i', openedOn: 'aperta il', noPageFound: 'Nessuna pagina trovata.',
   pageSearchPh: 'Cerca una pagina (nome, data, contenuto)…', sortBy: 'Ordina', sort_recent: 'Aperte di recente', sort_name: 'Nome A → Z', sort_nameDesc: 'Nome Z → A', sort_order: 'Ordine delle schede',

@@ -438,3 +438,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.58.0 (4.12.2026)
 - Bandeau : bouton ⌃ pour le masquer tout de suite (il revient en touchant la bande rose).
 - Tableau : la bande rose du haut et une bande de 48 px en bas gardent leur place, les titres des outils et le bas des outils ne passent plus sous la bande ni sous Précédente/Suivante.
+
+## v1.59.0 (4.12.2026)
+- Réglages de la page réorganisés (retour de Tony : trop d'informations d'un coup) : « Partager et exporter » en deux grands boutons expliqués, « Organiser » (monter, descendre, épingler, dupliquer), le reste replié dans « Plus d'options » (modèles, outils de la page, taille à l'écran, vider ou supprimer).
