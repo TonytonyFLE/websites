@@ -4505,6 +4505,7 @@ function applyHome() {
   const b = $('#btnHome'); b.innerHTML = `${HOME_SVG}<span class="lbl">${T('home')}</span>`; b.title = T('home'); b.setAttribute('aria-pressed', String(HOME));
   if (HOME) renderHome();
   applyRO(); updStuNav();
+  try { applyTop(); } catch (e) {} // au premier rendu, le bloc du bandeau n'est pas encore initialisé
 }
 /* ---------- Cours de démonstration : pages modèles pour présenter l'outil aux collègues ---------- */
 /* ---------- Pages de base : crée en un clic les mêmes pages dans plusieurs cours (classe du cours reprise) ---------- */
@@ -5230,7 +5231,7 @@ function applyDock() {
 /* même chose pour le bandeau supérieur : il remonte après 30 s et revient quand on approche du haut de l'écran.
    Épingle propre au bandeau (S.topAuto). Jamais sur la page élève. */
 let topIdle = null;
-const topAutoOn = () => S.topAuto !== false && !STUDENT && !STUDENT_PAGE;
+const topAutoOn = () => S.topAuto !== false && !STUDENT && !STUDENT_PAGE && !HOME; // accueil : bandeau fixe, la mise en page reste intacte
 function topWake() {
   clearTimeout(topIdle); document.body.classList.remove('top-away');
   if (topAutoOn()) topIdle = setTimeout(topSleep, 30000);

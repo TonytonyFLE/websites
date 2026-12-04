@@ -1908,6 +1908,7 @@ body.top-auto.top-away .top > * { visibility: hidden; }
 body.top-auto .top::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 56px; height: 5px; margin-left: -28px; border-radius: 999px; background: var(--d-blanc); opacity: 0; transition: opacity .3s; pointer-events: none; }
 body.top-auto.top-away .top::after { opacity: .9; }
 @media (hover: none), (max-width: 760px) { body.top-auto.top-away .top { transform: translateY(calc(-100% + 20px)); } body.top-auto .top::after { bottom: 7px; } }
+body.home-on #topPin { display: none; }
 .top-pin { padding: 6px 8px; }
 .top-pin svg { width: 20px; height: 20px; }
 /* Audio avec questions (v1.54.0) */
