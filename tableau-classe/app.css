@@ -1645,3 +1645,37 @@ body.exp-cap .w.w--clear :is(.ctl, .dr-tools) { display: none !important; }
 .gname:has(.gn-role) .gn-t { min-width: 4.5em; }
 .gn-role { background: var(--d-blanc) !important; color: var(--d-noir) !important; border-left: 7px solid var(--rc, var(--d-gris3)); max-width: 13em; border-radius: 4px; }
 .gn-role.gr-gelb { --rc: var(--d-gelb); } .gn-role.gr-blau { --rc: var(--d-blau); } .gn-role.gr-gruen { --rc: var(--d-gruen); } .gn-role.gr-pink { --rc: var(--d-pink); } .gn-role.gr-orange { --rc: var(--d-orange); } .gn-role.gr-rot { --rc: var(--d-rot); }
+
+/* v1.48.1 : menu couleur flottant */
+.w-head .w-cols, .w-head.is-pick .w-cols { display: none; }
+.wc-pop { position: fixed; z-index: 3000; background: var(--d-blanc); border: 2px solid var(--d-noir); border-radius: var(--d-radius-s); padding: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); display: flex; flex-direction: column; gap: 8px; }
+.wc-grid { display: grid; grid-template-columns: repeat(4, 28px); gap: 6px; }
+.wc-grid .sw { width: 28px; height: 28px; }
+.wc-grid .sw[aria-pressed="true"] { outline: 3px solid var(--d-noir); outline-offset: 1px; }
+.wc-clear { appearance: none; display: flex; align-items: center; gap: 8px; border: 0; border-top: 1px solid var(--d-gris1); background: none; padding: 8px 2px 2px; font: inherit; font-size: 13px; font-weight: 700; color: var(--d-noir); cursor: pointer; text-align: left; }
+.wc-clear .sw { width: 22px; height: 22px; flex: none; }
+.wc-clear .wc-on { margin-left: auto; color: var(--d-rot); }
+/* outil sans fond (ou texte sur la trame) collé en haut : l'en-tête revient à l'intérieur, on peut toujours l'attraper */
+.w.w--clear.w--top > .w-head { bottom: auto; top: 0; left: auto; right: 0; width: min(100%, 360px); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+.w.w--clear.w--top::after { content: ''; position: absolute; top: 0; right: 0; width: 18px; height: 18px; border-top: 3px solid var(--d-gris3); border-right: 3px solid var(--d-gris3); border-radius: 0 6px 0 0; opacity: .7; pointer-events: none; }
+
+/* v1.48.1 : Précédente / Suivante dans la barre d'outils (plus de superposition) */
+.dock-nav { display: inline-flex; flex: none; }
+.dock-nav:empty { display: none; }
+.stu-nav.stu-nav--dock { position: static; transform: none; box-shadow: none; border: 0; background: none; opacity: 1; padding: 0 6px; margin: 0; gap: 6px; }
+@media (min-width: 1280px) { body:not(.student) .stu-nav.stu-nav--dock { box-shadow: none; opacity: 1; } }
+/* masquage automatique : la barre flotte au-dessus du bas du tableau et glisse hors de l'écran */
+body.dock-auto { --dock-h: 0px; }
+body.dock-auto .dock { position: fixed; left: 0; right: 0; bottom: 0; height: 84px; z-index: 900; box-shadow: 0 -6px 20px rgba(0,0,0,.12); transition: transform .3s ease; }
+body.dock-auto.dock-away .dock { transform: translateY(100%); box-shadow: none; }
+body.dock-auto.dock-away::after { content: ''; position: fixed; left: 50%; bottom: 4px; width: 60px; height: 5px; margin-left: -30px; border-radius: 999px; background: var(--d-gris3); opacity: .6; z-index: 899; pointer-events: none; }
+.tool--pin[aria-pressed="true"] { color: var(--d-rot); }
+.tool--pin[aria-pressed="true"] svg { fill: currentColor; }
+
+/* v1.48.1 : webcam / visualiseur */
+.cam-box { flex: 1; min-height: 0; position: relative; background: #111; display: grid; place-items: center; overflow: hidden; }
+.cam-box video, .cam-box canvas { grid-area: 1 / 1; width: 100%; height: 100%; object-fit: contain; }
+.cam-box .is-mirror { transform: scaleX(-1); }
+.cam-off { grid-area: 1 / 1; position: relative; z-index: 1; text-align: center; padding: 12px; color: var(--d-blanc); }
+.cam-off .lbl-s { color: #ddd; max-width: 34em; margin: 8px auto 0; }
+.w[data-type="cam"] .w-body { overflow: hidden; }

@@ -113,7 +113,9 @@ function updStuNav() {
     n.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b || b.disabled) return; const cc = STUDENT || (S.pages[S.current] || {}).course, LL = S.pages.map((p, i) => i).filter(i => S.pages[i].course === cc), kk = LL.indexOf(S.current), j = LL[kk + +b.dataset.go];
       if (j !== undefined) { S.current = j; save(); renderBoard(); renderTabs(); } });
   }
-  n.className = 'stu-nav' + (STUDENT && !SPACE ? '' : ' stu-nav--prof'); n.setAttribute('aria-label', T('pagesTitle'));
+  const slot = (!STUDENT || SPACE) && !document.body.classList.contains('dock-hidden') && !document.body.classList.contains('dock-away') ? document.getElementById('dockNav') : null;
+  if (slot && n.parentElement !== slot) slot.appendChild(n); else if (!slot && n.parentElement !== document.body) document.body.appendChild(n);
+  n.className = 'stu-nav' + (STUDENT && !SPACE ? '' : ' stu-nav--prof') + (slot ? ' stu-nav--dock' : ''); n.setAttribute('aria-label', T('pagesTitle'));
   n.innerHTML = `<button class="btn btn--ghost" data-go="-1" ${k <= 0 ? 'disabled' : ''}>‹ ${T('prevPage')}</button>
     <span class="stu-n">${T('page')} ${k + 1} / ${L.length}</span>
     <button class="btn" data-go="1" ${k < 0 || k >= L.length - 1 ? 'disabled' : ''}>${T('nextPage')} ›</button>`;
@@ -2585,6 +2587,47 @@ const WIDGETS = {
     }
   },
 
+  /* ----- Webcam / visualiseur : l'image reste sur l'ordinateur ----- */
+  cam: {
+    icon: 'camera-video', w: 560, h: 420, sets: true, init: () => ({ mirror: false, dev: '' }),
+    mount(b, wd) {
+      const st = wd.state; let stream = null, frozen = false, devs = [];
+      b.innerHTML = `<div class="cam-box"><video playsinline muted></video><canvas class="cam-still" hidden></canvas>
+          <div class="cam-off"><button class="btn" data-act="on">${T('camOn')}</button><p class="lbl-s">${T('camHint')}</p></div></div>
+        <div class="ctl"><button class="btn btn--s btn--ghost" data-act="freeze" disabled>${T('camFreeze')}</button>
+          <span class="w-set w-set--in"><button class="btn btn--s btn--ghost" data-act="mirror" aria-pressed="${!!st.mirror}">${T('camMirror')}</button><select class="inp" data-role="dev" aria-label="${T('camDevice')}" hidden></select>
+          <button class="btn btn--s btn--ghost" data-act="off" disabled>${T('camOff')}</button></span></div>`;
+      const v = $('video', b), still = $('.cam-still', b), off = $('.cam-off', b), fz = $('[data-act=freeze]', b), sel = $('[data-role=dev]', b);
+      const mir = () => { v.classList.toggle('is-mirror', !!st.mirror); still.classList.toggle('is-mirror', !!st.mirror); };
+      function stop() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; v.srcObject = null; frozen = false; still.hidden = true; off.hidden = false; fz.disabled = true; $('[data-act=off]', b).disabled = true; fz.textContent = T('camFreeze'); }
+      async function start() {
+        stop(); off.hidden = true;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: st.dev ? { deviceId: { exact: st.dev }, width: { ideal: 1920 } } : { width: { ideal: 1920 } }, audio: false });
+          v.srcObject = stream; await v.play().catch(() => {}); fz.disabled = false; $('[data-act=off]', b).disabled = false;
+          devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+          sel.hidden = devs.length < 2; const curId = (stream.getVideoTracks()[0].getSettings() || {}).deviceId;
+          sel.innerHTML = devs.map((d, i) => `<option value="${esc(d.deviceId)}" ${d.deviceId === curId ? 'selected' : ''}>${esc(d.label || T('camDevice') + ' ' + (i + 1))}</option>`).join('');
+        } catch (e) { stream = null; off.hidden = false; $('.lbl-s', off).textContent = T('camErr'); }
+      }
+      b.addEventListener('click', e => {
+        const a = e.target.closest('[data-act]'); if (!a) return;
+        if (a.dataset.act === 'on') start();
+        if (a.dataset.act === 'off') stop();
+        if (a.dataset.act === 'mirror') { st.mirror = !st.mirror; a.setAttribute('aria-pressed', st.mirror); save(); mir(); }
+        if (a.dataset.act === 'freeze' && stream) {
+          frozen = !frozen;
+          if (frozen) { still.width = v.videoWidth || 1280; still.height = v.videoHeight || 720; still.getContext('2d').drawImage(v, 0, 0, still.width, still.height); still.hidden = false; }
+          else still.hidden = true;
+          a.textContent = frozen ? T('camLive') : T('camFreeze'); a.setAttribute('aria-pressed', frozen);
+        }
+      });
+      b.addEventListener('change', e => { if (e.target.dataset.role === 'dev') { st.dev = e.target.value; save(); start(); } });
+      mir();
+      return () => stop();
+    }
+  },
+
   /* ----- Sticker (icône Didac posée sur la page) ----- */
   sticker: {
     icon: 'star-1', w: 180, h: 200, cls: 'w--sticker', init: () => ({ icon: '', label: '' }),
@@ -2838,7 +2881,7 @@ const WIDGETS = {
 const CAT_COLOR = { clock: 'pink', timer: 'pink', stopwatch: 'pink', pomodoro: 'pink', countdown: 'pink', schedule: 'pink',
   roster: 'gruen', random: 'gruen', groups: 'gruen', seats: 'gruen', homework: 'gruen', plan: 'gruen',
   exo: 'gelb', flash: 'gelb', goose: 'gelb', dice: 'gelb', poll: 'gelb', score: 'gelb', exit: 'gruen', parking: 'orange', qr: 'orange',
-  text: 'blau', mind: 'blau', image: 'blau', pdf: 'blau', embed: 'blau',
+  text: 'blau', mind: 'blau', image: 'blau', pdf: 'blau', embed: 'blau', cam: 'blau',
   work: 'orange', light: 'orange', noise: 'orange', rec: 'orange', calc: 'orange', draw: 'orange' };
 /* Aperçu automatique (v1.43) : fond de la page + un bloc par outil, à sa place, couleur de sa famille, avec son icône.
    o = { bg, bgImg, book, ws: [{ type, x, y, w, h (fractions 0-1), color, trame }] } */
@@ -3947,7 +3990,7 @@ function tidyPage(p) {
   const cw = (r.width - g * (cols + 1)) / cols, ch = (r.height - g * (rows + 1)) / rows;
   p.widgets.forEach((wd, i) => { const c = i % cols, rr = Math.floor(i / cols); wd.x = Math.round(g + c * (cw + g)); wd.y = Math.round(g + rr * (ch + g)); wd.w = Math.round(cw); wd.h = Math.round(ch); clampBox(wd); });
 }
-function placeEl(el, wd) { el.style.left = wd.x + 'px'; el.style.top = wd.y + 'px'; el.style.width = wd.w + 'px'; el.style.height = wd.h + 'px'; el.style.zIndex = wd.z || 10; }
+function placeEl(el, wd) { el.classList.toggle('w--top', (wd.y || 0) < 44); el.style.left = wd.x + 'px'; el.style.top = wd.y + 'px'; el.style.width = wd.w + 'px'; el.style.height = wd.h + 'px'; el.style.zIndex = wd.z || 10; }
 
 function mountWidget(wd) {
   const def = WIDGETS[wd.type]; if (!def) return;
@@ -3963,7 +4006,26 @@ function mountWidget(wd) {
   if (WCOLS.includes(wd.color) && wd.color !== 'blanc') el.dataset.col = wd.color;
   el.classList.toggle('w--clear', !!wd.clear && CLEAR_TYPES.includes(wd.type));
   const head = $('.w-head', el), colBtn = $('.w-col', el);
-  colBtn.onclick = () => { const on = !head.classList.contains('is-pick'); head.classList.toggle('is-pick', on); colBtn.setAttribute('aria-expanded', on); };
+  // couleur de l'outil : petit menu flottant (grille de couleurs + « Sans fond »), au lieu d'une rangée dans l'en-tête
+  colBtn.onclick = e => {
+    e.stopPropagation(); const old = document.querySelector('.wc-pop'); if (old) { const same = old.dataset.for === wd.id; old.remove(); colBtn.setAttribute('aria-expanded', false); if (same) return; }
+    const pop = h(`<div class="wc-pop" data-for="${wd.id}" role="dialog" aria-label="${T('wColor')}"><div class="wc-grid">${WCOLS.map(c => `<button class="sw" data-wc="${c}" style="background:var(--d-${c})" title="${T('bg_' + c)}" aria-label="${T('bg_' + c)}" aria-pressed="${(wd.color || 'blanc') === c}"></button>`).join('')}</div>
+      ${CLEAR_TYPES.includes(wd.type) ? `<button class="wc-clear" data-wclear aria-pressed="${!!wd.clear}"><span class="sw sw-clear" aria-hidden="true"></span>${T('wClearShort')}<span class="wc-on" aria-hidden="true">${wd.clear ? '✓' : ''}</span></button>` : ''}</div>`);
+    document.body.appendChild(pop);
+    const r = colBtn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
+    pop.style.left = Math.max(6, Math.min(innerWidth - pw - 6, r.right - pw)) + 'px';
+    pop.style.top = (r.bottom + 6 + ph > innerHeight ? Math.max(6, r.top - ph - 6) : r.bottom + 6) + 'px';
+    colBtn.setAttribute('aria-expanded', true);
+    const close = () => { pop.remove(); colBtn.setAttribute('aria-expanded', false); document.removeEventListener('pointerdown', out, true); document.removeEventListener('keydown', esc2, true); };
+    const out = ev => { if (!pop.contains(ev.target) && ev.target !== colBtn) close(); };
+    const esc2 = ev => { if (ev.key === 'Escape') { close(); colBtn.focus(); } };
+    document.addEventListener('pointerdown', out, true); document.addEventListener('keydown', esc2, true);
+    pop.onclick = ev => {
+      const cl = ev.target.closest('[data-wclear]'); if (cl) { wd.clear = !wd.clear; if (!wd.clear) delete wd.clear; el.classList.toggle('w--clear', !!wd.clear); save(); close(); return; }
+      const b2 = ev.target.closest('[data-wc]'); if (!b2) return; wd.color = b2.dataset.wc; if (wd.color === 'blanc') { delete wd.color; delete el.dataset.col; } else el.dataset.col = wd.color; save(); close();
+    };
+    const f = pop.querySelector('[aria-pressed=true]') || pop.querySelector('button'); if (f) f.focus();
+  };
   $('.w-cols', el).onclick = e => {
     const cl = e.target.closest('[data-wclear]'); if (cl) { wd.clear = !wd.clear; if (!wd.clear) delete wd.clear; el.classList.toggle('w--clear', !!wd.clear); cl.setAttribute('aria-pressed', !!wd.clear); head.classList.remove('is-pick'); colBtn.setAttribute('aria-expanded', false); save(); return; }
     const b2 = e.target.closest('[data-wc]'); if (!b2) return; wd.color = b2.dataset.wc; if (wd.color === 'blanc') { delete wd.color; delete el.dataset.col; } else el.dataset.col = wd.color;
@@ -4068,7 +4130,7 @@ function trameSnap(wd) {
 }
 /* Outils rangés en familles ; la barre du bas montre seulement les favoris + « Tous les outils » */
 const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'pomodoro', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'noise', 'poll', 'exit', 'parking', 'plan', 'homework', 'qr']],
-  ['act', ['flash', 'exo', 'goose', 'dice', 'score']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'sticker', 'draw', 'rec', 'calc']]];
+  ['act', ['flash', 'exo', 'goose', 'dice', 'score']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'cam', 'sticker', 'draw', 'rec', 'calc']]];
 const DEFAULT_FAV = ['clock', 'timer', 'random', 'groups', 'flash', 'exo', 'text', 'image'];
 const favs = () => SPACE ? STUDENT_TOOLS.filter(k => WIDGETS[k]) : (Array.isArray(S.favTools) ? S.favTools : DEFAULT_FAV).filter(k => WIDGETS[k]);
 const toolVis = k => { const d = WIDGETS[k]; return d.icon ? ICON(d.icon) : `<span class="glyph" aria-hidden="true">${d.glyph}</span>`; };
@@ -4102,26 +4164,46 @@ document.addEventListener('pointerdown', e => { if (!e.target.closest('.w.is-mv'
 const PHONE_SVG = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="1.5" width="10" height="17" rx="2.2"/><path d="M9 15.5h2" stroke-linecap="round"/></svg>';
 function renderDock() {
   const p = page();
-  $('#dock').innerHTML = `<button class="tool tool--hide" data-act="hideDock" title="${T('hideDock')}">${DOCK_SVG(false)}<span>${T('hideDockShort')}</span></button><span class="dock-sep"></span>` + favs().map(k => `<button class="tool" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>`).join('')
-    + `<button class="tool tool--all" data-act="allTools" title="${T('allToolsHint')}">${ALL_SVG}<span>${T('allTools')}</span></button>` + `<span class="sp"></span><span class="dock-sep"></span>
+  $('#dock').innerHTML = `<button class="tool tool--hide" data-act="hideDock" title="${T('hideDock')}">${DOCK_SVG(false)}<span>${T('hideDockShort')}</span></button><button class="tool tool--pin" data-act="dockPin" aria-pressed="${S.dockAuto === false}" title="${S.dockAuto === false ? T('dockPinOn') : T('dockPinOff')}">${PIN_SVG}<span>${S.dockAuto === false ? T('dockPinned') : T('dockAuto')}</span></button><span class="dock-sep"></span>` + favs().map(k => `<button class="tool" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>`).join('')
+    + `<button class="tool tool--all" data-act="allTools" title="${T('allToolsHint')}">${ALL_SVG}<span>${T('allTools')}</span></button>` + `<span class="sp"></span><span id="dockNav" class="dock-nav"></span><span class="dock-sep"></span>
     <div class="bgpick"><button type="button" class="bg-cur" data-act="bgpop" aria-expanded="false" aria-controls="bgPop" title="${T('background')}"><span class="bg-dot" style="background:${p.bg === 'image' ? 'linear-gradient(135deg, #29B8D8, #8CC63F 50%, #F5C300)' : ((BGS.find(b => b[0] === p.bg) || BGS[0])[1])}"></span><span class="lbl-s">${T('background')}</span></button>
     <div class="bg-pop" id="bgPop" role="group" aria-label="${T('background')}" hidden>${BGS.map(([k, c]) => `<button class="sw" style="background:${c}" data-bg="${k}" aria-pressed="${p.bg === k}" aria-label="${T('bg_' + k)}" title="${T('bg_' + k)}"></button>`).join('')}
     <label class="btn btn--s btn--ghost" title="${T('bgImageHint')}" ${p.bg === 'image' ? 'style="background:var(--d-gris1)"' : ''}>${T('bg_image')}<input type="file" accept="image/*" hidden data-role="bgimg"></label>
     <button type="button" class="btn btn--s ${p.book ? '' : 'btn--ghost'} book-btn" data-act="book" aria-pressed="${!!p.book}" title="${T('bookHint')}">${T('bookView')}</button></div>
     <button class="btn btn--s ${p.glass ? '' : 'btn--ghost'} glass-btn" data-act="glass" aria-pressed="${!!p.glass}" title="${T('glassHint')}">${T('glass')}</button></div>
     <span class="dock-sep"></span><div class="phpick"><button class="btn btn--s ${PHONE_PREV ? '' : 'btn--ghost'}" data-act="phone" aria-pressed="${PHONE_PREV}" title="${T('phoneHint')}">${PHONE_SVG}<span>${T('phoneView')}</span></button>${PHONE_PREV && p.widgets.some(w => w.m) ? `<button class="btn btn--s btn--ghost" data-act="phoneReset" title="${T('phoneResetHint')}">${T('phoneReset')}</button>` : ''}</div>`;
+  updStuNav();
 }
 /* Barre d'outils masquable : plus de place pour le tableau ; un petit bouton la fait revenir */
 const DOCK_SVG = up => `<svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${up ? 'M4 13l6-6 6 6' : 'M4 7l6 6 6-6'}"/></svg>`;
+const PIN_SVG = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 6 4 3v2H6v-2l4-3z"/><path d="M12 14v7"/></svg>`;
+/* masquage automatique de la barre d'outils : après 30 s loin de la barre, elle glisse vers le bas ;
+   elle revient quand la souris (ou le doigt) s'approche du bas de l'écran. Épingle = toujours visible. */
+let dockIdle = null;
+const dockAutoOn = () => S.dockAuto !== false && !S.dockHidden && !(STUDENT && !SPACE);
+function dockWake() {
+  clearTimeout(dockIdle); if (document.body.classList.contains('dock-away')) { document.body.classList.remove('dock-away'); updStuNav(); }
+  if (dockAutoOn()) dockIdle = setTimeout(dockSleep, 30000);
+}
+function dockSleep() {
+  if (!dockAutoOn()) return;
+  const d = $('#dock'); if (d && (d.matches(':hover') || d.contains(document.activeElement) || ($('#bgPop') && !$('#bgPop').hidden) || document.querySelector('.tools-dlg[open], dialog[open]'))) { dockIdle = setTimeout(dockSleep, 5000); return; }
+  document.body.classList.add('dock-away'); updStuNav();
+}
+document.addEventListener('pointermove', e => { if (!dockAutoOn()) return; if (e.clientY > innerHeight - 70 || (e.target.closest && e.target.closest('#dock'))) dockWake(); }, { passive: true });
+document.addEventListener('pointerdown', e => { if (dockAutoOn() && e.clientY > innerHeight - 90) dockWake(); }, { passive: true });
 function applyDock() {
+  document.body.classList.toggle('dock-auto', dockAutoOn());
+  if (!dockAutoOn()) { clearTimeout(dockIdle); document.body.classList.remove('dock-away'); } else if (!dockIdle) dockWake();
   document.body.classList.toggle('dock-hidden', !!S.dockHidden || (!!STUDENT && !SPACE));
   let b = $('#dockShow');
-  if (!b) { b = document.createElement('button'); b.id = 'dockShow'; b.className = 'dock-show'; b.onclick = () => { S.dockHidden = false; save(); applyDock(); }; document.body.appendChild(b); }
+  if (!b) { b = document.createElement('button'); b.id = 'dockShow'; b.className = 'dock-show'; b.onclick = () => { S.dockHidden = false; save(); applyDock(); updStuNav(); }; document.body.appendChild(b); }
   b.innerHTML = `${DOCK_SVG(true)}<span>${T('showDock')}</span>`; b.title = T('showDock'); b.hidden = !S.dockHidden;
 }
 $('#dock').addEventListener('click', e => {
   const a = e.target.closest('[data-add]'); if (a) { addWidget(a.dataset.add); return; }
-  if (e.target.closest('[data-act=hideDock]')) { S.dockHidden = true; save(); applyDock(); return; }
+  if (e.target.closest('[data-act=hideDock]')) { S.dockHidden = true; save(); applyDock(); updStuNav(); return; }
+  if (e.target.closest('[data-act=dockPin]')) { S.dockAuto = S.dockAuto === false; save(); applyDock(); renderDock(); updStuNav(); return; }
   if (e.target.closest('[data-act=allTools]')) { openTools(); return; }
   const bp = e.target.closest('[data-act=bgpop]');
   if (bp) { const pop = $('#bgPop'), on = pop.hidden; pop.hidden = !on; bp.setAttribute('aria-expanded', on);
