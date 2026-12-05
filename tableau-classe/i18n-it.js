@@ -313,6 +313,7 @@ window.DIDAC_I18N.it = {
   lkCopy: 'Copia il codice',
   sf_write: 'Scrivere', sf_play: 'Esercizi e giochi', sf_time: 'Tempo', sf_org: 'Organizzare', sf_tools: 'Strumenti',
   chapter: 'Capitolo', chapters: 'capitoli', chapName: 'Nome del capitolo (lezione, data, tema…)', chapDay: 'Lezione del {d}', chapDel: 'Elimina il capitolo', chapDelHint: 'Le sue {n} pagine restano nel corso, senza capitolo.', chapEmpty: 'Nessuna pagina: trascina qui una pagina o usa ⋯ › + Aggiungi pagina.', chapNone: 'Senza capitolo', chapAdd: 'Capitolo', openChap: 'Apri {c}',
+  openBoard: 'Apri alla lavagna',
   pagesTitle: 'Pagine', pinnedPages: '★ Fissate', otherPages: 'Altre pagine', filterPages: 'Filtra le pagine…', toggleSide: 'Mostra / nascondi il pannello delle pagine', hideSide: 'Nascondi il pannello delle pagine',
   allPages: 'Tutte le pagine', pinTab: 'Fissa in cima al pannello', unpinTab: 'Non fissare più', nTools: '{n} strumento/i', openedOn: 'aperta il', noPageFound: 'Nessuna pagina trovata.',
   pageSearchPh: 'Cerca una pagina (nome, data, contenuto)…', sortBy: 'Ordina', sort_recent: 'Aperte di recente', sort_name: 'Nome A → Z', sort_nameDesc: 'Nome Z → A', sort_order: 'Ordine delle schede',

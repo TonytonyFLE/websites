@@ -2069,6 +2069,43 @@ body.prof-open .dock, body.prof-open.dock-away::after { display: none !important
 .ch-add { margin: 10px 4px 4px; }
 .side-h--loose { margin-top: 12px; }
 
+/* v1.65 : accueil prof recentré sur les cours (onglets Mes cours / Premiers pas), vue d'un cours par chapitres */
+.home-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.home-tab { appearance: none; display: inline-flex; align-items: center; gap: 8px; border: 2px solid var(--d-rot); background: var(--d-blanc); color: var(--d-rot); font: inherit; font-weight: 700; font-size: 15px; padding: 7px 16px; border-radius: 999px; cursor: pointer; }
+.home-tab svg { width: 22px; height: 22px; }
+.home-tab[aria-pressed="true"] { background: var(--d-rot); color: var(--d-blanc); }
+.home-badge { font-size: 12px; font-weight: 400; background: var(--d-gris1); color: var(--d-noir); border-radius: 999px; padding: 1px 8px; }
+.home-hello h1 { margin: 0; color: var(--d-rot); font-size: clamp(26px, 3.4vw, 36px); }
+.home-hello .home-date { margin: 0; font-size: 16px; }
+.crs-new { appearance: none; border: 2px dashed var(--d-gris2); background: transparent; border-radius: var(--d-radius); color: var(--d-rot); font: inherit; font-weight: 700; min-height: 120px; cursor: pointer; display: grid; place-content: center; gap: 4px; text-align: center; }
+.crs-new span { font-size: 34px; font-weight: 400; line-height: 1; }
+.crs-new:hover { border-color: var(--d-rot); }
+.hcv { display: grid; gap: 14px; }
+.hcv-h { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 2; background: var(--d-blanc); padding: 6px 0 10px; border-bottom: 1px solid rgba(0,0,0,.12); }
+.hcv-t { margin: 0; font-size: clamp(22px, 3vw, 30px); display: flex; align-items: center; gap: 10px; }
+.hcv-dot { width: 18px; height: 18px; border-radius: 6px; background: var(--c); flex: none; }
+.hc-h { display: flex; align-items: center; gap: 8px; }
+.hc-tog { appearance: none; border: 0; background: transparent; font: inherit; font-size: 19px; font-weight: 700; color: var(--d-noir); cursor: pointer; padding: 4px 0; display: inline-flex; align-items: baseline; gap: 8px; text-align: left; }
+.hc-c { font-size: 13px; font-weight: 400; color: var(--d-gris4); }
+.hc-none { margin: 0; font-size: 17px; color: var(--d-gris4); }
+.hc + .hc { border-top: 1px solid rgba(0,0,0,.08); padding-top: 10px; }
+.hp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 8px; }
+.hp { position: relative; }
+.hp-open { appearance: none; width: 100%; display: grid; gap: 6px; background: var(--d-blanc); border: 1px solid rgba(0,0,0,.14); border-radius: 12px; padding: 8px; cursor: pointer; text-align: left; font: inherit; }
+.hp-open:hover { border-color: var(--c, var(--d-rot)); box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+.hp-th { position: relative; display: block; width: 100%; border-radius: 6px; overflow: hidden; background: var(--d-blanc); box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
+.hp-th[data-bg="gris1"] { background: var(--d-gris1); } .hp-th[data-bg="rot"] { background: var(--d-rot); } .hp-th[data-bg="gelb"] { background: var(--d-gelb); } .hp-th[data-bg="orange"] { background: var(--d-orange); } .hp-th[data-bg="blau"] { background: var(--d-blau); } .hp-th[data-bg="gruen"] { background: var(--d-gruen); } .hp-th[data-bg="pink"] { background: var(--d-pink); }
+.hp-th[data-bg="lignes"], .hp-th[data-bg="seyes"] { background: repeating-linear-gradient(transparent 0 9px, #cfe0f0 9px 10px), var(--d-blanc); }
+.hp-th[data-bg="carreaux"] { background: repeating-linear-gradient(transparent 0 7px, #d6e6f2 7px 8px), repeating-linear-gradient(90deg, transparent 0 7px, #d6e6f2 7px 8px), var(--d-blanc); }
+.hp-th i { position: absolute; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.18); opacity: .9; }
+.hp-n { font-size: 14px; font-weight: 700; padding-right: 26px; overflow-wrap: anywhere; }
+.hp-more { position: absolute; right: 8px; bottom: 8px; appearance: none; border: 0; background: var(--d-blanc); border-radius: 8px; padding: 2px 8px; font-size: 18px; line-height: 1; cursor: pointer; }
+.hp-more:hover, .hp-more:focus-visible { background: var(--d-gris1); }
+.hp-add { appearance: none; border: 2px dashed var(--d-gris2); background: transparent; border-radius: 12px; color: var(--d-rot); font: inherit; font-weight: 700; min-height: 110px; cursor: pointer; display: grid; place-content: center; gap: 2px; }
+.hp-add span { font-size: 28px; font-weight: 400; line-height: 1; }
+.hp-add:hover { border-color: var(--d-rot); }
+.hp.drop-b { box-shadow: -4px 0 0 var(--d-rot); border-radius: 12px; } .hp.drop-a { box-shadow: 4px 0 0 var(--d-rot); border-radius: 12px; }
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */

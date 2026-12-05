@@ -313,6 +313,7 @@ window.DIDAC_I18N.en = {
   lkCopy: 'Copy the code',
   sf_write: 'Write', sf_play: 'Exercises and games', sf_time: 'Time', sf_org: 'Organise', sf_tools: 'Tools',
   chapter: 'Chapter', chapters: 'chapters', chapName: 'Chapter name (lesson, date, topic…)', chapDay: 'Lesson of {d}', chapDel: 'Delete the chapter', chapDelHint: 'Its {n} pages stay in the course, without a chapter.', chapEmpty: 'No page yet: drag a page here or use ⋯ › + Add a page.', chapNone: 'No chapter', chapAdd: 'Chapter', openChap: 'Open {c}',
+  openBoard: 'Open on the board',
   pagesTitle: 'Pages', pinnedPages: '★ Pinned', otherPages: 'Other pages', filterPages: 'Filter pages…', toggleSide: 'Show / hide the pages panel', hideSide: 'Hide the pages panel',
   allPages: 'All pages', pinTab: 'Pin to the top of the panel', unpinTab: 'Unpin', nTools: '{n} tool(s)', openedOn: 'opened on', noPageFound: 'No page found.',
   pageSearchPh: 'Search for a page (name, date, content)…', sortBy: 'Sort', sort_recent: 'Recently opened', sort_name: 'Name A → Z', sort_nameDesc: 'Name Z → A', sort_order: 'Tab order',

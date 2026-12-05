@@ -469,3 +469,7 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - Agenda et emploi du temps : « Page liée » peut être un chapitre ; « Ouvrir … » ouvre sa première page et déplie le chapitre.
 - Partage : le nom du chapitre voyage avec chaque page et les chapitres sont recréés chez l'élève.
 - Format : course.chaps = [{ id, name, open }], page.chap = id ; lien d'agenda « ch:<id> ».
+
+## v1.65.0 (5.12.2026)
+- Accueil prof recentré sur les cours (demande de Tony, inspiré de l'étagère de Mon cahier) : deux onglets, « Mes cours » (par défaut) et « Premiers pas » (le guide et les explications, avec n/8). Carte « + Nouveau cours ».
+- Cliquer sur un cours ouvre sa vue : chapitres repliables avec leurs pages en miniatures (couleurs des outils), « Sans chapitre », « + Ajouter une page » par chapitre, ⋯ sur chaque page (réglages) et chaque chapitre, glisser une carte pour réordonner ou changer de chapitre, « Ouvrir au tableau ›».
