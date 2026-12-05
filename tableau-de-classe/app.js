@@ -791,17 +791,44 @@ const WIDGETS = {
         st.pos = 0; st.known = []; st.flipped = false;
       }
       const left = () => st.order.filter(i => !st.known.includes(i));
+      /* v1.67 : mode « Aimants à mots » (idée de Tony, façon Mix n' match). Une ligne = une catégorie (fonction dans la phrase) ;
+         recto = nom de la catégorie, verso = mots séparés par des virgules. On tire un mot d'une catégorie : il devient un aimant
+         coloré qu'on glisse librement pour construire des phrases. Pas de solution imposée. */
+      const MAG_COLS = ['gelb', 'blau', 'gruen', 'orange', 'pink', 'gris1'];
+      const magCats = C => C.map((c, i) => ({ n: c.f, w: String(c.b || '').split(/\s*[,|]\s*/).map(x => x.trim()).filter(Boolean), col: MAG_COLS[i % MAG_COLS.length] })).filter(x => x.w.length);
+      function renderMag(C) {
+        const K = magCats(C); st.mags = Array.isArray(st.mags) ? st.mags.slice(0, 120) : [];
+        b.innerHTML = `<div class="mg-cats" role="group" aria-label="${T('magCats')}">${K.map((k, i) => `<button class="mg-cat jc-${k.col === 'gris1' ? 'gris2' : k.col}" data-mgcat="${i}" title="${esc(T('magDraw'))}">${esc(k.n)} <span aria-hidden="true">+</span></button>`).join('')}</div>
+          <div class="mg-board" data-role="mgb">${st.mags.map((m, i) => `<span class="mg jc-${m.c === 'gris1' ? 'gris2' : esc(m.c)}" data-mg="${i}" style="left:${+m.x || 0}%;top:${+m.y || 0}%">${esc(m.t)}<button class="mg-x" data-mgx="${i}" aria-label="${T('delete')} ${esc(m.t)}">×</button></span>`).join('')}
+            ${st.mags.length ? '' : `<p class="lbl-s mg-empty">${T('magEmpty')}</p>`}</div>
+          <div class="ctl"><button class="btn btn--ghost btn--s" data-act="mgAll" title="${T('magAllHint')}">${T('magAll')}</button><button class="btn btn--ghost btn--s" data-act="mgTidy">${T('magTidy')}</button><button class="btn btn--ghost btn--s" data-act="mgClear" ${st.mags.length ? '' : 'disabled'}>${T('magClear')}</button>
+            <span style="flex:1"></span><button class="btn btn--ghost btn--s" data-act="edit">${T('editList')}</button></div>`;
+      }
+      function magAdd(k, word) { const n = st.mags.length; st.mags.push({ t: word, c: k.col, x: 4 + (n * 17) % 78, y: 6 + Math.floor(n / 5) * 14 % 80 }); }
+      function magDraw(i) { const K = magCats(cards()), k = K[i]; if (!k) return; const on = st.mags.map(m => m.t), free = k.w.filter(w => !on.includes(w)), pool = free.length ? free : k.w; magAdd(k, pool[Math.floor(Math.random() * pool.length)]); save(); render(); }
+      // glisser un aimant (souris et doigt), positions en % du plateau pour suivre la taille de l'outil
+      b.addEventListener('pointerdown', e => {
+        const m = e.target.closest('[data-mg]'); if (!m || e.target.closest('.mg-x') || e.button) return;
+        const bd = m.parentElement, r = bd.getBoundingClientRect(), mr = m.getBoundingClientRect(), dx = e.clientX - mr.left, dy = e.clientY - mr.top, it = st.mags[+m.dataset.mg]; if (!it) return;
+        e.preventDefault(); e.stopPropagation(); m.setPointerCapture(e.pointerId); m.classList.add('mg--drag');
+        const mv = ev => { it.x = Math.max(0, Math.min(100 - mr.width / r.width * 100, (ev.clientX - dx - r.left) / r.width * 100)); it.y = Math.max(0, Math.min(100 - mr.height / r.height * 100, (ev.clientY - dy - r.top) / r.height * 100)); m.style.left = it.x + '%'; m.style.top = it.y + '%'; };
+        const up = () => { m.removeEventListener('pointermove', mv); m.removeEventListener('pointerup', up); m.removeEventListener('pointercancel', up); m.classList.remove('mg--drag');
+          const i = st.mags.indexOf(it); st.mags.splice(i, 1); st.mags.push(it); save(); render(); };
+        m.addEventListener('pointermove', mv); m.addEventListener('pointerup', up); m.addEventListener('pointercancel', up);
+      });
       function render() {
         const C = cards();
         if (st.view === 'edit' || !C.length) {
           b.innerHTML = `${listBar()}<textarea class="inp rn-list" data-role="text" placeholder="${T('flashPh')}" aria-label="${T('flashCards')}">${esc(txt())}</textarea>
             <div class="ctl"><div class="seg-s" role="group" aria-label="${T('flashMode')}">
-              <button data-mode="recto" aria-pressed="${st.mode === 'recto'}">${T('flashRecto')}</button><button data-mode="rv" aria-pressed="${st.mode === 'rv'}">${T('flashRV')}</button></div>
-              <label class="chk"><input type="checkbox" data-role="shuffle" ${st.shuffle ? 'checked' : ''}> ${T('shuffle')}</label>
+              <button data-mode="recto" aria-pressed="${st.mode === 'recto'}">${T('flashRecto')}</button><button data-mode="rv" aria-pressed="${st.mode === 'rv'}">${T('flashRV')}</button><button data-mode="mag" aria-pressed="${st.mode === 'mag'}" title="${T('magHint')}">${T('magMode')}</button></div>
+              ${st.mode === 'mag' ? `<span class="lbl-s">${T('magFormat')}</span>` : ''}
+              ${st.mode === 'mag' ? '' : `<label class="chk"><input type="checkbox" data-role="shuffle" ${st.shuffle ? 'checked' : ''}> ${T('shuffle')}</label>`}
               ${st.mode === 'rv' ? `<label class="chk"><input type="checkbox" data-role="reverse" ${st.reverse ? 'checked' : ''}> ${T('flashReverse')}</label>` : ''}
               <span style="flex:1"></span><button class="btn" data-act="start" ${C.length ? '' : 'disabled'}>${T('flashStart')} (${C.length})</button></div>`;
           return;
         }
+        if (st.mode === 'mag') { renderMag(C); return; }
         if (st.order.length !== C.length) deal();
         const L = left();
         if (!L.length) {
@@ -847,8 +874,13 @@ const WIDGETS = {
       });
       b.addEventListener('click', e => {
         const md = e.target.closest('[data-mode]'); if (md) { st.mode = md.dataset.mode; save(); render(); return; }
+        const mc = e.target.closest('[data-mgcat]'); if (mc) { magDraw(+mc.dataset.mgcat); return; }
+        const mx = e.target.closest('[data-mgx]'); if (mx) { st.mags.splice(+mx.dataset.mgx, 1); save(); render(); return; }
         const a = e.target.closest('[data-act]'); if (!a) return;
         const act = a.dataset.act, L = left();
+        if (act === 'mgClear') { st.mags = []; save(); render(); return; }
+        if (act === 'mgAll') { st.mags = []; magCats(cards()).forEach(k => k.w.forEach(w => magAdd(k, w))); save(); render(); return; }
+        if (act === 'mgTidy') { const M = st.mags.slice().sort((a, b) => MAG_COLS.indexOf(a.c) - MAG_COLS.indexOf(b.c)); st.mags = []; M.forEach(m => { const k = { col: m.c }; magAdd(k, m.t); }); save(); render(); return; }
         if (act === 'imgMgr') { imgMgr(); return; }
         if (act === 'imgTog') { // réponse → question → masquées → réponse
           if (st.showImg === false) { st.showImg = true; st.imgSide = 'a'; } else if (st.mode === 'rv' && st.imgSide !== 'q') st.imgSide = 'q'; else st.showImg = false;
@@ -4591,7 +4623,8 @@ const BASE_PAGES = [
     ['timer', .67, .59, .32, .39, () => ({ dur: 900, remaining: 900 })]] },
   Object.assign({ on: true }, BUILTIN_TPL_REF('b-start')),
   Object.assign({ on: true }, BUILTIN_TPL_REF('b-input')),
-  Object.assign({ on: false }, BUILTIN_TPL_REF('b-test'))];
+  Object.assign({ on: false }, BUILTIN_TPL_REF('b-test')),
+  Object.assign({ on: true }, BUILTIN_TPL_REF('b-end'))];
 function BUILTIN_TPL_REF(id) { return { id, lazy: true }; }
 const CLASS_W = ['random', 'groups', 'seats', 'roster'];
 function basePageDef(d) { if (!d.lazy) return d; const t = BUILTIN_TPL.find(x => x.id === d.id); return { id: d.id, name: t.name, widgets: t.widgets, on: d.on }; }
@@ -5518,6 +5551,40 @@ const BUILTIN_TPL = [
     ['work', .72, .03, .26, .40, () => ({ vol: 0, soc: 0, act: 2 })],
     ['light', .02, .47, .14, .48, () => ({ on: 0 })],
     ['text', .18, .57, .52, .38, () => ({})]] },
+  { id: 'b-minute', name: 'tpl_minute', desc: 'tpl_minute_d', widgets: [
+    ['text', .02, .03, .40, .40, () => ({ size: 22, html: T('tpl_minuteRules') })],
+    ['random', .44, .03, .32, .40, () => ({ classId: '__list', list: T('tpl_minuteTopics'), noRepeat: true })],
+    ['timer', .78, .03, .20, .40, () => ({ dur: 60, remaining: 60 })],
+    ['random', .02, .47, .30, .48, () => ({ noRepeat: true })],
+    ['score', .34, .47, .64, .48, () => ({ teams: [{ n: T('tpl_team') + ' 1', p: 0 }, { n: T('tpl_team') + ' 2', p: 0 }], step: 1 })]] },
+  { id: 'b-debate', name: 'tpl_debate', desc: 'tpl_debate_d', widgets: [
+    ['random', .02, .03, .32, .42, () => ({ classId: '__list', list: T('tpl_debateTopics'), noRepeat: true })],
+    ['poll', .02, .49, .32, .46, () => ({ kind: 'thumbs', q: T('tpl_debateQ') })],
+    ['kanban', .36, .03, .40, .60, () => ({ cols: [{ t: T('tpl_for'), it: [] }, { t: T('tpl_against'), it: [] }] })],
+    ['timer', .36, .67, .40, .28, () => ({ dur: 120, remaining: 120 })],
+    ['text', .78, .03, .20, .92, () => ({ size: 18, html: T('tpl_debatePhr') })]] },
+  { id: 'b-kwl', name: 'tpl_kwl', desc: 'tpl_kwl_d', widgets: [
+    ['kanban', .02, .03, .70, .92, () => ({ cols: [{ t: T('tpl_kwlK'), it: [] }, { t: T('tpl_kwlW'), it: [] }, { t: T('tpl_kwlL'), it: [] }] })],
+    ['plan', .74, .03, .24, .55, () => ({ title: T('tpl_steps'), mode: 'check', items: [1, 2, 3].map(i => ({ t: T('tpl_kwl' + i), d: false, icon: '' })) })],
+    ['timer', .74, .62, .24, .33, () => ({ dur: 300, remaining: 300 })]] },
+  { id: 'b-write', name: 'tpl_write', desc: 'tpl_write_d', widgets: [
+    ['random', .02, .03, .34, .40, () => ({ classId: '__list', list: T('tpl_writePrompts'), noRepeat: true })],
+    ['image', .02, .47, .34, .48, () => ({})],
+    ['text', .38, .03, .38, .92, () => ({ size: 22, html: '' })],
+    ['timer', .78, .03, .20, .38, () => ({ dur: 600, remaining: 600 })],
+    ['plan', .78, .45, .20, .50, () => ({ title: '', mode: 'crit', items: [1, 2, 3].map(i => ({ t: T('tpl_writeC' + i), d: false, icon: '' })) })]] },
+  { id: 'b-end', name: 'tpl_end', desc: 'tpl_end_d', widgets: [
+    ['homework', .02, .03, .40, .55, () => ({})],
+    ['exit', .44, .03, .34, .55, () => ({})],
+    ['plan', .80, .03, .18, .55, () => ({ title: T('tpl_endTidy'), mode: 'check', items: [1, 2, 3, 4].map(i => ({ t: T('tpl_endC' + i), d: false, icon: '' })) })],
+    ['clock', .02, .62, .20, .33, () => ({})],
+    ['timer', .24, .62, .20, .33, () => ({ dur: 180, remaining: 180 })],
+    ['text', .46, .62, .52, .33, () => ({ size: 22, html: T('tpl_endTxt') })]] },
+  { id: 'b-break', name: 'tpl_break', desc: 'tpl_break_d', widgets: [
+    ['random', .02, .03, .48, .52, () => ({ classId: '__list', list: T('tpl_breakQs'), noRepeat: true })],
+    ['poll', .52, .03, .46, .52, () => ({ kind: 'abcd', q: T('tpl_breakVote'), labels: ['A', 'B'] })],
+    ['timer', .02, .59, .24, .36, () => ({ dur: 180, remaining: 180 })],
+    ['text', .28, .59, .70, .36, () => ({ size: 22, html: T('tpl_breakOdd') })]] },
   { id: 'b-lignes', name: 'tpl_lignes', desc: 'tpl_lignes_d', bg: 'lignes', book: true, widgets: [
     ['text', .05, .04, .42, .88, () => ({ onTrame: true, size: 22, html: '' })],
     ['text', .55, .04, .42, .88, () => ({ onTrame: true, size: 22, html: '' })]] },
@@ -5828,6 +5895,7 @@ function cleanState(type, st) {
   if (type === 'random' && out.classId !== '__list') { out.classId = '__list'; out.drawn = []; }
   if (type === 'groups') { out.groups = []; }
   if (type === 'flash') { const im = cleanImgs(st && st.imgs); if (im.length) out.imgs = im; else delete out.imgs; }
+  if (type === 'flash') out.mags = (st && Array.isArray(st.mags) ? st.mags : []).slice(0, 120).filter(m => m && typeof m.t === 'string').map(m => ({ t: m.t.slice(0, 60), c: ['gelb', 'blau', 'gruen', 'orange', 'pink', 'gris1'].includes(m.c) ? m.c : 'gris1', x: Math.max(0, Math.min(100, +m.x || 0)), y: Math.max(0, Math.min(100, +m.y || 0)) }));
   if (type === 'spy') { out.g = null; out.classId = ''; }
   if (type === 'story') out.dw = (st && Array.isArray(st.dw) ? st.dw : []).slice(0, 9).map(x => String(x || '').slice(0, 2000));
   if (type === 'story') out.faces = (st && Array.isArray(st.faces) ? st.faces : []).slice(0, 80).map(f => f && typeof f === 'object' ? (typeof f.src === 'string' && (IMG_REMOTE.test(f.src) || (DATA_IMG.test(f.src) && f.src.length < 160000)) ? { src: f.src, by: String(f.by || '').slice(0, 160), lic: String(f.lic || '').slice(0, 60) } : typeof f.w === 'string' && f.w.trim() ? { w: f.w.slice(0, 40) } : null) : null).filter(Boolean);

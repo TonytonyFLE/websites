@@ -2117,3 +2117,14 @@ body.prof-open .dock, body.prof-open.dock-away::after { display: none !important
 .ch-h--none .ch-tog { background: transparent; box-shadow: inset 0 0 0 1px var(--d-gris2); }
 .hc-tog .hc-c { margin-left: 4px; }
 .hc-h { border-radius: 10px; padding: 2px 6px; }
+
+/* v1.67 : Flashcards, mode Aimants à mots */
+.mg-cats { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 2px 8px; }
+.mg-cat { appearance: none; border: 0; border-radius: 999px; padding: 6px 14px; font: inherit; font-weight: 700; font-size: 15px; color: var(--d-noir); cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.mg-cat:hover { filter: brightness(1.06); box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+.mg-board { position: relative; flex: 1; min-height: 120px; border-radius: 12px; background: repeating-linear-gradient(transparent 0 31px, rgba(0,0,0,.06) 31px 32px); box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); overflow: hidden; touch-action: none; }
+.mg { position: absolute; display: inline-flex; align-items: center; gap: 2px; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: clamp(14px, 3.2cqh, 30px); color: var(--d-noir); box-shadow: 0 2px 4px rgba(0,0,0,.25); cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; white-space: nowrap; }
+.mg.mg--drag { cursor: grabbing; box-shadow: 0 8px 18px rgba(0,0,0,.3); transform: rotate(-2deg); z-index: 2; }
+.mg-x { appearance: none; border: 0; background: transparent; font: inherit; font-size: .8em; line-height: 1; padding: 0 0 0 6px; cursor: pointer; opacity: 0; color: var(--d-noir); }
+.mg:hover .mg-x, .mg-x:focus-visible { opacity: .7; }
+.mg-empty { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 16px; margin: 0; }

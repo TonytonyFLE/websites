@@ -335,6 +335,7 @@ window.DIDAC_I18N.en = {
   chapter: 'Chapter', chapters: 'chapters', chapName: 'Chapter name (lesson, date, topic…)', chapDay: 'Lesson of {d}', chapDel: 'Delete the chapter', chapDelHint: 'Its {n} pages stay in the course, without a chapter.', chapEmpty: 'No page yet: drag a page here or use ⋯ › + Add a page.', chapNone: 'No chapter', chapAdd: 'Chapter', openChap: 'Open {c}',
   openBoard: 'Open on the board',
   chapMoved: 'Moved to: {c}',
+  magMode: 'Magnets', magHint: 'Word magnets: one line per category, words separated by commas. Draw words and drag them to build sentences.', magFormat: 'One line per category: Subject ; I, you, Lea, my friends', magCats: 'Categories', magDraw: 'Draw a word from this category', magEmpty: 'Click a category to draw a word, then drag the magnets to build a sentence.', magAll: 'Place all', magAllHint: 'Places every word of every category', magTidy: 'Tidy', magClear: 'Remove all',
   pagesTitle: 'Pages', pinnedPages: '★ Pinned', otherPages: 'Other pages', filterPages: 'Filter pages…', toggleSide: 'Show / hide the pages panel', hideSide: 'Hide the pages panel',
   allPages: 'All pages', pinTab: 'Pin to the top of the panel', unpinTab: 'Unpin', nTools: '{n} tool(s)', openedOn: 'opened on', noPageFound: 'No page found.',
   pageSearchPh: 'Search for a page (name, date, content)…', sortBy: 'Sort', sort_recent: 'Recently opened', sort_name: 'Name A → Z', sort_nameDesc: 'Name Z → A', sort_order: 'Tab order',

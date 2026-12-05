@@ -477,3 +477,7 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.66.0 (5.12.2026)
 - Chapitres repliés par défaut, y compris « Sans chapitre » (demande de Tony : moins de pages d'un coup), dans la vue du cours et dans le volet. Ce qui est déplié vaut pour la séance ; le chapitre de la page ouverte se déplie seul dans le volet.
 - Glisser-déposer : une page lâchée sur l'en-tête d'un chapitre (même replié) ou sur « Sans chapitre » y est rangée ; les pages se réordonnent librement ; les chapitres se réordonnent en glissant leur en-tête (poignée ⠿). Plus besoin de ⋯ › Monter / Descendre.
+
+## v1.67.0 (5.12.2026)
+- Flashcards : nouveau mode « Aimants » (aimants à mots, idée de Tony, façon Mix n' match). Une ligne par catégorie (fonction dans la phrase) : « Sujet ; je, tu, Léa ». Chaque catégorie devient un bouton coloré : un clic tire un mot qui devient un aimant de la même couleur, qu'on glisse librement (souris ou doigt) pour construire des phrases. Tout poser, Ranger, Tout enlever, × sur un aimant. Un seul outil avec plusieurs paquets, aussi sur la page élève.
+- 6 nouveaux modèles de pages (fil « modèles Classroomscreen ») : b-minute, b-debate, b-kwl, b-write, b-end, b-break.
