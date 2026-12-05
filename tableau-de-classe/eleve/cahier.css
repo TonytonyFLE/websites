@@ -3,8 +3,8 @@
 .chr { position: fixed; inset: var(--head-h) 0 0 0; z-index: 900; background: var(--d-blanc); overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .chr[hidden] { display: none; }
 .chr-in { max-width: 960px; margin: 0 auto; padding: 12px 16px 48px; display: flex; flex-direction: column; gap: 14px; }
-.chr-topbtn { display: inline-flex !important; }
-body.chr-on #btnCahier { background: var(--d-blanc); color: var(--d-rot); }
+body.chr-on #btnSide { display: none; }
+.chr-homebtn { display: inline-flex !important; }
 body.chr-on .stu-nav, body.chr-on #stuNone { display: none !important; }
 
 .chr-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; border-bottom: 2px solid var(--d-gris1); padding-bottom: 8px; position: sticky; top: -12px; background: var(--d-blanc); z-index: 2; padding-top: 8px; }
@@ -96,7 +96,7 @@ body.chr-on .stu-nav, body.chr-on #stuNone { display: none !important; }
   .chr-cardrow { grid-template-columns: 40px 1fr auto; }
   .chr-cardrow span { grid-column: 2; font-size: 14px; color: var(--d-gris4); }
   .chr-cardrow small { grid-row: 1; grid-column: 3; }
-  .chr-topbtn { padding: 6px 10px; }
+
 }
 .chr-lang { align-self: center; margin-top: 4px; }
 .chr-calc { display: flex; flex-direction: column; height: min(70vh, 560px); min-height: 380px; }
