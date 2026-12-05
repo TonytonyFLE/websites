@@ -509,3 +509,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.72.0 (5.12.2026)
 - Étiquettes (retours de Tony) : champ « Nouvelle étiquette » + bouton « Ajouter l'étiquette » (Entrée aussi), le champ se vide ; les étiquettes de la page s'affichent en puces ; clic sur une puce = couleur (6 choix, pour toutes les pages qui portent ce nom), Retirer de cette page, Supprimer partout. Base d'étiquettes S.tags = [{ n, c }] (gardée même sans page). Étiquettes existantes proposées en un clic.
 - Visualiseur PDF : bouton « PDF annoté » = nouveau PDF avec les annotations (pages en images, jsPDF). Le plein écran porte sur tout le document pour que les confirmations restent visibles.
+
+## v1.73.0 (5.12.2026)
+- Aperçus de pages (Tony) : chaque bloc de couleur montre l’icône de l’outil sur une pastille blanche, et son nom quand le bloc est assez grand (container queries). Partout où pageThumb sert : accueil, recherche, catalogue.

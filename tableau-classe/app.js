@@ -5010,7 +5010,8 @@ let HOME_CRS = null;
 function pageThumb(p) {
   const R = p.ref && p.ref.w > 50 ? p.ref : { w: 1600, h: 900 }, pc = (v, t) => Math.max(0, Math.min(100, v / t * 100)).toFixed(1);
   return `<span class="hp-th" data-bg="${esc(p.bg || 'blanc')}" style="aspect-ratio:${R.w} / ${R.h}">${p.widgets.slice(0, 24).map(w => { const c = w.clear ? 'gris1' : (w.color && w.color !== 'blanc' ? w.color : CAT_COLOR[w.type] || 'gris1');
-    return `<i style="left:${pc(w.x, R.w)}%;top:${pc(w.y, R.h)}%;width:${pc(w.w, R.w)}%;height:${pc(w.h, R.h)}%;background:var(--d-${esc(c)})"></i>`; }).join('')}</span>`;
+    const d = WIDGETS[w.type] || {}, vis = d.icon ? ICON(d.icon) : `<em>${esc(d.glyph || '')}</em>`; // Tony : qu'on voie vite ce qu'il y a (icône de l'outil sur pastille blanche)
+    return `<i style="left:${pc(w.x, R.w)}%;top:${pc(w.y, R.h)}%;width:${pc(w.w, R.w)}%;height:${pc(w.h, R.h)}%;background:var(--d-${esc(c)})" title="${esc(T('w_' + w.type))}"><span class="hp-iw"><b class="hp-ic">${vis}</b><small class="hp-in">${esc(T('w_' + w.type))}</small></span></i>`; }).join('')}</span>`;
 }
 /* v1.69 : étiquettes (vignettes) sur les pages + recherche sur l'accueil (Tony) */
 const parseTags = v => { const out = []; String(v || '').split(/[,;#\n]/).map(x => x.trim().replace(/\s+/g, ' ').slice(0, 30)).filter(Boolean).forEach(x => { if (!out.some(y => fold(y) === fold(x)) && out.length < 12) out.push(x); }); return out; };
