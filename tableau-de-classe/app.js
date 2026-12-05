@@ -4849,7 +4849,9 @@ function renderHome() {
   else main = `${hello}
     <div class="home-h"><h2>${T('myCourses')}</h2><span class="home-acts"><label class="btn btn--ghost" title="${T('openSharedHint')}">${T('openShared')}<input type="file" accept=".tableau,.didac,.json,application/json" hidden data-h-file="1"></label><button class="btn btn--ghost" data-h="base" title="${T('basePagesHint')}">${T('basePages')}</button><button class="btn btn--ghost" data-h="demo" title="${T('demoAddHint')}">${T('demoAdd')}</button><button class="btn" data-h="newCourse">+ ${T('newCourse')}</button></span></div>
     <div class="home-grid home-shelf">${cards}<button class="crs-new crs-new--book" data-h="newCourse"><span aria-hidden="true">+</span>${T('newCourse')}</button></div>`;
-  $('#home').innerHTML = `<div class="home-in">${nav}${main}</div>`;
+  HOME_MAIN = main;
+  $('#home').innerHTML = tab === 'guide' ? `<div class="home-in">${nav}${main}</div>`
+    : `<div class="home-in">${nav}${homeSearchBar()}<div id="homeMain" data-plain="1">${HOME_Q.trim() || HOME_TAG ? homeResults() : main}</div></div>`;
 }
 /* v1.65 : un cours ouvert depuis l'accueil montre ses chapitres et ses pages (miniatures), comme l'étagère de Mon cahier */
 let HOME_CRS = null;
@@ -4858,6 +4860,31 @@ function pageThumb(p) {
   return `<span class="hp-th" data-bg="${esc(p.bg || 'blanc')}" style="aspect-ratio:${R.w} / ${R.h}">${p.widgets.slice(0, 24).map(w => { const c = w.clear ? 'gris1' : (w.color && w.color !== 'blanc' ? w.color : CAT_COLOR[w.type] || 'gris1');
     return `<i style="left:${pc(w.x, R.w)}%;top:${pc(w.y, R.h)}%;width:${pc(w.w, R.w)}%;height:${pc(w.h, R.h)}%;background:var(--d-${esc(c)})"></i>`; }).join('')}</span>`;
 }
+/* v1.69 : étiquettes (vignettes) sur les pages + recherche sur l'accueil (Tony) */
+const parseTags = v => { const out = []; String(v || '').split(/[,;#\n]/).map(x => x.trim().replace(/\s+/g, ' ').slice(0, 30)).filter(Boolean).forEach(x => { if (!out.some(y => fold(y) === fold(x)) && out.length < 12) out.push(x); }); return out; };
+const pgTags = p => Array.isArray(p.tags) ? p.tags.filter(x => typeof x === 'string' && x) : [];
+function allTags() { const m = new Map(); S.pages.forEach(p => pgTags(p).forEach(t => { const k = fold(t), o = m.get(k); if (o) o[1]++; else m.set(k, [t, 1]); })); return [...m.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], locale())); }
+const tagCol = t => { let h = 0; for (const ch of fold(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'tag--' + ['gelb', 'gruen', 'blau', 'pink', 'orange'][h % 5]; };
+const tagChips = p => pgTags(p).length ? `<span class="tag-row">${pgTags(p).map(t => `<span class="tag ${tagCol(t)}">${esc(t)}</span>`).join('')}</span>` : '';
+let HOME_Q = '', HOME_TAG = '';
+function homeSearchBar() {
+  const T2 = allTags();
+  return `<div class="hs"><div class="hs-row"><span class="hs-ico" aria-hidden="true">🔍</span><input class="inp hs-q" type="search" id="homeQ" value="${esc(HOME_Q)}" placeholder="${T('homeSearchPh')}" aria-label="${T('search')}"></div>
+    ${T2.length ? `<div class="tag-row hs-tags" role="group" aria-label="${T('tagsLbl')}">${T2.slice(0, 30).map(([t, n]) => `<button type="button" class="tag ${tagCol(t)}" data-htag="${esc(t)}" aria-pressed="${fold(t) === fold(HOME_TAG)}">${esc(t)} <small>${n}</small></button>`).join('')}</div>` : ''}</div>`;
+}
+function homeResults() {
+  const words = fold(HOME_Q).split(/\s+/).filter(Boolean), tg = fold(HOME_TAG);
+  const L = S.pages.map((p, i) => ({ p, i })).filter(({ p }) => (!tg || pgTags(p).some(t => fold(t) === tg)) && (!words.length || words.every(w => pageText(p).includes(w))));
+  L.sort((a, b) => (b.p.opened || 0) - (a.p.opened || 0));
+  const card = ({ p, i }) => { const c = courseById(p.course), h = c && chapsOf(c).find(x => x.id === p.chap);
+    return `<div class="hp hs-hit"><button class="hp-open" data-hpage="${i}">${pageThumb(p)}<span class="hp-n">${esc(pageName(p, i))}</span>
+      <span class="hs-where">${c ? `<span class="hs-crs" style="--c:var(--d-${crsCol(c)})">${esc(courseName(c))}</span>` : ''}${h ? `<span class="lbl-s">› ${esc(h.name)}</span>` : ''}</span>${tagChips(p)}</button>
+      <button class="hp-more" data-hpm="${i}" title="${T('pageSettings')}" aria-label="${T('pageSettings')} : ${esc(pageName(p, i))}">⋯</button></div>`; };
+  return `<div class="hs-res"><div class="home-h"><h2>${T('searchResults').replace('{n}', L.length)}</h2><button class="btn btn--ghost btn--s" data-hsclear="1">✕ ${T('searchClear')}</button></div>
+    ${L.length ? `<div class="hp-grid">${L.slice(0, 120).map(card).join('')}</div>` : `<p class="lbl-s">${T('noPageFound')}</p>`}</div>`;
+}
+function homeSearchRefresh() { const box = $('#homeMain'); if (!box) return; box.innerHTML = HOME_Q.trim() || HOME_TAG ? homeResults() : box.dataset.plain ? HOME_MAIN : ''; }
+let HOME_MAIN = '';
 /* v1.68 : le cours ouvert = un cahier ouvert (design de Mon cahier) : intercalaires = chapitres à gauche, feuilles = pages à droite */
 const CRS_ICONS = ['book-reading', 'dictionary-language-book', 'brain-cognitive', 'global-learning', 'paint-palette', 'music-note-1', 'computer-pc-desktop', 'lightbulb', 'star-1', 'heart', 'trophy', 'politics-speech', 'news-paper', 'camera-video', 'location-pin-3', 'magnifying-glass', 'user-multiple-group', 'graduation-cap'];
 const crsCol = c => COURSE_COLORS.includes(c.color) ? c.color : 'rot', crsIcon = c => CRS_ICONS.includes(c.icon) ? c.icon : 'book-reading';
@@ -4870,7 +4897,7 @@ function courseView(c) {
   if (sel === undefined || (sel && !L.some(h => h.id === sel)) || (sel === '' && !showLoose)) sel = L.length ? L[0].id : '';
   HOME_CH.set(c.id, sel);
   const h = L.find(x => x.id === sel), list = h ? P.filter(({ p }) => p.chap === h.id) : loose;
-  const card = ({ p, i }) => `<div class="hp" data-pid="${p.id}" data-tgt="1"><button class="hp-open" data-hpage="${i}">${pageThumb(p)}<span class="hp-n">${esc(pageName(p, i))}</span></button>
+  const card = ({ p, i }) => `<div class="hp" data-pid="${p.id}" data-tgt="1"><button class="hp-open" data-hpage="${i}">${pageThumb(p)}<span class="hp-n">${esc(pageName(p, i))}</span>${tagChips(p)}</button>
     <button class="hp-more" data-hpm="${i}" title="${T('pageSettings')}" aria-label="${T('pageSettings')} : ${esc(pageName(p, i))}">⋯</button></div>`;
   const div = (x, k) => { const id = x ? x.id : '', n = x ? P.filter(({ p }) => p.chap === x.id).length : loose.length;
     return `<div class="bk-div" style="--tab:var(--d-${TAB_COLS[k % TAB_COLS.length]})" data-chdrop="${id}"${x ? ` data-hch="${id}" data-tgt="1"` : ''}>${x ? '<span class="grip" aria-hidden="true">⠿</span>' : ''}<button class="bk-dt" data-hcsel="${id}" role="tab" aria-selected="${id === sel}"><span>${x ? esc(x.name) : T('chapNone')}</span><small>${n}</small></button></div>`; };
@@ -4889,6 +4916,8 @@ function courseView(c) {
     </div>
   </div>`;
 }
+$('#home').addEventListener('input', e => { if (e.target.id === 'homeQ') { HOME_Q = e.target.value.slice(0, 120); homeSearchRefresh(); } });
+$('#home').addEventListener('keydown', e => { if (e.target.id === 'homeQ' && e.key === 'Enter') { const f = $('#homeMain .hs-hit [data-hpage]'); if (f) { e.preventDefault(); f.click(); } } if (e.target.id === 'homeQ' && e.key === 'Escape' && HOME_Q) { e.preventDefault(); HOME_Q = ''; e.target.value = ''; homeSearchRefresh(); } });
 $('#home').addEventListener('change', e => { if (e.target.dataset.hFile && e.target.files[0]) { openShareFile(e.target.files[0]); e.target.value = ''; } });
 $('#home').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o) { if (!HOME_CRS && o.classList.contains('crs-open')) { HOME_CRS = o.dataset.open; renderHome(); scrollTo(0, 0); $('#home').scrollTop = 0; return; } HOME_CRS = null; openCourse(o.dataset.open); return; }
@@ -4896,6 +4925,8 @@ $('#home').addEventListener('click', e => {
   if (e.target.closest('[data-hback]')) { HOME_CRS = null; renderHome(); return; }
   const hp = e.target.closest('[data-hpage]'); if (hp) { S.current = +hp.dataset.hpage; HOME = false; save(); applyHome(); renderBoard(); renderTabs(); return; }
   const hpm = e.target.closest('[data-hpm]'); if (hpm) { pageMenu(+hpm.dataset.hpm); return; }
+  const htg = e.target.closest('[data-htag]'); if (htg) { HOME_TAG = fold(HOME_TAG) === fold(htg.dataset.htag) ? '' : htg.dataset.htag; $('#home').querySelectorAll('[data-htag]').forEach(b => b.setAttribute('aria-pressed', fold(b.dataset.htag) === fold(HOME_TAG))); homeSearchRefresh(); return; }
+  if (e.target.closest('[data-hsclear]')) { HOME_Q = ''; HOME_TAG = ''; renderHome(); const q = $('#homeQ'); if (q) q.focus(); return; }
   const hcs = e.target.closest('[data-hcsel]'); if (hcs) { HOME_CH.set(HOME_CRS, hcs.dataset.hcsel); renderHome(); return; }
   const hcm = e.target.closest('[data-chm]'); if (hcm) { chapMenu(HOME_CRS, hcm.dataset.chm); return; }
   if (e.target.closest('[data-hchap]')) { const h = addChap(HOME_CRS); if (h) { HOME_CH.set(HOME_CRS, h.id); save(); renderHome(); chapMenu(HOME_CRS, h.id); } return; }
@@ -4982,7 +5013,7 @@ $('#side').addEventListener('click', e => {
 });
 const fold = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function pageText(p) {
-  const out = [p.name];
+  const out = [p.name, ...pgTags(p)];
   p.widgets.forEach(w => { const st = w.state || {}; out.push(st.title, st.text, st.label, st.html && st.html.replace(/<[^>]+>/g, ' '));
     (st.items || []).forEach(it => out.push(it.t)); });
   return fold(out.filter(Boolean).join(' '));
@@ -5484,6 +5515,8 @@ function pageMenu(i) {
         <button class="pg-big" data-m="export"><b>${T('expBtn')} ↓</b><span>${T('pgExpSub')}</span></button>
       </div></div>
     <div class="pg-sec"><h3>${T('pgSecOrg')}</h3>
+      <div class="field"><span>${T('tagsLbl')}</span><input class="inp" id="pgTags" value="${esc(pgTags(p).join(', '))}" placeholder="${T('tagsPh')}" maxlength="240">
+        ${allTags().length ? `<div class="tag-sugg">${allTags().slice(0, 24).map(([t]) => `<button type="button" class="tag ${tagCol(t)}" data-tagadd="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}</div>
       <label class="field"><span>${T('chapter')}</span><select class="inp" id="pgChap"><option value="">${T('chapNone')}</option>${chapsOf(courseById(p.course)).map(h => `<option value="${h.id}" ${p.chap === h.id ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}<option value="__new">+ ${T('chapAdd')}…</option></select></label>
       <div class="row">
         <button class="btn btn--ghost btn--s" data-m="left" ${sib(-1) < 0 ? 'disabled' : ''}>↑ ${T('moveUp')}</button>
@@ -5512,7 +5545,9 @@ function pageMenu(i) {
     const inp = $('#pgName', body); inp.focus(); inp.select();
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-m=ok]', body).click(); } };
     body.onclick = async e => {
+      const ta = e.target.closest('[data-tagadd]'); if (ta) { const ti = $('#pgTags', body), L = parseTags(ti.value), k = L.findIndex(x => fold(x) === fold(ta.dataset.tagadd)); if (k >= 0) L.splice(k, 1); else L.push(ta.dataset.tagadd); ti.value = L.join(', '); return; }
       const b = e.target.closest('[data-m]'); if (!b) return;
+      const tg = parseTags($('#pgTags', body).value); if (tg.length) p.tags = tg; else delete p.tags;
       const oldCourse = p.course; p.name = inp.value.trim(); p.course = $('#pgCourse', body).value || p.course;
       const chv = $('#pgChap', body).value;
       if (p.course !== oldCourse) delete p.chap;

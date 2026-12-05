@@ -485,3 +485,7 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.68.0 (5.12.2026)
 - Accueil prof au design de Mon cahier (demande de Tony) : les matières sont des petits cahiers à spirale (couleur + image au choix dans « Modifier la matière ») ; une matière ouverte = cahier ouvert : intercalaires (cours) à gauche, feuilles lignées avec les pages à droite. Glisser une page sur un intercalaire la range ; glisser les intercalaires change leur ordre.
 - Nouveaux mots (Tony) : Matière › Cours › Page (DE Fach › Lektion › Seite, EN Subject › Lesson › Page, IT Materia › Lezione › Pagina). Les données ne changent pas (course / chaps).
+
+## v1.69.0 (5.12.2026)
+- Étiquettes (vignettes) sur les pages, demande de Tony : réglages de la page › Organiser › Étiquettes (séparées par des virgules, 12 max., suggestions cliquables). Elles s'affichent en couleur sur les feuilles et comptent dans la recherche. Pas incluses dans le partage.
+- Recherche sur l'accueil (Mes matières et matière ouverte) : nom, contenu et étiquettes de toutes les pages ; puces d'étiquettes pour filtrer ; Entrée ouvre le 1er résultat, Échap efface.

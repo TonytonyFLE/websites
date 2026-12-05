@@ -337,6 +337,7 @@ window.DIDAC_I18N.en = {
   chapMoved: 'Moved to: {c}',
   magMode: 'Magnets', magHint: 'Word magnets: one line per category, words separated by commas. Draw words and drag them to build sentences.', magFormat: 'One line per category: Subject ; I, you, Lea, my friends', magCats: 'Categories', magDraw: 'Draw a word from this category', magEmpty: 'Click a category to draw a word, then drag the magnets to build a sentence.', magAll: 'Place all', magAllHint: 'Places every word of every category', magTidy: 'Tidy', magClear: 'Remove all',
   courseIcon: 'Picture', bookDragHint: 'Drag a page onto a divider tab to file it there. Drag the tabs to change their order.', myPages: 'Pages',
+  tagsLbl: 'Tags', tagsPh: 'e.g. test, vocabulary, 10b (separated by commas)', homeSearchPh: 'Search a page, a word, a tag…', searchResults: 'Results ({n})', searchClear: 'Clear search',
   pagesTitle: 'Pages', pinnedPages: '★ Pinned', otherPages: 'Other pages', filterPages: 'Filter pages…', toggleSide: 'Show / hide the pages panel', hideSide: 'Hide the pages panel',
   allPages: 'All pages', pinTab: 'Pin to the top of the panel', unpinTab: 'Unpin', nTools: '{n} tool(s)', openedOn: 'opened on', noPageFound: 'No page found.',
   pageSearchPh: 'Search for a page (name, date, content)…', sortBy: 'Sort', sort_recent: 'Recently opened', sort_name: 'Name A → Z', sort_nameDesc: 'Name Z → A', sort_order: 'Tab order',
