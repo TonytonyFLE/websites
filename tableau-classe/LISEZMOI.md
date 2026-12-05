@@ -463,3 +463,9 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.63.0 (4.12.2026)
 - Fonds multicolores (Aurore, Lagune) et effet Verre retirés (demande de Tony : trop coloré). Les pages qui les utilisaient passent à un fond uni Didac (Aurore → rouge, Lagune → bleu), aussi dans les modèles et les activités partagées reçues.
+
+## v1.64.0 (5.12.2026)
+- Chapitres dans un cours (demande de Tony) : volet des pages › « + Chapitre » (nom libre ou « Cours du JJ.MM.AAAA »), chapitres repliables avec nombre de pages, menu ⋯ (renommer, monter, descendre, ajouter une page, supprimer : les pages restent). Une page se range par ses réglages (champ Chapitre) ou en la glissant sur une page du chapitre. « + Ajouter une page » ajoute dans le chapitre de la page ouverte. Précédente / Suivante suivent l'ordre des chapitres.
+- Agenda et emploi du temps : « Page liée » peut être un chapitre ; « Ouvrir … » ouvre sa première page et déplie le chapitre.
+- Partage : le nom du chapitre voyage avec chaque page et les chapitres sont recréés chez l'élève.
+- Format : course.chaps = [{ id, name, open }], page.chap = id ; lien d'agenda « ch:<id> ».

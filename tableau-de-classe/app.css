@@ -2054,6 +2054,21 @@ body.prof-open .dock, body.prof-open.dock-away::after { display: none !important
 }
 @media (max-width: 640px) { body.space:not(.dock-away):not(.dock-hidden) .stu-nav--prof { bottom: 92px; opacity: 1; } }
 
+/* v1.64 : chapitres dans le volet des pages */
+.ch-h { display: flex; align-items: center; gap: 2px; margin: 6px 0 2px; border-radius: 10px; }
+.ch-h:first-child { margin-top: 0; }
+.ch-tog { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; appearance: none; border: 0; background: var(--d-gris1); color: var(--d-noir); font: inherit; font-weight: 700; font-size: 14px; text-align: left; padding: 7px 10px; border-radius: 10px; cursor: pointer; }
+.ch-tog:hover { background: var(--d-gris2); }
+.ch-car { width: 12px; flex: none; }
+.ch-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-c { flex: none; font-weight: 400; font-size: 12px; background: var(--d-blanc); border-radius: 999px; padding: 1px 8px; }
+.ch-more { appearance: none; border: 0; background: transparent; font-size: 18px; line-height: 1; padding: 4px 8px; border-radius: 8px; cursor: pointer; color: var(--d-noir); }
+.ch-more:hover, .ch-more:focus-visible { background: var(--d-gris1); }
+.ch-pages { margin-left: 14px; padding-left: 6px; border-left: 2px solid var(--d-gris1); }
+.ch-empty { margin: 4px 6px; font-size: 12px; }
+.ch-add { margin: 10px 4px 4px; }
+.side-h--loose { margin-top: 12px; }
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */

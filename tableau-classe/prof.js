@@ -281,7 +281,7 @@ function agenda() {
         ${rtField('homework', T('homework'), ed && ed.homework)}
         ${rtField('notes', T('notes'), ed && ed.notes)}
         <label class="field"><span>${T('lessonTasks')}</span><textarea class="inp" name="tasks" placeholder="${T('lessonTasksPh')}">${esc(ed && ed.tasks ? ed.tasks.map(t => t.t).join('\n') : '')}</textarea></label>
-        <label class="field"><span>${T('linkedPage')}</span><select class="inp" name="pageId"><option value="">—</option>${pageOpts(ed && ed.pageId)}</select></label>
+        <label class="field"><span>${T('linkedPage')}</span><select class="inp" name="pageId"><option value="">—</option>${A.chapOptions(ed && ed.pageId)}${pageOpts(ed && ed.pageId)}</select></label>
         <div class="row"><button class="btn">${T('save')}</button>${ed ? `<button type="button" class="btn btn--ghost" data-act="cancelEdit">${T('cancel')}</button><span style="flex:1"></span><button type="button" class="btn btn--black btn--s" data-act="delLesson">${T('delete')}</button>` : ''}</div>
       </form>
       ${todoCard()}
@@ -303,7 +303,7 @@ function lessonCard(l) {
     ${tasks.length ? `<div><span class="tag tag--task">${T('lessonTasks')}</span><div class="ltasks">${tasks.map((t, i) => `<label class="chk"><input type="checkbox" data-ltask="${l.id}|${i}" ${t.d ? 'checked' : ''}> <span class="${t.d ? 'is-done' : ''}">${esc(t.t)}</span></label>`).join('')}</div></div>` : ''}
     <div class="row"><button class="btn btn--ghost btn--s" data-editl="${l.id}">${T('edit')}</button><button class="btn btn--ghost btn--s" data-checkl="${l.id}">${T('p_checklist')}</button>
       ${tasks.length ? `<button class="btn btn--ghost btn--s" data-tasks2page="${l.id}">${T('tasksToPage')}</button>` : ''}
-      ${l.pageId && A.state.pages.some(p => p.id === l.pageId) ? `<button class="btn btn--s" data-gopage="${l.pageId}">▸ ${T('openPage')}</button>` : ''}</div></div>`;
+      ${l.pageId && A.linkOk(l.pageId) ? `<button class="btn btn--s" data-gopage="${l.pageId}">▸ ${String(l.pageId).startsWith('ch:') ? esc(T('openChap').replace('{c}', A.linkLabel(l.pageId))) : T('openPage')}</button>` : ''}</div></div>`;
 }
 
 /* ----- Texte enrichi (gras + surlignage couleur) pour objectifs, devoirs, remarques ----- */
@@ -652,14 +652,14 @@ function cellDialog(d, i) {
       <div class="row"><label class="field" style="flex:1"><span>${T('ttSubject')}</span><input class="inp" name="subject" value="${esc(c.subject || '')}" placeholder="${T('ttSubjectPh')}"></label>
         <label class="field" style="width:7em"><span>${T('room')}</span><input class="inp" name="room" value="${esc(c.room || '')}"></label></div>
       <label class="field"><span>${T('class')}</span><select class="inp" name="classId"><option value="">—</option>${S.classes.map(x => `<option value="${x.id}" ${c.classId === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
-      <label class="field"><span>${T('linkedPage')}</span><select class="inp" name="pageId"><option value="">—</option>${pages}</select></label>
+      <label class="field"><span>${T('linkedPage')}</span><select class="inp" name="pageId"><option value="">—</option>${A.chapOptions(c.pageId)}${pages}</select></label>
       <div class="field"><span>${T('color')}</span><div class="row">${TT_COLORS.map(col => `<label class="sw-radio"><input type="radio" name="color" value="${col}" ${(c.color || 'gris1') === col ? 'checked' : ''}><span class="sw" style="background:var(--d-${col})" title="${T('bg_' + col)}"></span></label>`).join('')}</div></div>
       <label class="chk"><input type="checkbox" name="once" ${c.once ? 'checked' : ''}> ${T('ttOnce').replace('{d}', fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' }))}</label>
       <label class="chk"><input type="checkbox" name="all"> ${T('ttRepeat')}</label>
       <div class="row">${exists ? `<button type="button" class="btn btn--black btn--s" data-cact="del">${T('delete')}</button>` : ''}<span style="flex:1"></span>
         <button type="button" class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn">${T('save')}</button></div>
       ${exists ? `<div class="row" style="border-top:1px solid var(--d-gris1);padding-top:12px">
-        ${c.pageId && S.pages.some(p => p.id === c.pageId) ? `<button type="button" class="btn btn--s" data-cact="page">▸ ${T('openPage')}</button>` : ''}
+        ${c.pageId && A.linkOk(c.pageId) ? `<button type="button" class="btn btn--s" data-cact="page">▸ ${T('openPage')}</button>` : ''}
         <button type="button" class="btn btn--s btn--ghost" data-cact="lesson">${T('lessonOf')} ${fmtDate(date, { day: 'numeric', month: 'short' })}</button></div>` : ''}
     </form>`, body => {
     const f = $('form', body);
