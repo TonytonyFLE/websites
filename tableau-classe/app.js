@@ -749,7 +749,7 @@ const WIDGETS = {
   },
   /* ----- Flashcards : une ligne = une carte (« recto ; verso »), recto seul ou recto-verso ----- */
   flash: {
-    icon: 'cards', w: 520, h: 360, init: () => ({ text: '', listId: '', mode: 'rv', reverse: false, shuffle: true, view: 'edit', order: [], pos: 0, known: [], flipped: false }),
+    icon: 'cards', w: 520, h: 360, big: true, init: () => ({ text: '', listId: '', mode: 'rv', reverse: false, shuffle: true, view: 'edit', order: [], pos: 0, known: [], flipped: false }),
     mount(b, wd) {
       const st = wd.state; if (st.listId && !listById(st.listId)) st.listId = '';
       const L0 = () => listById(st.listId);
@@ -1115,7 +1115,7 @@ const WIDGETS = {
 
   /* ----- Texte (export PDF) ----- */
   text: {
-    icon: 'pencil', w: 560, h: 380, init: () => ({ html: '', size: 26, onTrame: false }),
+    icon: 'pencil', w: 560, h: 380, big: true, init: () => ({ html: '', size: 26, onTrame: false }),
     mount(b, wd) {
       const st = wd.state;
       // dernière couleur de surlignage : gardée pour l'outil (et proposée aux nouveaux textes)
@@ -1621,7 +1621,7 @@ const WIDGETS = {
 
   /* ----- Intégrer : page externe dans un cadre (YouTube, LearningApps, Wordwall, Google Slides…) ----- */
   embed: {
-    icon: 'computer-pc-desktop', w: 720, h: 460, compact: true, init: () => ({ url: '', src: '', compact: false }),
+    icon: 'computer-pc-desktop', w: 720, h: 460, big: true, compact: true, init: () => ({ url: '', src: '', compact: false }),
     mount(b, wd) {
       const st = wd.state;
       function render() {
@@ -2572,7 +2572,7 @@ const WIDGETS = {
 
   /* ----- Mind map : sujet au centre, branches colorées, nœuds déplaçables ----- */
   mind: {
-    glyph: '◎', w: 760, h: 500, init: () => ({ nodes: [{ id: 'r', t: '', x: .5, y: .5, p: null, c: 'rot' }], sel: 'r' }),
+    glyph: '◎', w: 760, h: 500, big: true, init: () => ({ nodes: [{ id: 'r', t: '', x: .5, y: .5, p: null, c: 'rot' }], sel: 'r' }),
     mount(b, wd) {
       const st = wd.state; if (!Array.isArray(st.nodes) || !st.nodes.length) st.nodes = [{ id: 'r', t: '', x: .5, y: .5, p: null, c: 'rot' }];
       const MCOLS = ['blau', 'gruen', 'gelb', 'orange', 'pink', 'rot'];
@@ -2715,7 +2715,7 @@ const WIDGETS = {
 
   /* ----- Dessin vectoriel : pinceaux, formes, sélection (déplacer, pivoter, redimensionner) ----- */
   draw: {
-    icon: 'paint-palette', w: 680, h: 460, sets: true, init: () => ({ objs: [], base: '', img: '', color: '#000000', size: 6, tool: 'brush', brush: 'pen', shape: 'rect', fill: false }),
+    icon: 'paint-palette', w: 680, h: 460, big: true, sets: true, init: () => ({ objs: [], base: '', img: '', color: '#000000', size: 6, tool: 'brush', brush: 'pen', shape: 'rect', fill: false }),
     mount(b, wd) {
       const st = wd.state;
       // reprise des anciens dessins (image seule) et des anciens réglages
@@ -3250,7 +3250,7 @@ const WIDGETS = {
 
   /* ----- Quiz Jeopardy : catégories × points, équipes ----- */
   jeo: {
-    glyph: '?$', w: 900, h: 560, sets: true, init: () => ({ text: '', teams: 2, step: 100, sc: [0, 0], done: {}, cur: null, rev: false, turn: 0 }),
+    glyph: '?$', w: 900, h: 560, big: true, sets: true, init: () => ({ text: '', teams: 2, step: 100, sc: [0, 0], done: {}, cur: null, rev: false, turn: 0 }),
     mount(b, wd, ctx) {
       const st = wd.state; let editing = false;
       const TC = ['blau', 'gelb', 'gruen', 'orange', 'pink', 'gris2'];
@@ -3454,7 +3454,7 @@ const WIDGETS = {
 
   /* ----- Noms de code : 5 × 5 mots, deux équipes, clé des chefs par QR code ou papier ----- */
   codes: {
-    glyph: '▦?', w: 820, h: 560, sets: true, init: () => ({ text: '', listId: '', g: null }),
+    glyph: '▦?', w: 820, h: 560, big: true, sets: true, init: () => ({ text: '', listId: '', g: null }),
     mount(b, wd, ctx) {
       const st = wd.state; let editing = false, keyOn = false;
       const words = () => { const l = listById(st.listId), seen = new Set(); return (l ? listCards(l.text).map(c => c.f) : String(st.text || '').split(/[\n;,]+/)).map(x => String(x).trim()).filter(x => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 400); };
@@ -3507,7 +3507,7 @@ const WIDGETS = {
 
   /* ----- Kanban : À faire / En cours / Fait ----- */
   kanban: {
-    icon: 'check-square', w: 760, h: 420, sets: true, init: () => ({ cols: null }),
+    icon: 'check-square', w: 760, h: 420, big: true, sets: true, init: () => ({ cols: null }),
     mount(b, wd) {
       const st = wd.state;
       if (!Array.isArray(st.cols) || !st.cols.length) st.cols = [{ t: T('kbTodo'), it: [] }, { t: T('kbDoing'), it: [] }, { t: T('kbDone'), it: [] }];
@@ -3616,7 +3616,7 @@ const WIDGETS = {
 
   /* ----- Webcam / visualiseur : l'image reste sur l'ordinateur ----- */
   cam: {
-    icon: 'camera-video', w: 560, h: 420, sets: true, init: () => ({ mirror: false, dev: '' }),
+    icon: 'camera-video', w: 560, h: 420, big: true, sets: true, init: () => ({ mirror: false, dev: '' }),
     mount(b, wd) {
       const st = wd.state; let stream = null, frozen = false, devs = [];
       b.innerHTML = `<div class="cam-box"><video playsinline muted></video><canvas class="cam-still" hidden></canvas>
@@ -3857,7 +3857,7 @@ const WIDGETS = {
 
   /* ----- Image ----- */
   image: {
-    glyph: 'IMG', w: 480, h: 360, init: () => ({ src: '' }),
+    glyph: 'IMG', w: 480, h: 360, big: true, init: () => ({ src: '' }),
     mount(b, wd) {
       const st = wd.state;
       function render() {
@@ -3883,19 +3883,21 @@ const WIDGETS = {
           return;
         }
         url = URL.createObjectURL(rec.blob);
+        const na = pvCount(st.ann);
         b.innerHTML = `<div class="em-box"><iframe src="${url}#view=FitH" title="${esc(st.name || T('w_pdf'))}"></iframe></div>
-          <div class="ctl full-only"><span class="lbl-s em-u">${esc(st.name)}</span><span style="flex:1"></span>
-            <button class="btn btn--ghost btn--s" data-act="pdfOpen">${T('embedOpen')} ↗</button>
-            <label class="btn btn--ghost btn--s">${T('pdfChange')}<input type="file" accept="application/pdf,.pdf" hidden data-role="pdf"></label></div>`;
+          <div class="ctl"><button class="btn btn--s" data-act="pdfView">⛶ ${T('pdfvOpen')}</button>${na ? `<span class="tag tag--gelb">${T('pdfvN').replace('{n}', na)}</span>` : ''}<span class="lbl-s em-u full-only">${esc(st.name)}</span><span style="flex:1"></span>
+            <button class="btn btn--ghost btn--s full-only" data-act="pdfOpen">${T('embedOpen')} ↗</button>
+            <label class="btn btn--ghost btn--s full-only">${T('pdfChange')}<input type="file" accept="application/pdf,.pdf" hidden data-role="pdf"></label></div>`;
       }
       async function take(file) {
         if (!file || !(/pdf$/i.test(file.type) || /\.pdf$/i.test(file.name))) { alertBox(T('pdfBad')); return; }
         const id = uid();
         try { await AudioDB.put({ id, blob: new Blob([file], { type: 'application/pdf' }) }); } catch (e) { alertBox(T('storageFull')); return; }
-        st.id = id; st.name = file.name.replace(/\.pdf$/i, '').slice(0, 120); save(); render();
+        st.id = id; st.ann = {}; st.name = file.name.replace(/\.pdf$/i, '').slice(0, 120); save(); render();
       }
       b.addEventListener('change', e => { if (e.target.dataset.role === 'pdf' && e.target.files[0]) take(e.target.files[0]); });
-      b.addEventListener('click', e => { if (e.target.closest('[data-act=pdfOpen]') && url) window.open(url, '_blank', 'noopener'); });
+      b.addEventListener('click', async e => { if (e.target.closest('[data-act=pdfOpen]') && url) window.open(url, '_blank', 'noopener');
+        if (e.target.closest('[data-act=pdfView]')) { const rec = st.id ? await AudioDB.get(st.id).catch(() => null) : null; if (rec) pdfViewer(wd, rec.blob, render); } });
       b.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); b.classList.add('pdf-over'); } });
       b.addEventListener('dragleave', () => b.classList.remove('pdf-over'));
       b.addEventListener('drop', e => { b.classList.remove('pdf-over'); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) { e.preventDefault(); take(f); } });
@@ -3904,6 +3906,116 @@ const WIDGETS = {
     }
   }
 };
+/* v1.70 : visualiseur PDF plein écran (pdf.js chargé au clic, vendor/pdf.min.js) + annotations (Tony 5.12) :
+   surligneur, stylo, zones de texte (réponses), commentaires (post-it), gomme. Coordonnées en fraction de la largeur de la page.
+   st.ann = { "1": { s: [{ k:'h'|'p', c, p:[[x,y]…] }], t: [{ k:'t'|'n', x, y, w, v }] } } */
+const PV_HL = ['gelb', 'gruen', 'pink', 'blau'], PV_PEN = ['noir', 'rot', 'blau'];
+const pvNum = v => typeof v === 'number' && isFinite(v) ? Math.round(Math.max(-1, Math.min(3, v)) * 1e4) / 1e4 : 0;
+function pvClean(a) {
+  const out = {}; if (!a || typeof a !== 'object') return out;
+  Object.keys(a).slice(0, 500).forEach(n => { if (!/^\d{1,4}$/.test(n)) return; const pg = a[n] || {};
+    const s = (Array.isArray(pg.s) ? pg.s : []).slice(0, 600).filter(x => x && Array.isArray(x.p)).map(x => ({ k: x.k === 'p' ? 'p' : 'h', c: (x.k === 'p' ? PV_PEN : PV_HL).includes(x.c) ? x.c : (x.k === 'p' ? 'noir' : 'gelb'), p: x.p.slice(0, 800).filter(q => Array.isArray(q)).map(q => [pvNum(q[0]), pvNum(q[1])]) })).filter(x => x.p.length);
+    const t = (Array.isArray(pg.t) ? pg.t : []).slice(0, 200).filter(x => x && typeof x === 'object').map(x => ({ k: x.k === 'n' ? 'n' : 't', x: pvNum(x.x), y: pvNum(x.y), w: Math.max(.08, Math.min(.9, pvNum(x.w) || .32)), v: String(x.v || '').slice(0, 4000) }));
+    if (s.length || t.length) out[n] = { s, t }; });
+  return out;
+}
+const pvCount = a => Object.values(pvClean(a)).reduce((n, pg) => n + pg.s.length + pg.t.length, 0);
+async function pdfViewer(wd, blob, onClose) {
+  const st = wd.state; st.ann = pvClean(st.ann);
+  let tool = 'read', hl = 'gelb', pen = 'rot', zoom = 1, doc = null, N = 0, io = null, closed = false;
+  const ov = document.createElement('div'); ov.className = 'pdfv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', st.name || T('w_pdf'));
+  const toolBtn = (k, lbl, ic) => `<button class="pdfv-b" data-pvt="${k}" aria-pressed="${tool === k}" title="${lbl}"><span aria-hidden="true">${ic}</span><span class="pdfv-l">${lbl}</span></button>`;
+  ov.innerHTML = `<div class="pdfv-bar">
+      <button class="pdfv-b pdfv-x" data-pv="close" title="${T('close')} (Échap)">✕<span class="pdfv-l">${T('close')}</span></button>
+      <b class="pdfv-t">${esc(st.name || T('w_pdf'))}</b>
+      <span class="pdfv-grp"><button class="pdfv-b" data-pv="prev" aria-label="${T('prev')}">‹</button><span class="pdfv-n" id="pvN">…</span><button class="pdfv-b" data-pv="next" aria-label="${T('next')}">›</button></span>
+      <span class="pdfv-grp"><button class="pdfv-b" data-pv="zout" aria-label="−">−</button><button class="pdfv-b" data-pv="zfit" title="${T('pdfvFit')}">${T('pdfvFit')}</button><button class="pdfv-b" data-pv="zin" aria-label="+">+</button></span>
+      <span class="pdfv-grp pdfv-tools" role="group">${toolBtn('read', T('pdfvRead'), '🖐')}${toolBtn('h', T('pdfvHl'), '▬')}${toolBtn('p', T('pdfvPen'), '✎')}${toolBtn('t', T('pdfvText'), 'T')}${toolBtn('n', T('pdfvNote'), '💬')}${toolBtn('e', T('pdfvErase'), '⌫')}</span>
+      <span class="pdfv-grp pdfv-cols" id="pvCols"></span>
+      <span style="flex:1"></span>
+      <button class="pdfv-b" data-pv="clear">${T('pdfvClear')}</button>
+      <button class="pdfv-b" data-pv="fs" title="${T('fullscreen')}">⛶</button></div>
+    <div class="pdfv-scroll" id="pvScroll"><div class="pdfv-pages" id="pvPages"><p class="pdfv-wait">${T('pdfvLoading')}</p></div></div>`;
+  document.body.appendChild(ov);
+  if (ov.requestFullscreen && !document.fullscreenElement) ov.requestFullscreen().catch(() => {});
+  const scroller = $('#pvScroll', ov), pagesEl = $('#pvPages', ov);
+  const cols = () => { const L = tool === 'h' ? PV_HL : tool === 'p' ? PV_PEN : [], cur = tool === 'h' ? hl : pen;
+    $('#pvCols', ov).innerHTML = L.map(c => `<button class="pdfv-sw" data-pvc="${c}" style="background:var(--d-${c})" aria-pressed="${c === cur}" aria-label="${c}"></button>`).join(''); };
+  const setTool = k => { tool = k; ov.dataset.tool = k; ov.querySelectorAll('[data-pvt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pvt === k)); cols(); };
+  setTool('read');
+  const close = () => { if (closed) return; closed = true; if (io) io.disconnect(); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.remove(); document.removeEventListener('keydown', key, true); try { doc && doc.destroy(); } catch (e) {} save(); if (onClose) onClose(); };
+  const key = e => { if (e.key === 'Escape' && !e.target.closest('textarea')) { e.preventDefault(); e.stopPropagation(); close(); } };
+  document.addEventListener('keydown', key, true);
+  let lib;
+  try { lib = await loadVendor('pdf.min.js', 'pdfjsLib'); lib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js?v=' + (window.DIDAC_V || '');
+    doc = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false }).promise; }
+  catch (e) { pagesEl.innerHTML = `<p class="pdfv-wait">${T('pdfvErr')}</p>`; return; }
+  if (closed) { doc.destroy(); return; }
+  N = doc.numPages;
+  const p1 = await doc.getPage(1), v1 = p1.getViewport({ scale: 1 }), ratio0 = v1.height / v1.width;
+  const baseW = () => Math.min(scroller.clientWidth - 32, 1100);
+  pagesEl.innerHTML = Array.from({ length: N }, (_, k) => `<div class="pdfv-p" data-n="${k + 1}" style="aspect-ratio:1 / ${ratio0}"><canvas></canvas><svg class="pdfv-ink" preserveAspectRatio="none"></svg><div class="pdfv-tx"></div></div>`).join('');
+  const P = n => pagesEl.querySelector(`.pdfv-p[data-n="${n}"]`), A = n => st.ann[n] || (st.ann[n] = { s: [], t: [] });
+  const tidy = n => { const a = st.ann[n]; if (a && !a.s.length && !a.t.length) delete st.ann[n]; };
+  const sizeAll = () => { const w = Math.round(baseW() * zoom); pagesEl.querySelectorAll('.pdfv-p').forEach(el => { el.style.width = w + 'px'; el.style.setProperty('--pw', w + 'px'); el.dataset.rw = ''; }); };
+  const strokeSVG = (x, i) => { const pts = x.p.map(q => q.join(',')).join(' ');
+    return x.k === 'h' ? `<polyline data-si="${i}" points="${pts}" fill="none" stroke="var(--d-${x.c})" stroke-width=".022" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>`
+      : `<polyline data-si="${i}" points="${pts}" fill="none" stroke="var(--d-${x.c})" stroke-width=".0035" stroke-linecap="round" stroke-linejoin="round"/>`; };
+  function drawInk(n) { const el = P(n), r = el.dataset.ratio || ratio0, a = st.ann[n] || { s: [], t: [] }, svg = el.querySelector('svg');
+    svg.setAttribute('viewBox', `0 0 1 ${r}`); svg.innerHTML = a.s.map(strokeSVG).join('');
+    el.querySelector('.pdfv-tx').innerHTML = a.t.map((x, i) => `<div class="pdfv-box pdfv-box--${x.k}" data-ti="${i}" style="left:${x.x * 100}%;top:calc(${x.y} * var(--pw));width:${x.w * 100}%"><span class="pdfv-grip" data-tmove="${i}" title="${T('moveResize')}">⠿</span><button class="pdfv-del" data-tdel="${i}" aria-label="${T('delete')}">×</button><textarea data-tv="${i}" rows="1" placeholder="${x.k === 'n' ? T('pdfvNotePh') : T('pdfvTextPh')}">${esc(x.v)}</textarea></div>`).join('');
+    el.querySelectorAll('textarea').forEach(grow); }
+  const grow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+  async function renderPage(n) { const el = P(n); if (!el || el.dataset.rw === el.style.width) return; el.dataset.rw = el.style.width;
+    const pg = await doc.getPage(n), v = pg.getViewport({ scale: 1 }), ratio = v.height / v.width; el.dataset.ratio = ratio; el.style.aspectRatio = `1 / ${ratio}`;
+    const w = parseFloat(el.style.width), dpr = Math.min(2, window.devicePixelRatio || 1), vp = pg.getViewport({ scale: w * dpr / v.width }), cv = el.querySelector('canvas');
+    cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+    try { await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; } catch (e) {}
+    drawInk(n); }
+  sizeAll();
+  io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) renderPage(+e.target.dataset.n); }), { root: scroller, rootMargin: '600px 0px' });
+  pagesEl.querySelectorAll('.pdfv-p').forEach(el => io.observe(el));
+  const curN = () => { const top = scroller.getBoundingClientRect().top + 60; let best = 1; pagesEl.querySelectorAll('.pdfv-p').forEach(el => { if (el.getBoundingClientRect().top <= top) best = +el.dataset.n; }); return best; };
+  const showN = () => { $('#pvN', ov).textContent = `${curN()} / ${N}`; };
+  scroller.addEventListener('scroll', showN, { passive: true }); showN();
+  const goN = n => { const el = P(Math.max(1, Math.min(N, n))); if (el) scroller.scrollTo({ top: el.offsetTop - 12 }); };
+  const rezoom = z => { const n = curN(); zoom = Math.max(.5, Math.min(3, z)); sizeAll(); pagesEl.querySelectorAll('.pdfv-p').forEach(el => { io.unobserve(el); io.observe(el); }); goN(n); };
+  window.addEventListener('resize', () => { if (!closed) rezoom(zoom); });
+  ov.addEventListener('click', e => {
+    const b = e.target.closest('[data-pv]'), k = b && b.dataset.pv;
+    if (k === 'close') return close();
+    if (k === 'prev') return goN(curN() - 1); if (k === 'next') return goN(curN() + 1);
+    if (k === 'zin') return rezoom(zoom * 1.25); if (k === 'zout') return rezoom(zoom / 1.25); if (k === 'zfit') return rezoom(1);
+    if (k === 'fs') { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); return; }
+    if (k === 'clear') { const n = curN(); confirmBox(T('pdfvClearQ').replace('{n}', n), T('pdfvClear')).then(ok => { if (ok) { delete st.ann[n]; save(); drawInk(n); } }); return; }
+    const t = e.target.closest('[data-pvt]'); if (t) return setTool(t.dataset.pvt);
+    const c = e.target.closest('[data-pvc]'); if (c) { if (tool === 'h') hl = c.dataset.pvc; else pen = c.dataset.pvc; cols(); return; }
+    const d = e.target.closest('[data-tdel]'); if (d) { const n = +d.closest('.pdfv-p').dataset.n; A(n).t.splice(+d.dataset.tdel, 1); tidy(n); save(); drawInk(n); return; }
+  });
+  ov.addEventListener('input', e => { const ta = e.target.closest('[data-tv]'); if (!ta) return; const n = +ta.closest('.pdfv-p').dataset.n, x = A(n).t[+ta.dataset.tv]; if (x) { x.v = ta.value.slice(0, 4000); grow(ta); save(); } });
+  ov.addEventListener('focusout', e => { const ta = e.target.closest('[data-tv]'); if (!ta || ta.value.trim()) return; const n = +ta.closest('.pdfv-p').dataset.n, a = A(n), i = +ta.dataset.tv; if (a.t[i] && !a.t[i].v.trim()) { setTimeout(() => { if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.pdfv-box')) return; const j = a.t.indexOf(a.t[i]); if (j >= 0 && !a.t[j].v.trim()) { a.t.splice(j, 1); tidy(n); save(); drawInk(n); } }, 150); } });
+  // dessin, gomme, nouvelle zone de texte / commentaire, déplacement d'une zone
+  pagesEl.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.pdfv-p'); if (!el || e.button) return; const n = +el.dataset.n, R = el.getBoundingClientRect();
+    const pt = ev => [pvNum((ev.clientX - R.left) / R.width), pvNum((ev.clientY - R.top) / R.width)];
+    const mv = e.target.closest('[data-tmove]');
+    if (mv) { e.preventDefault(); const x = A(n).t[+mv.dataset.tmove], box = mv.closest('.pdfv-box'), [x0, y0] = pt(e), ox = x.x, oy = x.y;
+      const move = ev => { const [x1, y1] = pt(ev); x.x = pvNum(Math.max(0, Math.min(1 - x.w, ox + x1 - x0))); x.y = pvNum(Math.max(0, oy + y1 - y0)); box.style.left = x.x * 100 + '%'; box.style.top = `calc(${x.y} * var(--pw))`; };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); save(); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up); return; }
+    if (e.target.closest('.pdfv-box')) return;
+    if (tool === 't' || tool === 'n') { const [x, y] = pt(e), a = A(n), w = tool === 'n' ? .26 : .34; a.t.push({ k: tool, x: pvNum(Math.min(x, 1 - w)), y, w, v: '' }); drawInk(n);
+      const tas = el.querySelectorAll('textarea'); e.preventDefault(); setTimeout(() => tas[tas.length - 1] && tas[tas.length - 1].focus(), 0); return; }
+    if (tool === 'e') { e.preventDefault(); const er = ev => { const u = document.elementFromPoint(ev.clientX, ev.clientY), pl = u && u.closest && u.closest('[data-si]'); if (pl && el.contains(pl)) { A(n).s.splice(+pl.dataset.si, 1); tidy(n); drawInk(n); } };
+      er(e); const up = () => { removeEventListener('pointermove', er); removeEventListener('pointerup', up); save(); }; addEventListener('pointermove', er); addEventListener('pointerup', up); return; }
+    if (tool !== 'h' && tool !== 'p') return;
+    e.preventDefault(); const svg = el.querySelector('svg'), s = { k: tool, c: tool === 'h' ? hl : pen, p: [pt(e)] };
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'g'); svg.appendChild(line);
+    const draw = ev => { const q = pt(ev), l = s.p[s.p.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) < .002 || s.p.length > 800) return; if (tool === 'h' && s.p.length > 1 && !ev.shiftKey) { /* surligneur : trait horizontal propre */ q[1] = s.p[0][1]; } s.p.push(q); line.innerHTML = strokeSVG(s, -1); };
+    const up = () => { removeEventListener('pointermove', draw); removeEventListener('pointerup', up); if (s.p.length < 2) s.p.push([s.p[0][0] + .004, s.p[0][1]]); A(n).s.push(s); save(); drawInk(n); };
+    addEventListener('pointermove', draw); addEventListener('pointerup', up);
+  });
+}
 /* Code couleur des outils (validé par Tony le 01.12.2026) : chaque nouvel outil prend la couleur de sa famille */
 const CAT_COLOR = { clock: 'pink', timer: 'pink', stopwatch: 'pink', pomodoro: 'pink', countdown: 'pink', schedule: 'pink',
   roster: 'gruen', random: 'gruen', groups: 'gruen', seats: 'gruen', homework: 'gruen', plan: 'gruen',
@@ -4865,7 +4977,7 @@ const parseTags = v => { const out = []; String(v || '').split(/[,;#\n]/).map(x 
 const pgTags = p => Array.isArray(p.tags) ? p.tags.filter(x => typeof x === 'string' && x) : [];
 function allTags() { const m = new Map(); S.pages.forEach(p => pgTags(p).forEach(t => { const k = fold(t), o = m.get(k); if (o) o[1]++; else m.set(k, [t, 1]); })); return [...m.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], locale())); }
 const tagCol = t => { let h = 0; for (const ch of fold(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'tag--' + ['gelb', 'gruen', 'blau', 'pink', 'orange'][h % 5]; };
-const tagChips = p => pgTags(p).length ? `<span class="tag-row">${pgTags(p).map(t => `<span class="tag ${tagCol(t)}">${esc(t)}</span>`).join('')}</span>` : '';
+const tagChips = p => { const L = pgTags(p); return L.length ? `<span class="hp-flags" aria-label="${T('tagsLbl')} : ${esc(L.join(', '))}">${L.slice(0, 4).map((t, k) => `<span class="hp-flag ${tagCol(t)}" style="--r:${[-2, 1.5, -1, 2][k]}deg" title="${esc(t)}">${esc(t)}</span>`).join('')}${L.length > 4 ? `<span class="hp-flag hp-flag--more">+${L.length - 4}</span>` : ''}</span>` : ''; }; // post-it qui dépassent du haut de la page (Tony)
 let HOME_Q = '', HOME_TAG = '';
 function homeSearchBar() {
   const T2 = allTags();
@@ -4878,7 +4990,7 @@ function homeResults() {
   L.sort((a, b) => (b.p.opened || 0) - (a.p.opened || 0));
   const card = ({ p, i }) => { const c = courseById(p.course), h = c && chapsOf(c).find(x => x.id === p.chap);
     return `<div class="hp hs-hit"><button class="hp-open" data-hpage="${i}">${pageThumb(p)}<span class="hp-n">${esc(pageName(p, i))}</span>
-      <span class="hs-where">${c ? `<span class="hs-crs" style="--c:var(--d-${crsCol(c)})">${esc(courseName(c))}</span>` : ''}${h ? `<span class="lbl-s">› ${esc(h.name)}</span>` : ''}</span>${tagChips(p)}</button>
+      <span class="hs-where">${c ? `<span class="hs-crs" style="--c:var(--d-${crsCol(c)})">${esc(courseName(c))}</span>` : ''}${h ? `<span class="lbl-s">› ${esc(h.name)}</span>` : ''}</span></button>${tagChips(p)}
       <button class="hp-more" data-hpm="${i}" title="${T('pageSettings')}" aria-label="${T('pageSettings')} : ${esc(pageName(p, i))}">⋯</button></div>`; };
   return `<div class="hs-res"><div class="home-h"><h2>${T('searchResults').replace('{n}', L.length)}</h2><button class="btn btn--ghost btn--s" data-hsclear="1">✕ ${T('searchClear')}</button></div>
     ${L.length ? `<div class="hp-grid">${L.slice(0, 120).map(card).join('')}</div>` : `<p class="lbl-s">${T('noPageFound')}</p>`}</div>`;
@@ -4897,7 +5009,7 @@ function courseView(c) {
   if (sel === undefined || (sel && !L.some(h => h.id === sel)) || (sel === '' && !showLoose)) sel = L.length ? L[0].id : '';
   HOME_CH.set(c.id, sel);
   const h = L.find(x => x.id === sel), list = h ? P.filter(({ p }) => p.chap === h.id) : loose;
-  const card = ({ p, i }) => `<div class="hp" data-pid="${p.id}" data-tgt="1"><button class="hp-open" data-hpage="${i}">${pageThumb(p)}<span class="hp-n">${esc(pageName(p, i))}</span>${tagChips(p)}</button>
+  const card = ({ p, i }) => `<div class="hp" data-pid="${p.id}" data-tgt="1"><button class="hp-open" data-hpage="${i}">${pageThumb(p)}<span class="hp-n">${esc(pageName(p, i))}</span></button>${tagChips(p)}
     <button class="hp-more" data-hpm="${i}" title="${T('pageSettings')}" aria-label="${T('pageSettings')} : ${esc(pageName(p, i))}">⋯</button></div>`;
   const div = (x, k) => { const id = x ? x.id : '', n = x ? P.filter(({ p }) => p.chap === x.id).length : loose.length;
     return `<div class="bk-div" style="--tab:var(--d-${TAB_COLS[k % TAB_COLS.length]})" data-chdrop="${id}"${x ? ` data-hch="${id}" data-tgt="1"` : ''}>${x ? '<span class="grip" aria-hidden="true">⠿</span>' : ''}<button class="bk-dt" data-hcsel="${id}" role="tab" aria-selected="${id === sel}"><span>${x ? esc(x.name) : T('chapNone')}</span><small>${n}</small></button></div>`; };

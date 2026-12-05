@@ -489,3 +489,8 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.69.0 (5.12.2026)
 - Étiquettes (vignettes) sur les pages, demande de Tony : réglages de la page › Organiser › Étiquettes (séparées par des virgules, 12 max., suggestions cliquables). Elles s'affichent en couleur sur les feuilles et comptent dans la recherche. Pas incluses dans le partage.
 - Recherche sur l'accueil (Mes matières et matière ouverte) : nom, contenu et étiquettes de toutes les pages ; puces d'étiquettes pour filtrer ; Entrée ouvre le 1er résultat, Échap efface.
+
+## v1.70.0 (5.12.2026)
+- Étiquettes en post-it qui dépassent du haut des pages, comme des marque-pages dans un livre (Tony).
+- « Agrandir » sur plus d'outils : Flashcards, Texte, Intégrer, Carte mentale, Dessin, Jeopardy, Noms de code, Kanban, Webcam, Image (en plus d'Exercice et PDF).
+- PDF : bouton « Plein écran et annotations » = visualiseur plein écran (PDF.js 3.11.174 dans vendor/, chargé seulement au clic) avec pages, zoom, et outils Surligner (4 couleurs, trait droit, Maj = libre), Stylo (3 couleurs), Zone de texte (réponses), Commentaire (post-it), Gomme, Effacer la page. Annotations gardées dans l'outil (st.ann), compteur sur l'outil ; un nouveau PDF repart à zéro.
