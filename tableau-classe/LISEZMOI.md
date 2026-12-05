@@ -473,3 +473,7 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.65.0 (5.12.2026)
 - Accueil prof recentré sur les cours (demande de Tony, inspiré de l'étagère de Mon cahier) : deux onglets, « Mes cours » (par défaut) et « Premiers pas » (le guide et les explications, avec n/8). Carte « + Nouveau cours ».
 - Cliquer sur un cours ouvre sa vue : chapitres repliables avec leurs pages en miniatures (couleurs des outils), « Sans chapitre », « + Ajouter une page » par chapitre, ⋯ sur chaque page (réglages) et chaque chapitre, glisser une carte pour réordonner ou changer de chapitre, « Ouvrir au tableau ›».
+
+## v1.66.0 (5.12.2026)
+- Chapitres repliés par défaut, y compris « Sans chapitre » (demande de Tony : moins de pages d'un coup), dans la vue du cours et dans le volet. Ce qui est déplié vaut pour la séance ; le chapitre de la page ouverte se déplie seul dans le volet.
+- Glisser-déposer : une page lâchée sur l'en-tête d'un chapitre (même replié) ou sur « Sans chapitre » y est rangée ; les pages se réordonnent librement ; les chapitres se réordonnent en glissant leur en-tête (poignée ⠿). Plus besoin de ⋯ › Monter / Descendre.
