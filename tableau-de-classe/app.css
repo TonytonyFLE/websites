@@ -2267,6 +2267,47 @@ button.tag[aria-pressed="true"] { border-color: var(--d-noir); box-shadow: 0 0 0
 .hp-in { display: none; font-size: 10px; font-weight: 700; line-height: 1.1; color: var(--d-noir); background: rgba(255,255,255,.9); border-radius: 4px; padding: 1px 4px; max-width: 92%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-style: normal; }
 @container (min-width: 64px) and (min-height: 46px) { .hp-in { display: block; } }
 
+/* v1.74 : accueil prof en deux colonnes, volet « Aujourd'hui / À faire » à droite (comme Mon cahier) */
+.home-in--aside { max-width: 1360px; }
+.home-col { display: grid; gap: 22px; min-width: 0; align-content: start; }
+.home-aside { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+@media (min-width: 1100px) {
+  .home-in--aside { grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
+  .home-aside { position: sticky; top: 12px; max-height: calc(100vh - var(--head-h, 64px) - 24px); overflow: auto; padding: 2px; }
+}
+.ha-card { background: var(--d-blanc); border-radius: var(--d-radius); padding: 14px 16px; box-shadow: 0 1px 4px rgba(0,0,0,.1); border: 1px solid rgba(0,0,0,.06); display: flex; flex-direction: column; gap: 10px; }
+.ha-card h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 18px; }
+.ha-card h3 svg { width: 26px; height: 26px; flex: none; }
+.ha-card h3 small { font-weight: 400; font-size: 13px; color: var(--d-gris4); }
+.ha-card h3 .chr-link { margin-left: auto; font-size: 14px; }
+.chr-link { appearance: none; border: 0; background: none; font: inherit; font-weight: 700; color: var(--d-rot); cursor: pointer; padding: 2px 4px; text-align: left; }
+.ha-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ha-les { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; border-left: 6px solid var(--c); background: #f7f5f2; }
+.ha-les.is-past { opacity: .55; }
+.ha-les.is-now { background: var(--d-blanc); box-shadow: 0 0 0 2px var(--d-rot); }
+.ha-t { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 42px; }
+.ha-b { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ha-b b { overflow-wrap: anywhere; }
+.ha-b small { color: var(--d-gris4); font-size: 13px; }
+.ha-b .ha-topic { color: var(--d-noir); }
+.ha-now { font-size: 12px; font-weight: 700; background: var(--d-rot); color: var(--d-blanc); border-radius: 999px; padding: 2px 8px; }
+.ha-go { appearance: none; border: 2px solid var(--d-rot); background: var(--d-blanc); color: var(--d-rot); font: inherit; font-weight: 700; border-radius: 999px; width: 34px; height: 34px; cursor: pointer; flex: none; }
+.ha-go:hover { background: var(--d-rot); color: var(--d-blanc); }
+.ha-empty { margin: 0; color: var(--d-gris4); }
+.ha-lock { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; background: #f7f5f2; border-radius: 10px; padding: 12px; }
+.ha-lock span { font-size: 22px; } .ha-lock p { margin: 0; }
+.ha-todos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ha-todos li { display: flex; align-items: flex-start; gap: 8px; padding: 4px 2px; transition: opacity .3s; }
+.ha-todos li.is-done { opacity: .3; text-decoration: line-through; }
+.ha-todos input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--d-rot); flex: none; }
+.ha-todos span { flex: 1; overflow-wrap: anywhere; }
+.ha-todos small { font-size: 12px; font-weight: 700; background: var(--d-gris1); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.ha-todos li.is-late small { background: var(--d-rot); color: var(--d-blanc); }
+.ha-add { display: flex; gap: 6px; } .ha-add .inp { flex: 1; min-width: 0; }
+.ha-ev { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ha-ev li { display: flex; gap: 10px; align-items: baseline; } .ha-ev b { white-space: nowrap; font-size: 14px; }
+.ha-note { margin: 0; }
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */

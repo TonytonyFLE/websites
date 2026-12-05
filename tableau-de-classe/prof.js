@@ -51,10 +51,10 @@ async function persist() {
 function mirrorSchedule() {
   if (!D || !D.timetable) return;
   const cells = {};
-  Object.entries(D.timetable.cells).forEach(([k, c]) => { cells[k] = { subject: c.subject || '', cls: (A.classById(c.classId) || {}).name || '', room: c.room || '', color: c.color || '' }; });
+  Object.entries(D.timetable.cells).forEach(([k, c]) => { cells[k] = { subject: c.subject || '', cls: (A.classById(c.classId) || {}).name || '', room: c.room || '', color: c.color || '', page: c.pageId || '' }; });
   // cours uniques (date précise) : seulement ceux d'aujourd'hui aux 60 prochains jours
   const once = {}, from = todayISO(), to = addDays(todayISO(), 60);
-  Object.entries(D.timetable.once || {}).forEach(([k, c]) => { const dt = k.split('|')[0]; if (dt >= from && dt <= to) once[k] = { subject: c.subject || '', cls: (A.classById(c.classId) || {}).name || '', room: c.room || '', color: c.color || '' }; });
+  Object.entries(D.timetable.once || {}).forEach(([k, c]) => { const dt = k.split('|')[0]; if (dt >= from && dt <= to) once[k] = { subject: c.subject || '', cls: (A.classById(c.classId) || {}).name || '', room: c.room || '', color: c.color || '', page: c.pageId || '' }; });
   const next = { slots: D.timetable.slots, cells, once }, S = A.state;
   if (JSON.stringify(S.schedule) === JSON.stringify(next)) return;
   S.schedule = next; A.save(); window.dispatchEvent(new Event('didac-schedule'));
@@ -108,7 +108,8 @@ window.addEventListener('storage', async e => {
   const a = document.activeElement;
   if (root && !(a && root.contains(a) && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))) render();
 });
-function lock() { clearTimeout(saveT); if (key && D) persist(); key = null; dkRaw = null; freshCode = null; D = null; ui.forgot = false; if (ui.docURL) { URL.revokeObjectURL(ui.docURL); ui.docURL = null; ui.docView = null; } render(); }
+const profEvt = () => window.dispatchEvent(new Event('didac-prof')); // accueil du tableau : volet « Aujourd'hui / À faire »
+function lock() { setTimeout(profEvt, 0); clearTimeout(saveT); if (key && D) persist(); key = null; dkRaw = null; freshCode = null; D = null; ui.forgot = false; if (ui.docURL) { URL.revokeObjectURL(ui.docURL); ui.docURL = null; ui.docView = null; } render(); }
 function normalize(d) {
   d.lessons = d.lessons || [];
   d.absences = d.absences || {};
@@ -146,6 +147,7 @@ window.addEventListener('didac-vault-replaced', () => { key = null; D = null; re
 
 let root = null;
 function render() {
+  if (key) setTimeout(profEvt, 0);
   btn.setAttribute('aria-pressed', open); document.body.classList.toggle('prof-open', open);
   const lbl = btn.querySelector('.lbl'); if (lbl) lbl.textContent = open ? '← ' + T('backToBoard') : T('profSpace');
   if (!open) { if (exlStop) { exlStop(); exlStop = null; } if (root) { root.remove(); root = null; } return; }
@@ -1137,4 +1139,15 @@ function importFile(file) {
   };
   r.readAsText(file);
 }
+/* ---------- Accueil du tableau (app.js) : volet « Aujourd'hui / À faire ». Rien n'est lisible sans le mot de passe. ---------- */
+window.DidacProf = {
+  hasVault: () => !!LS.get(VKEY, null),
+  unlocked: () => !!(key && D),
+  lessonsOn(date) { if (!key || !D) return []; return D.lessons.filter(l => l.date === date).sort((a, b) => (a.time || '').localeCompare(b.time || ''))
+    .map(l => ({ id: l.id, time: l.time || '', cls: cname(l.classId), topic: l.topic || '', page: l.pageId || '', color: l.color || '', hw: !!(l.homework && plain(l.homework).trim()) })); },
+  todos() { if (!key || !D) return []; return D.todos.filter(t => !t.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).map(t => ({ id: t.id, text: t.text, due: t.due || '' })); },
+  todoDone(id) { if (!key || !D) return; const t = D.todos.find(x => x.id === id); if (t) { t.done = true; saveSoon(); bumpIdle(); profEvt(); } },
+  todoAdd(text, due) { if (!key || !D || !String(text || '').trim()) return; D.todos.push({ id: uid(), text: String(text).trim().slice(0, 300), due: due || '', done: false }); saveSoon(); bumpIdle(); },
+  open(t) { if (t) tab = t; open = true; render(); }
+};
 })();

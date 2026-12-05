@@ -5003,7 +5003,8 @@ function renderHome() {
     <div class="home-grid home-shelf">${cards}<button class="crs-new crs-new--book" data-h="newCourse"><span aria-hidden="true">+</span>${T('newCourse')}</button></div>`;
   HOME_MAIN = main;
   $('#home').innerHTML = tab === 'guide' ? `<div class="home-in">${nav}${main}</div>`
-    : `<div class="home-in">${nav}${homeSearchBar()}<div id="homeMain" data-plain="1">${HOME_Q.trim() || HOME_TAG ? homeResults() : main}</div></div>`;
+    : tab === 'course' ? `<div class="home-in">${nav}${homeSearchBar()}<div id="homeMain" data-plain="1">${HOME_Q.trim() || HOME_TAG ? homeResults() : main}</div></div>`
+    : `<div class="home-in home-in--aside"><div class="home-col">${nav}${homeSearchBar()}<div id="homeMain" data-plain="1">${HOME_Q.trim() || HOME_TAG ? homeResults() : main}</div></div><aside class="home-aside" id="homeAside" aria-label="${T('today')}">${homeAside()}</aside></div>`;
 }
 /* v1.65 : un cours ouvert depuis l'accueil montre ses chapitres et ses pages (miniatures), comme l'étagère de Mon cahier */
 let HOME_CRS = null;
@@ -5044,6 +5045,52 @@ function homeResults() {
 }
 function homeSearchRefresh() { const box = $('#homeMain'); if (!box) return; box.innerHTML = HOME_Q.trim() || HOME_TAG ? homeResults() : box.dataset.plain ? HOME_MAIN : ''; }
 let HOME_MAIN = '';
+/* v1.74 : volet de droite de l'accueil prof (Tony : comme Mon cahier) : Aujourd'hui (emploi du temps, sans mot de passe),
+   À faire et leçons de l'agenda (espace prof chiffré : seulement s'il est déverrouillé), Bientôt (événements), Travaux reçus */
+const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const hm = m => `${Math.floor(m / 60)}:${pad(m % 60)}`, toMinH = v => { const [h, m] = String(v || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+function todaySlots(now) {
+  const sch = S.schedule; if (!sch || !Array.isArray(sch.slots)) return null;
+  const day = now.getDay(), iso = isoOf(now), once = sch.once || {};
+  if (!Object.keys(sch.cells || {}).length && !Object.keys(once).length) return null; // pas encore d'emploi du temps
+  if (day < 1 || day > 5) return [];
+  return sch.slots.map((sl, i) => ({ sl, i, c: once[iso + '|' + i] || (sch.cells || {})[day + '-' + i] })).filter(x => !x.sl.brk && x.c);
+}
+function homeAside() {
+  const now = new Date(), iso = isoOf(now), nm = now.getHours() * 60 + now.getMinutes(), P = window.DidacProf, unl = !!(P && P.unlocked());
+  const go = id => id && window.DidacApp.linkOk(id) ? `<button class="ha-go" data-hgo="${esc(id)}" title="${esc(window.DidacApp.linkLabel(id))}">▸</button>` : '';
+  // Aujourd'hui
+  const L = todaySlots(now), agenda = unl ? P.lessonsOn(iso) : [];
+  let today;
+  if (L === null) today = `<p class="lbl-s">${T('haNoTT')}</p><button class="btn btn--ghost btn--s" data-hprof="timetable">${T('haFillTT')}</button>`;
+  else if (!L.length) today = `<p class="ha-empty">${T('noLessonToday')}</p>`;
+  else today = `<ol class="ha-list">${L.map(({ sl, c }) => { const s0 = toMinH(sl.s), e0 = toMinH(sl.e), st = nm >= e0 ? 'is-past' : nm >= s0 ? 'is-now' : '';
+      const ag = agenda.find(l => l.time === sl.s), pg = (ag && ag.page) || c.page;
+      return `<li class="ha-les ${st}" style="--c:var(--d-${esc(c.color || 'gris1')})"><span class="ha-t">${esc(sl.s)}</span><span class="ha-b"><b>${esc([c.subject, c.cls].filter(Boolean).join(' · ') || T('lesson'))}</b>${c.room ? `<small>${esc(c.room)}</small>` : ''}${ag && ag.topic ? `<small class="ha-topic">${esc(ag.topic)}</small>` : ''}</span>${st === 'is-now' ? `<span class="ha-now">${T('haNow')}</span>` : ''}${go(pg)}</li>`; }).join('')}</ol>`;
+  const extra = agenda.filter(l => !(L || []).some(x => x.sl.s === l.time));
+  if (extra.length) today += `<ol class="ha-list">${extra.map(l => `<li class="ha-les" style="--c:var(--d-${esc(l.color || 'blau')})"><span class="ha-t">${esc(l.time)}</span><span class="ha-b"><b>${esc(l.cls)}</b>${l.topic ? `<small class="ha-topic">${esc(l.topic)}</small>` : ''}</span>${go(l.page)}</li>`).join('')}</ol>`;
+  // À faire (chiffré)
+  let todo;
+  if (!P) todo = '';
+  else if (!unl) todo = `<div class="ha-lock"><span aria-hidden="true">🔒</span><p>${P.hasVault() ? T('haLocked') : T('haNoVault')}</p><button class="btn btn--s" data-hprof="agenda">${P.hasVault() ? T('haUnlock') : T('haCreate')}</button></div>`;
+  else { const TD = P.todos();
+    todo = `${TD.length ? `<ul class="ha-todos">${TD.slice(0, 8).map(t => `<li class="${t.due && t.due < iso ? 'is-late' : ''}"><input type="checkbox" data-htodo="${esc(t.id)}" aria-label="${esc(t.text)}"><span>${esc(t.text)}</span>${t.due ? `<small>${esc(new Date(t.due + 'T12:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short' }))}</small>` : ''}</li>`).join('')}</ul>${TD.length > 8 ? `<button class="chr-link ha-more" data-hprof="agenda">+ ${TD.length - 8}</button>` : ''}` : `<p class="ha-empty">${T('noTasks')}</p>`}
+      <form class="ha-add" data-htodoform="1"><input class="inp" name="t" maxlength="300" placeholder="${T('taskPh')}" aria-label="${T('task')}"><button class="btn btn--s">+</button></form>`; }
+  // Bientôt : événements de l'école (14 jours)
+  const lim = new Date(now.getTime() + 14 * 864e5).toISOString().slice(0, 16), nowS = new Date(now.getTime() - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+  const EV = (S.events || []).filter(e => e && e.date >= nowS.slice(0, 10) && e.date <= lim).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+  // Travaux reçus des élèves
+  const RC = S.courses.filter(c => c.shared && c.shared.from === 'eleve').sort((a, b) => (b.shared.at || 0) - (a.shared.at || 0)).slice(0, 4);
+  const card = (ic, title, inner, extraH) => `<section class="ha-card"><h3>${ICON(ic)}<span>${title}</span>${extraH || ''}</h3>${inner}</section>`;
+  return card('blank-calendar', `${T('today')} <small>${esc(now.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</small>`, today)
+    + (todo ? card('check-square', T('haTodo'), todo, unl ? `<button class="chr-link" data-hprof="agenda">${T('haAll')} ›</button>` : '') : '')
+    + (EV.length ? card('alarm-clock', T('haSoon'), `<ul class="ha-ev">${EV.map(e => `<li><b>${esc(new Date(e.date).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }))}</b><span>${esc(e.title)}</span></li>`).join('')}</ul>`) : '')
+    + (RC.length ? card('mail-send-envelope', T('haReceived'), `<ul class="ha-ev">${RC.map(c => `<li><button class="chr-link" data-open="${c.id}">${esc(courseName(c))}</button></li>`).join('')}</ul>`) : '')
+    + (unl && P ? `<p class="lbl-s ha-note">${T('haPrivate')}</p>` : '');
+}
+function refreshAside() { const a = $('#homeAside'); if (!a || !HOME) return; const f = document.activeElement; if (f && a.contains(f) && f.tagName === 'INPUT' && f.type !== 'checkbox') return; a.innerHTML = homeAside(); }
+window.addEventListener('didac-prof', refreshAside); window.addEventListener('didac-schedule', refreshAside); window.addEventListener('didac-events', refreshAside);
+setInterval(refreshAside, 60000); // « Maintenant » avance avec l'heure
 /* v1.68 : le cours ouvert = un cahier ouvert (design de Mon cahier) : intercalaires = chapitres à gauche, feuilles = pages à droite */
 const CRS_ICONS = ['book-reading', 'dictionary-language-book', 'brain-cognitive', 'global-learning', 'paint-palette', 'music-note-1', 'computer-pc-desktop', 'lightbulb', 'star-1', 'heart', 'trophy', 'politics-speech', 'news-paper', 'camera-video', 'location-pin-3', 'magnifying-glass', 'user-multiple-group', 'graduation-cap'];
 const crsCol = c => COURSE_COLORS.includes(c.color) ? c.color : 'rot', crsIcon = c => CRS_ICONS.includes(c.icon) ? c.icon : 'book-reading';
@@ -5075,6 +5122,7 @@ function courseView(c) {
     </div>
   </div>`;
 }
+$('#home').addEventListener('submit', e => { const f = e.target.closest('[data-htodoform]'); if (!f) return; e.preventDefault(); const v = f.t.value.trim(); if (!v || !window.DidacProf) return; window.DidacProf.todoAdd(v); f.t.value = ''; const a = $('#homeAside'); if (a) { a.innerHTML = homeAside(); const i = a.querySelector('[data-htodoform] input'); if (i) i.focus(); } });
 $('#home').addEventListener('input', e => { if (e.target.id === 'homeQ') { HOME_Q = e.target.value.slice(0, 120); homeSearchRefresh(); } });
 $('#home').addEventListener('keydown', e => { if (e.target.id === 'homeQ' && e.key === 'Enter') { const f = $('#homeMain .hs-hit [data-hpage]'); if (f) { e.preventDefault(); f.click(); } } if (e.target.id === 'homeQ' && e.key === 'Escape' && HOME_Q) { e.preventDefault(); HOME_Q = ''; e.target.value = ''; homeSearchRefresh(); } });
 $('#home').addEventListener('change', e => { if ((e.target.dataset.hFile || e.target.dataset.hInto) && e.target.files[0]) { openShareFile(e.target.files[0], e.target.dataset.hInto ? HOME_CRS : null); e.target.value = ''; } });
@@ -5088,6 +5136,9 @@ $('#home').addEventListener('click', e => {
   if (e.target.closest('[data-hback]')) { HOME_CRS = null; renderHome(); return; }
   const hp = e.target.closest('[data-hpage]'); if (hp) { S.current = +hp.dataset.hpage; HOME = false; save(); applyHome(); renderBoard(); renderTabs(); return; }
   const hpm = e.target.closest('[data-hpm]'); if (hpm) { pageMenu(+hpm.dataset.hpm); return; }
+  const hgo = e.target.closest('[data-hgo]'); if (hgo) { window.DidacApp.goPage(hgo.dataset.hgo); return; }
+  const hpr = e.target.closest('[data-hprof]'); if (hpr) { HOME = false; applyHome(); renderBoard(); renderTabs(); if (window.DidacProf) window.DidacProf.open(hpr.dataset.hprof); return; }
+  const htd = e.target.closest('[data-htodo]'); if (htd) { const li = htd.closest('li'); li.classList.add('is-done'); setTimeout(() => window.DidacProf && window.DidacProf.todoDone(htd.dataset.htodo), 350); return; }
   const htg = e.target.closest('[data-htag]'); if (htg) { HOME_TAG = fold(HOME_TAG) === fold(htg.dataset.htag) ? '' : htg.dataset.htag; $('#home').querySelectorAll('[data-htag]').forEach(b => b.setAttribute('aria-pressed', fold(b.dataset.htag) === fold(HOME_TAG))); homeSearchRefresh(); return; }
   if (e.target.closest('[data-hsclear]')) { HOME_Q = ''; HOME_TAG = ''; renderHome(); const q = $('#homeQ'); if (q) q.focus(); return; }
   if (e.target.closest('[data-hshare]')) { const P = S.pages.filter(p => p.course === HOME_CRS); shareDlg(HOME_CRS, { ids: P.map(p => p.id) }); return; }

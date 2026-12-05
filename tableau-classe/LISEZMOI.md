@@ -512,3 +512,7 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.73.0 (5.12.2026)
 - Aperçus de pages (Tony) : chaque bloc de couleur montre l’icône de l’outil sur une pastille blanche, et son nom quand le bloc est assez grand (container queries). Partout où pageThumb sert : accueil, recherche, catalogue.
+
+## v1.74.0 (5.12.2026)
+- Accueil prof (Tony) : volet à droite de « Mes matières », comme Mon cahier. Aujourd'hui = leçons du jour tirées de l'emploi du temps (Maintenant, passées en grisé, ▸ ouvre la page liée). À faire = tâches de l'agenda, à cocher ou ajouter, seulement quand l'espace prof est ouvert (sinon carte « Ouvrir / Créer mon espace prof »). Bientôt = événements des 14 prochains jours. Travaux reçus = cours renvoyés par des élèves.
+- prof.js expose window.DidacProf (hasVault, unlocked, lessonsOn, todos, todoDone, todoAdd, open) et l'événement « didac-prof » ; l'emploi du temps miroir garde la page liée.
