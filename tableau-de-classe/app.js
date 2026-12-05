@@ -4501,13 +4501,18 @@ async function exportPdfPages(ids, opt) {
   finally { expWait(false); }
 }
 // fenêtre « Exporter » : pages du cours à cocher, puis PowerPoint ou PDF
-function exportDlg(courseId) {
+function exportDlg(courseId, pre) {
+  pre = pre || {};
   const L = S.pages.map((p, i) => ({ p, i })).filter(({ p }) => p.course === courseId), c = courseById(courseId);
+  const on = (p, i) => pre.ids ? pre.ids.includes(p.id) : (i === S.current || L.length <= 12);
   openDlg(`<h2>${T('expTitle')}</h2><p class="lbl-s" style="margin-top:0">${T('expHint')}</p>
-    <div class="sh-pages">${L.map(({ p, i }) => `<label class="chk"><input type="checkbox" data-pid="${p.id}" ${i === S.current || L.length <= 12 ? 'checked' : ''}> ${esc(pageName(p, i))}</label>`).join('')}</div>
-    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn btn--ghost" data-x="pdf">PDF ↓</button><button class="btn" data-x="pptx">PowerPoint ↓</button></div>`, body => {
+    <div class="sh-pages">${L.map(({ p, i }) => `<label class="chk"><input type="checkbox" data-pid="${p.id}" ${on(p, i) ? 'checked' : ''}> ${esc(pageName(p, i))}</label>`).join('')}</div>
+    ${SPACE ? '' : `<p class="lbl-s" style="margin:0">${T('expDidacHint')}</p>`}
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button>${SPACE ? '' : `<button class="btn btn--ghost" data-x="didac">.didac ↓</button>`}<button class="btn btn--ghost" data-x="pdf">PDF ↓</button><button class="btn" data-x="pptx">PowerPoint ↓</button></div>`, body => {
     body.onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return;
       const ids = [...body.querySelectorAll('[data-pid]:checked')].map(x => x.dataset.pid); if (!ids.length) return;
+      if (b.dataset.x === 'didac') { const title = pre.title || (c ? courseName(c) : T('sharedActivity')), idx = ids.map(id => S.pages.findIndex(p => p.id === id)).filter(i => i >= 0);
+        const pkg = buildShare(idx, { from: 'prof', title, ro: false }); download(`${title.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'cours'}.didac`, JSON.stringify(pkg), 'application/json'); closeDlg(); toast(T('expDidacDone')); return; }
       const name = ids.length > 1 && c ? courseName(c) : ''; closeDlg();
       (b.dataset.x === 'pptx' ? exportPptx : exportPdfPages)(ids, { name }); };
   });
@@ -4567,10 +4572,11 @@ function chapMenu(cid, hid) {
   openDlg(`<h2>${T('chapter')}</h2>
     <label class="field"><span>${T('chapName')}</span><input class="inp" id="chName" maxlength="80" value="${esc(h.name)}"></label>
     <div class="row"><button class="btn btn--ghost btn--s" data-m="today">${esc(todayChap())}</button></div>
+    <div class="pg-sec"><h3>${T('pgSecShare')}</h3><div class="pg-main">
+        <button class="pg-big" data-m="share" ${n ? '' : 'disabled'}><b>${T('share')} ↗</b><span>${T('chapShareSub')}</span></button>
+        <button class="pg-big" data-m="export" ${n ? '' : 'disabled'}><b>${T('expBtn')} ↓</b><span>${T('chapExpSub')}</span></button></div></div>
     <div class="pg-sec"><h3>${T('pgSecOrg')}</h3><div class="row">
-      <button class="btn btn--ghost btn--s" data-m="up" ${k > 0 ? '' : 'disabled'}>↑ ${T('moveUp')}</button>
-      <button class="btn btn--ghost btn--s" data-m="down" ${k < L.length - 1 ? '' : 'disabled'}>↓ ${T('moveDown')}</button>
-      <button class="btn btn--ghost btn--s" data-m="addp">+ ${T('addPage')}</button></div></div>
+      <button class="btn btn--ghost btn--s" data-m="addp">+ ${T('addPage')}</button></div><p class="lbl-s" style="margin:6px 0 0">${T('bookDragHint')}</p></div>
     <div class="pg-sec pg-danger"><h3>${T('pgSecDanger')}</h3><p class="lbl-s" style="margin:0 0 6px">${T('chapDelHint').replace('{n}', n)}</p><div class="row"><button class="btn btn--black btn--s" data-m="del">${T('chapDel')}</button></div></div>
     <div class="row row--end"><button class="btn" data-m="ok">${T('ok')}</button></div>`, body => {
     const inp = $('#chName', body); inp.focus(); inp.select();
@@ -4579,7 +4585,7 @@ function chapMenu(cid, hid) {
       const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m;
       if (m === 'today') { inp.value = todayChap(); inp.focus(); return; }
       h.name = inp.value.trim().slice(0, 80) || h.name;
-      if (m === 'up' || m === 'down') { const j = k + (m === 'up' ? -1 : 1); [L[k], L[j]] = [L[j], L[k]]; }
+      if (m === 'share' || m === 'export') { closeDlg(); save(); renderTabs(); const ids = S.pages.filter(p => p.course === cid && p.chap === hid).map(p => p.id); (m === 'share' ? shareDlg : exportDlg)(cid, { ids, title: h.name }); return; }
       if (m === 'del') { c.chaps = L.filter(x => x !== h); S.pages.forEach(p => { if (p.chap === hid) delete p.chap; }); }
       if (m === 'addp') { const np = newPage('', cid); np.chap = hid; CH_OPEN.add(chKey(cid, hid)); orderChaps(cid); S.current = S.pages.indexOf(np); renderBoard(); }
       orderChaps(cid); closeDlg(); save(); renderTabs();
@@ -5015,7 +5021,7 @@ function courseView(c) {
     return `<div class="bk-div" style="--tab:var(--d-${TAB_COLS[k % TAB_COLS.length]})" data-chdrop="${id}"${x ? ` data-hch="${id}" data-tgt="1"` : ''}>${x ? '<span class="grip" aria-hidden="true">⠿</span>' : ''}<button class="bk-dt" data-hcsel="${id}" role="tab" aria-selected="${id === sel}"><span>${x ? esc(x.name) : T('chapNone')}</span><small>${n}</small></button></div>`; };
   return `<div class="hcv" style="--c:var(--d-${crsCol(c)})">
     <div class="hcv-h"><button class="btn btn--ghost btn--s" data-hback="1">← ${T('myCourses')}</button><span style="flex:1"></span>
-      <button class="btn btn--ghost btn--s" data-edit="${c.id}">✎ ${T('editCourse')}</button><button class="btn" data-open="${c.id}">${T('openBoard')} ›</button></div>
+      <button class="btn btn--ghost btn--s" data-hshare="1">${T('share')} ↗</button><button class="btn btn--ghost btn--s" data-hexp="1">${T('expBtn')} ↓</button><label class="btn btn--ghost btn--s" title="${T('importIntoHint')}">${T('importInto')}<input type="file" accept=".tableau,.didac,.json,application/json" hidden data-h-into="1"></label><button class="btn btn--ghost btn--s" data-edit="${c.id}">✎ ${T('editCourse')}</button><button class="btn" data-open="${c.id}">${T('openBoard')} ›</button></div>
     <div class="bk">
       <aside class="bk-left"><div class="bk-band"><span class="bk-ico">${ICON(crsIcon(c))}</span><span class="bk-bt"><b>${esc(courseName(c))}</b><small>${cls ? esc(cls.name) + ' · ' : ''}${T('nPages').replace('{n}', P.length)}</small></span></div>
         <div class="bk-divs" role="tablist" aria-label="${T('chapters')}">${L.map(div).join('')}${showLoose ? div(null, L.length) : ''}
@@ -5030,7 +5036,11 @@ function courseView(c) {
 }
 $('#home').addEventListener('input', e => { if (e.target.id === 'homeQ') { HOME_Q = e.target.value.slice(0, 120); homeSearchRefresh(); } });
 $('#home').addEventListener('keydown', e => { if (e.target.id === 'homeQ' && e.key === 'Enter') { const f = $('#homeMain .hs-hit [data-hpage]'); if (f) { e.preventDefault(); f.click(); } } if (e.target.id === 'homeQ' && e.key === 'Escape' && HOME_Q) { e.preventDefault(); HOME_Q = ''; e.target.value = ''; homeSearchRefresh(); } });
-$('#home').addEventListener('change', e => { if (e.target.dataset.hFile && e.target.files[0]) { openShareFile(e.target.files[0]); e.target.value = ''; } });
+$('#home').addEventListener('change', e => { if ((e.target.dataset.hFile || e.target.dataset.hInto) && e.target.files[0]) { openShareFile(e.target.files[0], e.target.dataset.hInto ? HOME_CRS : null); e.target.value = ''; } });
+// glisser un fichier .didac sur l'accueil : l'ouvrir (dans la matière ouverte s'il y en a une)
+$('#home').addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('#home').classList.add('home-drop'); } });
+$('#home').addEventListener('dragleave', e => { if (e.target === $('#home')) $('#home').classList.remove('home-drop'); });
+$('#home').addEventListener('drop', e => { $('#home').classList.remove('home-drop'); const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return; e.preventDefault(); if (/\.(didac|json)$/i.test(f.name)) openShareFile(f, HOME_CRS && courseById(HOME_CRS) ? HOME_CRS : null); else alertBox(T('importErr')); });
 $('#home').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o) { if (!HOME_CRS && o.classList.contains('crs-open')) { HOME_CRS = o.dataset.open; renderHome(); scrollTo(0, 0); $('#home').scrollTop = 0; return; } HOME_CRS = null; openCourse(o.dataset.open); return; }
   const ht = e.target.closest('[data-htab]'); if (ht) { HOME_CRS = null; S.homeTab = ht.dataset.htab; save(); renderHome(); return; }
@@ -5039,6 +5049,8 @@ $('#home').addEventListener('click', e => {
   const hpm = e.target.closest('[data-hpm]'); if (hpm) { pageMenu(+hpm.dataset.hpm); return; }
   const htg = e.target.closest('[data-htag]'); if (htg) { HOME_TAG = fold(HOME_TAG) === fold(htg.dataset.htag) ? '' : htg.dataset.htag; $('#home').querySelectorAll('[data-htag]').forEach(b => b.setAttribute('aria-pressed', fold(b.dataset.htag) === fold(HOME_TAG))); homeSearchRefresh(); return; }
   if (e.target.closest('[data-hsclear]')) { HOME_Q = ''; HOME_TAG = ''; renderHome(); const q = $('#homeQ'); if (q) q.focus(); return; }
+  if (e.target.closest('[data-hshare]')) { const P = S.pages.filter(p => p.course === HOME_CRS); shareDlg(HOME_CRS, { ids: P.map(p => p.id) }); return; }
+  if (e.target.closest('[data-hexp]')) { const P = S.pages.filter(p => p.course === HOME_CRS); exportDlg(HOME_CRS, { ids: P.map(p => p.id) }); return; }
   const hcs = e.target.closest('[data-hcsel]'); if (hcs) { HOME_CH.set(HOME_CRS, hcs.dataset.hcsel); renderHome(); return; }
   const hcm = e.target.closest('[data-chm]'); if (hcm) { chapMenu(HOME_CRS, hcm.dataset.chm); return; }
   if (e.target.closest('[data-hchap]')) { const h = addChap(HOME_CRS); if (h) { HOME_CH.set(HOME_CRS, h.id); save(); renderHome(); chapMenu(HOME_CRS, h.id); } return; }
@@ -6091,7 +6103,7 @@ function cleanRich(html) {
 function buildShare(pageIdx, meta) {
   const reset = { random: { drawn: [], last: null }, poll: { counts: [0, 0, 0, 0] }, timer: { endAt: null }, stopwatch: { start: null, acc: 0, laps: [], running: false }, pomodoro: { endAt: null }, flash: { pos: 0, known: [], flipped: false, order: [] }, exo: { play: null, view: 'play' }, goose: { teams: [], view: 'setup', winner: null, card: null, decks: {}, deck: [] } };
   const listIds = new Set(), pages = pageIdx.map(i => S.pages[i]).map(p => ({
-    name: p.name || pageName(p, S.pages.indexOf(p)), chap: (chapsOf(courseById(p.course)).find(h => h.id === p.chap) || {}).name || undefined, bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, ref: p.ref, glass: p.glass ? true : undefined, book: p.book ? true : undefined,
+    name: p.name || pageName(p, S.pages.indexOf(p)), chap: (chapsOf(courseById(p.course)).find(h => h.id === p.chap) || {}).name || undefined, bg: p.bg, bgImg: p.bg === 'image' ? p.bgImg : undefined, ref: p.ref, glass: p.glass ? true : undefined, book: p.book ? true : undefined, tags: pgTags(p).length ? pgTags(p) : undefined,
     widgets: p.widgets.filter(w => WIDGETS[w.type] && w.type !== 'rec').map(w => {
       const st = JSON.parse(JSON.stringify(w.state || {}));
       if (st.listId) listIds.add(st.listId); if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) listIds.add(t.listId); });
@@ -6103,20 +6115,23 @@ function buildShare(pageIdx, meta) {
   return Object.assign({ app: 'didac-share', v: 1, at: Date.now(), pages, lists }, meta);
 }
 // réception : crée un cours avec sa propre copie des pages
-function acceptShare(pkg, group) {
+function acceptShare(pkg, group, into) { // into = id d'une matière existante : les pages y sont ajoutées (un cours par chapitre reçu, sinon un cours au nom du partage)
   if (!pkg || pkg.app !== 'didac-share' || !Array.isArray(pkg.pages) || !pkg.pages.length) throw new Error('format');
   const fromStudent = pkg.from === 'eleve', title = String(pkg.title || T('sharedActivity')).slice(0, 120);
   const listMap = {};
   (pkg.lists || []).slice(0, 50).forEach(l => { if (!l || typeof l.text !== 'string') return; const nl = { id: uid(), name: String(l.name || '').slice(0, 120) || T('flashCards'), text: l.text.slice(0, 50000), created: Date.now() }; const im = cleanImgs(l.imgs); if (im.length) nl.imgs = im; S.lists.push(nl); listMap[l.id] = nl.id; });
-  const c = { id: uid(), name: fromStudent ? `${title} · ${String(pkg.group || '?').slice(0, 60)}` : group ? `${title} · ${group}` : title, color: fromStudent ? 'orange' : 'blau', created: Date.now(),
+  let c = { id: uid(), name: fromStudent ? `${title} · ${String(pkg.group || '?').slice(0, 60)}` : group ? `${title} · ${group}` : title, color: fromStudent ? 'orange' : 'blau', created: Date.now(),
     shared: { title, group: fromStudent ? String(pkg.group || '').slice(0, 60) : group, ro: !fromStudent && !!pkg.ro, from: fromStudent ? 'eleve' : 'prof', at: Date.now() } };
-  S.courses.push(c);
-  let first = -1;
+  const host = into && !fromStudent && courseById(into);
+  if (host) c = host; else S.courses.push(c);
+  let first = -1; const newCh = {}; // matière existante : des cours neufs pour cet import (jamais mélangés avec les cours déjà là)
   pkg.pages.slice(0, 40).forEach(pg => {
     const p = newPage(String(pg.name || '').slice(0, 120), c.id); p.pinned = true;
-    if (typeof pg.chap === 'string' && pg.chap.trim()) { const nm = pg.chap.trim().slice(0, 80); c.chaps = chapsOf(c); const h = c.chaps.find(x => x.name === nm) || addChap(c.id, nm); p.chap = h.id; }
+    const chn = typeof pg.chap === 'string' && pg.chap.trim() ? pg.chap.trim().slice(0, 80) : host ? title.slice(0, 80) : '';
+    if (chn) { c.chaps = chapsOf(c); const h = newCh[chn] || (host ? null : c.chaps.find(x => x.name === chn)) || addChap(c.id, chn); newCh[chn] = h; p.chap = h.id; }
     if (pg.ref && +pg.ref.w > 50 && +pg.ref.h > 50 && +pg.ref.w < 10000 && +pg.ref.h < 10000) p.ref = { w: Math.round(+pg.ref.w), h: Math.round(+pg.ref.h) };
     if (pg.book === true) p.book = true;
+    if (Array.isArray(pg.tags)) { const tg = parseTags(pg.tags.filter(x => typeof x === 'string').join(',')); if (tg.length) p.tags = tg; }
     p.bg = SHARE_BGS.includes(pg.bg) ? (OLD_BG[pg.bg] || pg.bg) : 'blanc'; if (p.bg === 'image') { if (DATA_IMG.test(pg.bgImg || '')) p.bgImg = pg.bgImg; else p.bg = 'blanc'; }
     p.widgets = (Array.isArray(pg.widgets) ? pg.widgets : []).slice(0, 60).filter(w => w && WIDGETS[w.type]).map(w => {
       const st = cleanState(w.type, w.state); if (st.listId) st.listId = listMap[st.listId] || ''; if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) t.listId = listMap[t.listId] || ''; });
@@ -6150,15 +6165,17 @@ function cleanPages(pages) {
   });
   return out.length ? out : null;
 }
-function shareDlg(courseId) {
+function shareDlg(courseId, pre) { // pre = { ids: [ids de pages cochées], title } (un cours d'une matière)
+  pre = pre || {};
   const cid = courseId || curCourse(), c = courseById(cid), mineIdx = S.pages.map((p, i) => i).filter(i => S.pages[i].course === cid);
+  const preOn = i => pre.ids ? pre.ids.includes(S.pages[i].id) : (i === S.current || mineIdx.length <= 6);
   const isStudent = c && c.shared && c.shared.from === 'prof';
   let ro = false;
   openDlg(`<h2>${isStudent ? T('sendBack') : T('share')}</h2>
     <p class="lbl-s" style="margin:0">${isStudent ? T('sendBackHint') : T('shareHint')}</p>
     ${isStudent ? `<label class="field"><span>${T('shareGroup')}</span><input class="inp" id="shGroup" value="${esc(c.shared.group || '')}" placeholder="${T('shareGroupPh')}"></label>`
-      : `<label class="field"><span>${T('shareTitle')}</span><input class="inp" id="shTitle" value="${esc(c ? courseName(c) : '')}"></label>
-      <div class="field"><span>${T('sharePages')}</span><div class="sh-pages">${mineIdx.map(i => `<label class="chk"><input type="checkbox" data-pg="${i}" ${i === S.current || mineIdx.length <= 6 ? 'checked' : ''}> ${esc(pageName(S.pages[i], i))}</label>`).join('')}</div></div>
+      : `<label class="field"><span>${T('shareTitle')}</span><input class="inp" id="shTitle" value="${esc(pre.title || (c ? courseName(c) : ''))}"></label>
+      <div class="field"><span>${T('sharePages')}</span><div class="sh-pages">${mineIdx.map(i => `<label class="chk"><input type="checkbox" data-pg="${i}" ${preOn(i) ? 'checked' : ''}> ${esc(pageName(S.pages[i], i))}</label>`).join('')}</div></div>
       <div class="field"><span>${T('shareMode')}</span><div class="seg-s" role="group"><button data-ro="0" aria-pressed="true">${T('shareEdit')}</button><button data-ro="1" aria-pressed="false">${T('shareRO')}</button></div></div>
       <label class="chk"><input type="checkbox" id="shCorr" checked> ${T('shareCorr')}</label><p class="lbl-s" style="margin:-4px 0 0">${T('shareCorrHint')}</p>`}
     <div class="sh-out" id="shOut"></div>
@@ -6192,12 +6209,13 @@ function receiveDlg(pkg, opt) {
   if (opt.student && !fromStudent) { studentReceive(pkg, opt); return; }
   openDlg(`<h2>${fromStudent ? T('recvBackTitle') : T('recvTitle')}</h2>
     <p><b>${esc(String(pkg.title || ''))}</b>${fromStudent && pkg.group ? ` · ${esc(String(pkg.group))}` : ''} · ${T('nPages').replace('{n}', (pkg.pages || []).length)}${pkg.ro && !fromStudent ? ` · ${T('shareRO')}` : ''}</p>
-    ${fromStudent ? '' : `<label class="field"><span>${T('shareGroup')} (${T('optionalLbl')})</span><input class="inp" id="rvGroup" placeholder="${T('shareGroupPh')}" enterkeyhint="go"></label>`}
-    <p class="lbl-s" style="margin:0">${fromStudent ? T('recvBackHint') : T('recvHint')}</p>
-    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn" id="rvOk">${T('recvOpen')}</button></div>`, body => {
+    ${fromStudent || opt.into ? '' : `<label class="field"><span>${T('shareGroup')} (${T('optionalLbl')})</span><input class="inp" id="rvGroup" placeholder="${T('shareGroupPh')}" enterkeyhint="go"></label>`}
+    <p class="lbl-s" style="margin:0">${opt.into ? T('recvIntoHint').replace('{m}', esc(courseName(courseById(opt.into)))) : fromStudent ? T('recvBackHint') : T('recvHint')}</p>
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn" id="rvOk">${opt.into ? T('recvInto') : T('recvOpen')}</button></div>`, body => {
     const g = $('#rvGroup', body); if (g) { g.focus(); g.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#rvOk', body).click(); } }; } // nom facultatif ; Entrée (« OK » du clavier iPhone) ouvre aussi
     $('#rvOk', body).onclick = () => {
-      try { const id = acceptShare(pkg, g ? g.value.trim() : ''); const c = courseById(id); if (opt.src && c) { c.shared.src = opt.src; save(); }
+      try { const id = acceptShare(pkg, g ? g.value.trim() : '', opt.into); const c = courseById(id); if (opt.src && c && c.shared) { c.shared.src = opt.src; save(); }
+        if (opt.into && id === opt.into) { closeDlg(); orderChaps(id); save(); HOME_CRS = id; const L = chapsOf(c); if (L.length) HOME_CH.set(id, L[L.length - 1].id); if (HOME) renderHome(); else openCourse(id); toast(T('recvDone')); return; }
         closeDlg(); if (opt.student) enterStudent(id); else openCourse(id); toast(T('recvDone')); }
       catch (e) { closeDlg(); alertBox(T('importErr')); }
     };
@@ -6279,8 +6297,8 @@ async function checkCourseParam() {
     receiveDlg(pkg, { student: true, src: name });
   } catch (e) { fail(); }
 }
-function openShareFile(file) {
-  readTextFile(file).then(t => { try { const pkg = JSON.parse(t); if (pkg.app !== 'didac-share') throw 0; receiveDlg(pkg); } catch (e) { alertBox(T('importErr')); } });
+function openShareFile(file, into) {
+  readTextFile(file).then(t => { try { const pkg = JSON.parse(t); if (pkg.app !== 'didac-share') throw 0; receiveDlg(pkg, into && pkg.from !== 'eleve' ? { into } : {}); } catch (e) { alertBox(T('importErr')); } });
 }
 const isRO = () => { const c = courseById((S.pages[S.current] || {}).course); return !!(c && c.shared && c.shared.ro); };
 function applyRO() { document.body.classList.toggle('ro', !HOME && isRO()); }

@@ -494,3 +494,11 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 - Étiquettes en post-it qui dépassent du haut des pages, comme des marque-pages dans un livre (Tony).
 - « Agrandir » sur plus d'outils : Flashcards, Texte, Intégrer, Carte mentale, Dessin, Jeopardy, Noms de code, Kanban, Webcam, Image (en plus d'Exercice et PDF).
 - PDF : bouton « Plein écran et annotations » = visualiseur plein écran (PDF.js 3.11.174 dans vendor/, chargé seulement au clic) avec pages, zoom, et outils Surligner (4 couleurs, trait droit, Maj = libre), Stylo (3 couleurs), Zone de texte (réponses), Commentaire (post-it), Gomme, Effacer la page. Annotations gardées dans l'outil (st.ann), compteur sur l'outil ; un nouveau PDF repart à zéro.
+
+## v1.71.0 (5.12.2026)
+- Partager / exporter / importer (Tony : « une gestion efficace de l'import, export et partage de fichiers .didac ») :
+  - Menu ⋯ d'un cours : grands boutons Partager ↗ et Exporter ↓ (pages du cours cochées, titre = nom du cours). Monter/Descendre retirés (on glisse les intercalaires).
+  - Matière ouverte : boutons Partager, Exporter, Importer .didac.
+  - Exporter propose maintenant .didac (fichier à rouvrir dans le tableau : collègue, autre ordinateur, sauvegarde) en plus de PDF et PowerPoint.
+  - Importer dans une matière : les pages arrivent dans la matière ouverte, dans des cours neufs (jamais mélangés avec les cours existants). Glisser un fichier .didac sur l'accueil marche aussi.
+  - Les étiquettes voyagent avec les pages partagées.

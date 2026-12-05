@@ -2254,3 +2254,4 @@ button.tag[aria-pressed="true"] { border-color: var(--d-noir); box-shadow: 0 0 0
 .pdfv-grip { left: -12px; cursor: move; touch-action: none; } .pdfv-del { right: -12px; }
 .pdfv-box:hover .pdfv-grip, .pdfv-box:hover .pdfv-del, .pdfv-box:focus-within .pdfv-grip, .pdfv-box:focus-within .pdfv-del { display: inline-flex; }
 @media (max-width: 760px) { .pdfv-l { display: none; } .pdfv-t { display: none; } .pdfv-scroll { padding: 8px; } }
+#home.home-drop { outline: 4px dashed var(--d-rot); outline-offset: -10px; }
