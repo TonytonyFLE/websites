@@ -418,3 +418,17 @@ body.student .seg-side { display: none; }
 .chr-chlinks { display: flex; flex-wrap: wrap; gap: 8px; }
 .chr-chlinks .chr-chlink { font-size: 15px; padding: 8px 12px; }
 .chr-mch { font-size: 11px; }
+/* Chapitres repliés + glisser-déposer (v2.2) */
+.chr-chaps { display: flex; flex-direction: column; }
+.chr-chaps .chr-chap:first-child { margin-top: 6px; }
+.chr-chaph { border-radius: 8px; }
+.chr-grip { cursor: grab; touch-action: none; user-select: none; color: var(--d-rot); font-size: 18px; width: 22px; text-align: center; flex: none; opacity: .5; }
+.chr-chaph:hover .chr-grip { opacity: 1; }
+.chr .is-drag { opacity: .45; }
+.chr-chaph.drop-ch { box-shadow: 0 0 0 3px var(--d-rot); background: var(--d-gris1); }
+.chr-chaph.drop-b { box-shadow: 0 -3px 0 var(--d-rot); }
+.chr-chaph.drop-a { box-shadow: 0 3px 0 var(--d-rot); }
+.chr-sheetw.drop-b { box-shadow: -4px 0 0 var(--d-rot); border-radius: 8px; }
+.chr-sheetw.drop-a { box-shadow: 4px 0 0 var(--d-rot); border-radius: 8px; }
+.chr-draghint { margin-top: 14px; }
+@media (hover: none) { .chr-draghint { display: none; } }
