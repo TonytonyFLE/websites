@@ -1132,10 +1132,15 @@ mount();
 boot().catch(e => { console.warn('cahier', e); D = null; locked = true; }).then(() => { booting = false; render(); });
 window.addEventListener('beforeunload', () => { if (saveT && D) { clearTimeout(saveT); if (!prof) try { localStorage.setItem(KEY, JSON.stringify({ v: 1, plain: D })); } catch (e) { } } });
 window.addEventListener('storage', e => { if (e.key === KEY && !prof && D) { const r = raw(); if (r && r.plain) { D = clean(r.plain); render(); } } });
-let skip = false; try { skip = sessionStorage.getItem('cahier-skip') === '1' || !!sessionStorage.getItem('student-space'); sessionStorage.removeItem('cahier-skip'); } catch (e) { }
+// Mon cahier = page d'accueil. Exceptions : une leçon que le cahier vient d'ouvrir (rechargement demandé par le cahier)
+// et un lien de leçon du prof (?cours= ou #share=) ouvert pour la première fois ; ensuite ce lien ramène aussi au cahier.
+let skip = false; try { skip = sessionStorage.getItem('cahier-skip') === '1'; sessionStorage.removeItem('cahier-skip'); } catch (e) { }
 const E0 = String(window.DIDAC_ENTRY != null ? window.DIDAC_ENTRY : location.search + location.hash);
-// lien de séquence (?cours= ou #share=) : la séquence d'abord ; sinon le cahier s'ouvre
-show(!(skip || /[?&]cours=/.test(E0) || /#share=/.test(E0)));
+const link0 = (E0.match(/[?&]cours=([^&#]{1,80})/) || [])[1] || (/#share=/.test(E0) ? 'share:' + E0.length + ':' + E0.slice(-24) : '');
+let firstLink = false;
+if (link0) { try { const seen = JSON.parse(localStorage.getItem('didac-cahier-links') || '[]'); firstLink = !seen.includes(link0);
+  if (firstLink) localStorage.setItem('didac-cahier-links', JSON.stringify(seen.concat(link0).slice(-200))); } catch (e) { firstLink = true; } }
+show(!(skip || firstLink));
 window.addEventListener('hashchange', () => { if (/^#share=/.test(location.hash)) show(false); });
 window.DidacCahier = { show, version: '0.1' };
 })();
