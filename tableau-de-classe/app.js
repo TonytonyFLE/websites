@@ -4501,18 +4501,19 @@ async function exportPdfPages(ids, opt) {
   finally { expWait(false); }
 }
 // fenêtre « Exporter » : pages du cours à cocher, puis PowerPoint ou PDF
+const SHARE_EXT = '.tableau'; // version neutre : '.tableau' (_build.py)
 function exportDlg(courseId, pre) {
   pre = pre || {};
   const L = S.pages.map((p, i) => ({ p, i })).filter(({ p }) => p.course === courseId), c = courseById(courseId);
   const on = (p, i) => pre.ids ? pre.ids.includes(p.id) : (i === S.current || L.length <= 12);
   openDlg(`<h2>${T('expTitle')}</h2><p class="lbl-s" style="margin-top:0">${T('expHint')}</p>
     <div class="sh-pages">${L.map(({ p, i }) => `<label class="chk"><input type="checkbox" data-pid="${p.id}" ${on(p, i) ? 'checked' : ''}> ${esc(pageName(p, i))}</label>`).join('')}</div>
-    ${SPACE ? '' : `<p class="lbl-s" style="margin:0">${T('expDidacHint')}</p>`}
-    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button>${SPACE ? '' : `<button class="btn btn--ghost" data-x="didac">.didac ↓</button>`}<button class="btn btn--ghost" data-x="pdf">PDF ↓</button><button class="btn" data-x="pptx">PowerPoint ↓</button></div>`, body => {
+    ${SPACE ? '' : `<p class="lbl-s" style="margin:0">${T('expFileHint').replace('{ext}', SHARE_EXT)}</p>`}
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button>${SPACE ? '' : `<button class="btn btn--ghost" data-x="file">${SHARE_EXT} ↓</button>`}<button class="btn btn--ghost" data-x="pdf">PDF ↓</button><button class="btn" data-x="pptx">PowerPoint ↓</button></div>`, body => {
     body.onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return;
       const ids = [...body.querySelectorAll('[data-pid]:checked')].map(x => x.dataset.pid); if (!ids.length) return;
-      if (b.dataset.x === 'didac') { const title = pre.title || (c ? courseName(c) : T('sharedActivity')), idx = ids.map(id => S.pages.findIndex(p => p.id === id)).filter(i => i >= 0);
-        const pkg = buildShare(idx, { from: 'prof', title, ro: false }); download(`${title.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'cours'}.didac`, JSON.stringify(pkg), 'application/json'); closeDlg(); toast(T('expDidacDone')); return; }
+      if (b.dataset.x === 'file') { const title = pre.title || (c ? courseName(c) : T('sharedActivity')), idx = ids.map(id => S.pages.findIndex(p => p.id === id)).filter(i => i >= 0);
+        const pkg = buildShare(idx, { from: 'prof', title, ro: false }); download(`${title.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'cours'}${SHARE_EXT}`, JSON.stringify(pkg), 'application/json'); closeDlg(); toast(T('expFileDone').replace('{ext}', SHARE_EXT)); return; }
       const name = ids.length > 1 && c ? courseName(c) : ''; closeDlg();
       (b.dataset.x === 'pptx' ? exportPptx : exportPdfPages)(ids, { name }); };
   });
@@ -4574,7 +4575,7 @@ function chapMenu(cid, hid) {
     <div class="row"><button class="btn btn--ghost btn--s" data-m="today">${esc(todayChap())}</button></div>
     <div class="pg-sec"><h3>${T('pgSecShare')}</h3><div class="pg-main">
         <button class="pg-big" data-m="share" ${n ? '' : 'disabled'}><b>${T('share')} ↗</b><span>${T('chapShareSub')}</span></button>
-        <button class="pg-big" data-m="export" ${n ? '' : 'disabled'}><b>${T('expBtn')} ↓</b><span>${T('chapExpSub')}</span></button></div></div>
+        <button class="pg-big" data-m="export" ${n ? '' : 'disabled'}><b>${T('expBtn')} ↓</b><span>${T('chapExpSub').replace('{ext}', SHARE_EXT)}</span></button></div></div>
     <div class="pg-sec"><h3>${T('pgSecOrg')}</h3><div class="row">
       <button class="btn btn--ghost btn--s" data-m="addp">+ ${T('addPage')}</button></div><p class="lbl-s" style="margin:6px 0 0">${T('bookDragHint')}</p></div>
     <div class="pg-sec pg-danger"><h3>${T('pgSecDanger')}</h3><p class="lbl-s" style="margin:0 0 6px">${T('chapDelHint').replace('{n}', n)}</p><div class="row"><button class="btn btn--black btn--s" data-m="del">${T('chapDel')}</button></div></div>
@@ -5021,7 +5022,7 @@ function courseView(c) {
     return `<div class="bk-div" style="--tab:var(--d-${TAB_COLS[k % TAB_COLS.length]})" data-chdrop="${id}"${x ? ` data-hch="${id}" data-tgt="1"` : ''}>${x ? '<span class="grip" aria-hidden="true">⠿</span>' : ''}<button class="bk-dt" data-hcsel="${id}" role="tab" aria-selected="${id === sel}"><span>${x ? esc(x.name) : T('chapNone')}</span><small>${n}</small></button></div>`; };
   return `<div class="hcv" style="--c:var(--d-${crsCol(c)})">
     <div class="hcv-h"><button class="btn btn--ghost btn--s" data-hback="1">← ${T('myCourses')}</button><span style="flex:1"></span>
-      <button class="btn btn--ghost btn--s" data-hshare="1">${T('share')} ↗</button><button class="btn btn--ghost btn--s" data-hexp="1">${T('expBtn')} ↓</button><label class="btn btn--ghost btn--s" title="${T('importIntoHint')}">${T('importInto')}<input type="file" accept=".tableau,.didac,.json,application/json" hidden data-h-into="1"></label><button class="btn btn--ghost btn--s" data-edit="${c.id}">✎ ${T('editCourse')}</button><button class="btn" data-open="${c.id}">${T('openBoard')} ›</button></div>
+      <button class="btn btn--ghost btn--s" data-hshare="1">${T('share')} ↗</button><button class="btn btn--ghost btn--s" data-hexp="1">${T('expBtn')} ↓</button><label class="btn btn--ghost btn--s" title="${T('importIntoHint').replace('{ext}', SHARE_EXT)}">${T('importInto').replace('{ext}', SHARE_EXT)}<input type="file" accept=".tableau,.didac,.json,application/json" hidden data-h-into="1"></label><button class="btn btn--ghost btn--s" data-edit="${c.id}">✎ ${T('editCourse')}</button><button class="btn" data-open="${c.id}">${T('openBoard')} ›</button></div>
     <div class="bk">
       <aside class="bk-left"><div class="bk-band"><span class="bk-ico">${ICON(crsIcon(c))}</span><span class="bk-bt"><b>${esc(courseName(c))}</b><small>${cls ? esc(cls.name) + ' · ' : ''}${T('nPages').replace('{n}', P.length)}</small></span></div>
         <div class="bk-divs" role="tablist" aria-label="${T('chapters')}">${L.map(div).join('')}${showLoose ? div(null, L.length) : ''}
@@ -5040,7 +5041,7 @@ $('#home').addEventListener('change', e => { if ((e.target.dataset.hFile || e.ta
 // glisser un fichier .didac sur l'accueil : l'ouvrir (dans la matière ouverte s'il y en a une)
 $('#home').addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('#home').classList.add('home-drop'); } });
 $('#home').addEventListener('dragleave', e => { if (e.target === $('#home')) $('#home').classList.remove('home-drop'); });
-$('#home').addEventListener('drop', e => { $('#home').classList.remove('home-drop'); const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return; e.preventDefault(); if (/\.(didac|json)$/i.test(f.name)) openShareFile(f, HOME_CRS && courseById(HOME_CRS) ? HOME_CRS : null); else alertBox(T('importErr')); });
+$('#home').addEventListener('drop', e => { $('#home').classList.remove('home-drop'); const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return; e.preventDefault(); if (/\.(json|tableau)$/i.test(f.name) || /\.didac$/i.test(f.name)) openShareFile(f, HOME_CRS && courseById(HOME_CRS) ? HOME_CRS : null); else alertBox(T('importErr')); });
 $('#home').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (o) { if (!HOME_CRS && o.classList.contains('crs-open')) { HOME_CRS = o.dataset.open; renderHome(); scrollTo(0, 0); $('#home').scrollTop = 0; return; } HOME_CRS = null; openCourse(o.dataset.open); return; }
   const ht = e.target.closest('[data-htab]'); if (ht) { HOME_CRS = null; S.homeTab = ht.dataset.htab; save(); renderHome(); return; }
