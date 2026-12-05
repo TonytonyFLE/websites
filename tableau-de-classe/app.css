@@ -2249,6 +2249,14 @@ button.tag[aria-pressed="true"] { border-color: var(--d-noir); box-shadow: 0 0 0
 .pdfv-box:hover .pdfv-grip, .pdfv-box:hover .pdfv-del, .pdfv-box:focus-within .pdfv-grip, .pdfv-box:focus-within .pdfv-del { display: inline-flex; }
 @media (max-width: 760px) { .pdfv-l { display: none; } .pdfv-t { display: none; } .pdfv-scroll { padding: 8px; } }
 #home.home-drop { outline: 4px dashed var(--d-rot); outline-offset: -10px; }
+.tag--gris1 { background: var(--d-gris1); }
+.tag-ed { display: flex; flex-direction: column; gap: 8px; }
+.tag-add { display: flex; gap: 8px; flex-wrap: wrap; }
+.tag-add .inp { flex: 1; min-width: 160px; }
+.tag-mine .tag { font-size: 14px; padding: 4px 12px; }
+.tag-pop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; background: var(--d-blanc); border: 2px solid var(--d-gris1); border-radius: 12px; padding: 10px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+.tag-cols { display: inline-flex; gap: 6px; }
+.tag-oth { margin: 4px 0 0; }
 
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 

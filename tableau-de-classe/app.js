@@ -3920,6 +3920,36 @@ function pvClean(a) {
   return out;
 }
 const pvCount = a => Object.values(pvClean(a)).reduce((n, pg) => n + pg.s.length + pg.t.length, 0);
+/* PDF annoté : chaque page (PDF.js) + annotations → image dans un nouveau PDF (jsPDF). Le texte n'est plus sélectionnable. */
+async function pvFlatten(doc, st) {
+  try {
+    expWait(T('expWorking'));
+    const J = await loadVendor('jspdf.umd.min.js', 'jspdf'), css = getComputedStyle(document.documentElement), col = c => css.getPropertyValue('--d-' + c).trim() || '#000';
+    let out = null;
+    for (let n = 1; n <= doc.numPages; n++) {
+      expWait(`${T('expWorking')} ${n} / ${doc.numPages}`);
+      const pg = await doc.getPage(n), v = pg.getViewport({ scale: 1 }), W = 1400, vp = pg.getViewport({ scale: W / v.width }), cv = document.createElement('canvas');
+      cv.width = W; cv.height = Math.round(vp.height); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+      await pg.render({ canvasContext: g, viewport: vp }).promise;
+      const a = st.ann[n] || { s: [], t: [] };
+      a.s.forEach(x => { g.save(); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = col(x.c);
+        if (x.k === 'h') { g.globalAlpha = .45; g.globalCompositeOperation = 'multiply'; g.lineWidth = .022 * W; } else g.lineWidth = Math.max(2, .0035 * W);
+        g.beginPath(); x.p.forEach(([px, py], i) => i ? g.lineTo(px * W, py * W) : g.moveTo(px * W, py * W)); g.stroke(); g.restore(); });
+      a.t.forEach(x => { if (!x.v.trim()) return; const fs = (x.k === 'n' ? .016 : .018) * W, pad = .3 * fs, bw = x.w * W, lh = fs * 1.3;
+        g.font = `${fs}px "${EXP_FONT}", Verdana, sans-serif`; const lines = [];
+        x.v.split('\n').forEach(par => { let ln = ''; par.split(' ').forEach(w => { const t = ln ? ln + ' ' + w : w; if (g.measureText(t).width > bw - 2 * pad && ln) { lines.push(ln); ln = w; } else ln = t; }); lines.push(ln); });
+        const bh = lines.length * lh + 2 * pad, X = x.x * W, Y = x.y * W;
+        if (x.k === 'n') { g.save(); g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 8; g.shadowOffsetY = 3; g.fillStyle = col('gelb'); g.fillRect(X, Y, bw, bh); g.restore(); g.fillStyle = '#000'; }
+        else g.fillStyle = '#0a3aa8';
+        g.textBaseline = 'top'; lines.forEach((l, i) => g.fillText(l, X + pad, Y + pad + i * lh + .1 * fs)); });
+      const wPt = v.width, hPt = v.height, o = wPt > hPt ? 'landscape' : 'portrait';
+      if (!out) out = new J.jsPDF({ orientation: o, unit: 'pt', format: [wPt, hPt], compress: true }); else out.addPage([wPt, hPt], o);
+      out.addImage(cv.toDataURL('image/jpeg', .88), 'JPEG', 0, 0, wPt, hPt);
+    }
+    out.save(expFile((st.name || 'document') + ' ' + T('pdfvDlSuffix')) + '.pdf'); return true;
+  } catch (e) { console.error(e); alertBox(T('expErr')); return false; }
+  finally { expWait(null); }
+}
 async function pdfViewer(wd, blob, onClose) {
   const st = wd.state; st.ann = pvClean(st.ann);
   let tool = 'read', hl = 'gelb', pen = 'rot', zoom = 1, doc = null, N = 0, io = null, closed = false;
@@ -3934,16 +3964,18 @@ async function pdfViewer(wd, blob, onClose) {
       <span class="pdfv-grp pdfv-cols" id="pvCols"></span>
       <span style="flex:1"></span>
       <button class="pdfv-b" data-pv="clear">${T('pdfvClear')}</button>
+      <button class="pdfv-b" data-pv="dl" title="${T('pdfvDlHint')}">⇩ <span class="pdfv-l">${T('pdfvDl')}</span></button>
       <button class="pdfv-b" data-pv="fs" title="${T('fullscreen')}">⛶</button></div>
     <div class="pdfv-scroll" id="pvScroll"><div class="pdfv-pages" id="pvPages"><p class="pdfv-wait">${T('pdfvLoading')}</p></div></div>`;
   document.body.appendChild(ov);
-  if (ov.requestFullscreen && !document.fullscreenElement) ov.requestFullscreen().catch(() => {});
+  const FS = document.documentElement, fsOurs = !document.fullscreenElement && !!FS.requestFullscreen; // tout le document : les fenêtres (confirmation, attente) restent visibles
+  if (fsOurs) FS.requestFullscreen().catch(() => {});
   const scroller = $('#pvScroll', ov), pagesEl = $('#pvPages', ov);
   const cols = () => { const L = tool === 'h' ? PV_HL : tool === 'p' ? PV_PEN : [], cur = tool === 'h' ? hl : pen;
     $('#pvCols', ov).innerHTML = L.map(c => `<button class="pdfv-sw" data-pvc="${c}" style="background:var(--d-${c})" aria-pressed="${c === cur}" aria-label="${c}"></button>`).join(''); };
   const setTool = k => { tool = k; ov.dataset.tool = k; ov.querySelectorAll('[data-pvt]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pvt === k)); cols(); };
   setTool('read');
-  const close = () => { if (closed) return; closed = true; if (io) io.disconnect(); if (document.fullscreenElement === ov) document.exitFullscreen().catch(() => {}); ov.remove(); document.removeEventListener('keydown', key, true); try { doc && doc.destroy(); } catch (e) {} save(); if (onClose) onClose(); };
+  const close = () => { if (closed) return; closed = true; if (io) io.disconnect(); if (fsOurs && document.fullscreenElement) document.exitFullscreen().catch(() => {}); ov.remove(); document.removeEventListener('keydown', key, true); try { doc && doc.destroy(); } catch (e) {} save(); if (onClose) onClose(); };
   const key = e => { if (e.key === 'Escape' && !e.target.closest('textarea')) { e.preventDefault(); e.stopPropagation(); close(); } };
   document.addEventListener('keydown', key, true);
   let lib;
@@ -3986,7 +4018,8 @@ async function pdfViewer(wd, blob, onClose) {
     if (k === 'close') return close();
     if (k === 'prev') return goN(curN() - 1); if (k === 'next') return goN(curN() + 1);
     if (k === 'zin') return rezoom(zoom * 1.25); if (k === 'zout') return rezoom(zoom / 1.25); if (k === 'zfit') return rezoom(1);
-    if (k === 'fs') { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (ov.requestFullscreen) ov.requestFullscreen().catch(() => {}); return; }
+    if (k === 'fs') { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (FS.requestFullscreen) FS.requestFullscreen().catch(() => {}); return; }
+    if (k === 'dl') { b.disabled = true; pvFlatten(doc, st).finally(() => { b.disabled = false; }); return; }
     if (k === 'clear') { const n = curN(); confirmBox(T('pdfvClearQ').replace('{n}', n), T('pdfvClear')).then(ok => { if (ok) { delete st.ann[n]; save(); drawInk(n); } }); return; }
     const t = e.target.closest('[data-pvt]'); if (t) return setTool(t.dataset.pvt);
     const c = e.target.closest('[data-pvc]'); if (c) { if (tool === 'h') hl = c.dataset.pvc; else pen = c.dataset.pvc; cols(); return; }
@@ -4982,8 +5015,14 @@ function pageThumb(p) {
 /* v1.69 : étiquettes (vignettes) sur les pages + recherche sur l'accueil (Tony) */
 const parseTags = v => { const out = []; String(v || '').split(/[,;#\n]/).map(x => x.trim().replace(/\s+/g, ' ').slice(0, 30)).filter(Boolean).forEach(x => { if (!out.some(y => fold(y) === fold(x)) && out.length < 12) out.push(x); }); return out; };
 const pgTags = p => Array.isArray(p.tags) ? p.tags.filter(x => typeof x === 'string' && x) : [];
-function allTags() { const m = new Map(); S.pages.forEach(p => pgTags(p).forEach(t => { const k = fold(t), o = m.get(k); if (o) o[1]++; else m.set(k, [t, 1]); })); return [...m.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], locale())); }
-const tagCol = t => { let h = 0; for (const ch of fold(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'tag--' + ['gelb', 'gruen', 'blau', 'pink', 'orange'][h % 5]; };
+/* base d'étiquettes (Tony) : S.tags = [{ n: nom, c: couleur }] ; une couleur par nom, pour toutes les pages */
+const TAG_COLS = ['gelb', 'gruen', 'blau', 'pink', 'orange', 'gris1'];
+const tagHash = t => { let h = 0; for (const ch of fold(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return TAG_COLS[h % 5]; };
+function tagDB() { if (!Array.isArray(S.tags)) S.tags = []; S.tags = S.tags.filter(x => x && typeof x.n === 'string' && x.n.trim()).map(x => ({ n: x.n.trim().slice(0, 30), c: TAG_COLS.includes(x.c) ? x.c : tagHash(x.n) })); return S.tags; }
+const tagFind = t => tagDB().find(x => fold(x.n) === fold(t));
+const tagReg = t => { let d = tagFind(t); if (!d) { d = { n: t, c: tagHash(t) }; S.tags.push(d); } return d; };
+function allTags() { const m = new Map(); tagDB().forEach(d => m.set(fold(d.n), [d.n, 0])); S.pages.forEach(p => pgTags(p).forEach(t => { const k = fold(t), o = m.get(k); if (o) o[1]++; else m.set(k, [t, 1]); })); return [...m.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], locale())); }
+const tagCol = t => { const d = tagFind(t); return 'tag--' + (d ? d.c : tagHash(t)); };
 const tagChips = p => { const L = pgTags(p); return L.length ? `<span class="hp-flags" aria-label="${T('tagsLbl')} : ${esc(L.join(', '))}">${L.slice(0, 4).map((t, k) => `<span class="hp-flag ${tagCol(t)}" style="--r:${[-2, 1.5, -1, 2][k]}deg" title="${esc(t)}">${esc(t)}</span>`).join('')}${L.length > 4 ? `<span class="hp-flag hp-flag--more">+${L.length - 4}</span>` : ''}</span>` : ''; }; // post-it qui dépassent du haut de la page (Tony)
 let HOME_Q = '', HOME_TAG = '';
 function homeSearchBar() {
@@ -5640,8 +5679,7 @@ function pageMenu(i) {
         <button class="pg-big" data-m="export"><b>${T('expBtn')} ↓</b><span>${T('pgExpSub')}</span></button>
       </div></div>
     <div class="pg-sec"><h3>${T('pgSecOrg')}</h3>
-      <div class="field"><span>${T('tagsLbl')}</span><input class="inp" id="pgTags" value="${esc(pgTags(p).join(', '))}" placeholder="${T('tagsPh')}" maxlength="240">
-        ${allTags().length ? `<div class="tag-sugg">${allTags().slice(0, 24).map(([t]) => `<button type="button" class="tag ${tagCol(t)}" data-tagadd="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}</div>
+      <div class="field"><span>${T('tagsLbl')}</span><div class="tag-ed" id="pgTagEd"></div></div>
       <label class="field"><span>${T('chapter')}</span><select class="inp" id="pgChap"><option value="">${T('chapNone')}</option>${chapsOf(courseById(p.course)).map(h => `<option value="${h.id}" ${p.chap === h.id ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}<option value="__new">+ ${T('chapAdd')}…</option></select></label>
       <div class="row">
         <button class="btn btn--ghost btn--s" data-m="left" ${sib(-1) < 0 ? 'disabled' : ''}>↑ ${T('moveUp')}</button>
@@ -5669,10 +5707,28 @@ function pageMenu(i) {
     <div class="row row--end"><button class="btn" data-m="ok">${T('ok')}</button></div>`, body => {
     const inp = $('#pgName', body); inp.focus(); inp.select();
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-m=ok]', body).click(); } };
+    // étiquettes : écrire un nom → « Ajouter » ; clic sur une étiquette = couleur (pour toutes les pages) ou retirer / supprimer
+    let tagSel = '';
+    const tagEd = () => { const mine = pgTags(p), others = allTags().filter(([t]) => !mine.some(m => fold(m) === fold(t))), sel = tagSel && mine.find(m => fold(m) === fold(tagSel));
+      $('#pgTagEd', body).innerHTML = `<div class="tag-add"><input class="inp" id="pgTagIn" maxlength="30" placeholder="${T('tagNewPh')}" enterkeyhint="done"><button type="button" class="btn btn--s" data-tagnew="1">+ ${T('tagAdd')}</button></div>
+        <div class="tag-row tag-mine">${mine.length ? mine.map(t => `<button type="button" class="tag ${tagCol(t)}" data-tagme="${esc(t)}" aria-pressed="${!!sel && fold(sel) === fold(t)}">${esc(t)} ▾</button>`).join('') : `<span class="lbl-s">${T('tagNone')}</span>`}</div>
+        ${sel ? `<div class="tag-pop"><b>${esc(sel)}</b><span class="lbl-s">${T('tagColAll')}</span><span class="tag-cols">${TAG_COLS.map(c => `<button type="button" class="pdfv-sw" data-tagc="${c}" style="background:var(--d-${c})" aria-label="${c}" aria-pressed="${tagCol(sel) === 'tag--' + c}"></button>`).join('')}</span>
+          <span class="row"><button type="button" class="btn btn--ghost btn--s" data-tagrm="1">${T('tagRemove')}</button><button type="button" class="btn btn--black btn--s" data-tagdel="1">${T('tagDelAll')}</button></span></div>` : ''}
+        ${others.length ? `<p class="lbl-s tag-oth">${T('tagOthers')}</p><div class="tag-row">${others.slice(0, 40).map(([t]) => `<button type="button" class="tag ${tagCol(t)}" data-tagadd="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>` : ''}`;
+      const ti = $('#pgTagIn', body); ti.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); addTag(ti.value); } }; };
+    const setTags = L => { if (L.length) p.tags = L; else delete p.tags; save(); };
+    const addTag = v => { const t = parseTags(v)[0]; if (!t) { $('#pgTagIn', body).focus(); return; } const d = tagReg(t), L = pgTags(p); if (!L.some(x => fold(x) === fold(t)) && L.length < 12) L.push(d.n); setTags(L); tagSel = ''; tagEd(); $('#pgTagIn', body).focus(); };
+    tagEd();
     body.onclick = async e => {
-      const ta = e.target.closest('[data-tagadd]'); if (ta) { const ti = $('#pgTags', body), L = parseTags(ti.value), k = L.findIndex(x => fold(x) === fold(ta.dataset.tagadd)); if (k >= 0) L.splice(k, 1); else L.push(ta.dataset.tagadd); ti.value = L.join(', '); return; }
+      if (e.target.closest('[data-tagnew]')) { addTag($('#pgTagIn', body).value); return; }
+      const tme = e.target.closest('[data-tagme]'); if (tme) { tagSel = fold(tagSel) === fold(tme.dataset.tagme) ? '' : tme.dataset.tagme; tagEd(); return; }
+      const tc = e.target.closest('[data-tagc]'); if (tc && tagSel) { tagReg(tagSel).c = tc.dataset.tagc; save(); tagEd(); return; }
+      if (e.target.closest('[data-tagrm]') && tagSel) { setTags(pgTags(p).filter(x => fold(x) !== fold(tagSel))); tagSel = ''; tagEd(); return; }
+      if (e.target.closest('[data-tagdel]') && tagSel) { const t = tagSel, n = S.pages.filter(x => pgTags(x).some(y => fold(y) === fold(t))).length;
+        if (!(await confirmBox(T('tagDelQ').replace('{t}', esc(t)).replace('{n}', n), T('tagDelAll')))) { pageMenu(S.pages.indexOf(p)); return; }
+        S.pages.forEach(x => { const L = pgTags(x).filter(y => fold(y) !== fold(t)); if (L.length) x.tags = L; else delete x.tags; }); S.tags = tagDB().filter(d => fold(d.n) !== fold(t)); save(); pageMenu(S.pages.indexOf(p)); return; }
+      const ta = e.target.closest('[data-tagadd]'); if (ta) { addTag(ta.dataset.tagadd); return; }
       const b = e.target.closest('[data-m]'); if (!b) return;
-      const tg = parseTags($('#pgTags', body).value); if (tg.length) p.tags = tg; else delete p.tags;
       const oldCourse = p.course; p.name = inp.value.trim(); p.course = $('#pgCourse', body).value || p.course;
       const chv = $('#pgChap', body).value;
       if (p.course !== oldCourse) delete p.chap;
@@ -6132,7 +6188,7 @@ function acceptShare(pkg, group, into) { // into = id d'une matière existante :
     if (chn) { c.chaps = chapsOf(c); const h = newCh[chn] || (host ? null : c.chaps.find(x => x.name === chn)) || addChap(c.id, chn); newCh[chn] = h; p.chap = h.id; }
     if (pg.ref && +pg.ref.w > 50 && +pg.ref.h > 50 && +pg.ref.w < 10000 && +pg.ref.h < 10000) p.ref = { w: Math.round(+pg.ref.w), h: Math.round(+pg.ref.h) };
     if (pg.book === true) p.book = true;
-    if (Array.isArray(pg.tags)) { const tg = parseTags(pg.tags.filter(x => typeof x === 'string').join(',')); if (tg.length) p.tags = tg; }
+    if (Array.isArray(pg.tags)) { const tg = parseTags(pg.tags.filter(x => typeof x === 'string').join(',')); if (tg.length) { p.tags = tg.map(t => tagReg(t).n); } }
     p.bg = SHARE_BGS.includes(pg.bg) ? (OLD_BG[pg.bg] || pg.bg) : 'blanc'; if (p.bg === 'image') { if (DATA_IMG.test(pg.bgImg || '')) p.bgImg = pg.bgImg; else p.bg = 'blanc'; }
     p.widgets = (Array.isArray(pg.widgets) ? pg.widgets : []).slice(0, 60).filter(w => w && WIDGETS[w.type]).map(w => {
       const st = cleanState(w.type, w.state); if (st.listId) st.listId = listMap[st.listId] || ''; if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) t.listId = listMap[t.listId] || ''; });
