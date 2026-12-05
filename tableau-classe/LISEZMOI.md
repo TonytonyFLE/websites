@@ -481,3 +481,7 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.67.0 (5.12.2026)
 - Flashcards : nouveau mode « Aimants » (aimants à mots, idée de Tony, façon Mix n' match). Une ligne par catégorie (fonction dans la phrase) : « Sujet ; je, tu, Léa ». Chaque catégorie devient un bouton coloré : un clic tire un mot qui devient un aimant de la même couleur, qu'on glisse librement (souris ou doigt) pour construire des phrases. Tout poser, Ranger, Tout enlever, × sur un aimant. Un seul outil avec plusieurs paquets, aussi sur la page élève.
 - 6 nouveaux modèles de pages (fil « modèles Classroomscreen ») : b-minute, b-debate, b-kwl, b-write, b-end, b-break.
+
+## v1.68.0 (5.12.2026)
+- Accueil prof au design de Mon cahier (demande de Tony) : les matières sont des petits cahiers à spirale (couleur + image au choix dans « Modifier la matière ») ; une matière ouverte = cahier ouvert : intercalaires (cours) à gauche, feuilles lignées avec les pages à droite. Glisser une page sur un intercalaire la range ; glisser les intercalaires change leur ordre.
+- Nouveaux mots (Tony) : Matière › Cours › Page (DE Fach › Lektion › Seite, EN Subject › Lesson › Page, IT Materia › Lezione › Pagina). Les données ne changent pas (course / chaps).

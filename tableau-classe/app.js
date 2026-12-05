@@ -4538,7 +4538,7 @@ function makeSortable(box, sel, onDrop, onChap) {
       for (const x of box.querySelectorAll(sel + '[data-tgt]')) {
         if (x === it) continue; const r = x.getBoundingClientRect();
         if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) continue;
-        const grid = r.width < box.clientWidth * .8; after = grid ? ev.clientX > r.left + r.width / 2 : ev.clientY > r.top + r.height / 2;
+        const pd = getComputedStyle(x.parentElement), grid = pd.display.includes('flex') ? pd.flexDirection.startsWith('row') : r.width < box.clientWidth * .8; after = grid ? ev.clientX > r.left + r.width / 2 : ev.clientY > r.top + r.height / 2;
         tgt = x; x.classList.add(after ? 'drop-a' : 'drop-b'); break;
       }
     };
@@ -4569,7 +4569,7 @@ function moveCourse(src, dst, after) {
 makeSortable($('#tabs'), '.side-row[data-pid]', (it, t, after) => movePage(it.dataset.pid, t.dataset.pid, after), (it, hid) => pageToChap(it.dataset.pid, hid));
 makeSortable($('#home'), '.hp[data-pid]', (it, t, after) => { movePage(it.dataset.pid, t.dataset.pid, after); if (HOME) renderHome(); }, (it, hid) => pageToChap(it.dataset.pid, hid));
 makeSortable($('#tabs'), '.ch-h[data-ch]', (it, t, after) => moveChap(curCourse(), it.dataset.ch, t.dataset.ch, after));
-makeSortable($('#home'), '.hc-h[data-hch]', (it, t, after) => moveChap(HOME_CRS, it.dataset.hch, t.dataset.hch, after));
+makeSortable($('#home'), '.bk-div[data-hch]', (it, t, after) => { moveChap(HOME_CRS, it.dataset.hch, t.dataset.hch, after); if (HOME) renderHome(); });
 makeSortable($('#home'), '.crs[data-cid]', (it, t, after) => moveCourse(it.dataset.cid, t.dataset.cid, after));
 // clavier : Alt + flèche sur un onglet épinglé ou une carte de cours
 document.addEventListener('keydown', e => {
@@ -4830,9 +4830,10 @@ function renderHome() {
   const now = new Date(), fmtD = ts => ts ? new Date(ts).toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) : '';
   const cards = S.courses.map(c => {
     const P = S.pages.filter(p => p.course === c.id), last = Math.max(0, ...P.map(p => p.opened || 0)), cls = classById(c.classId);
-    return `<div class="crs" data-cid="${c.id}" data-tgt="1" style="--c:var(--d-${COURSE_COLORS.includes(c.color) ? c.color : 'rot'})"><button class="crs-open" data-open="${c.id}"><span class="crs-band"></span>
-      <b class="crs-n">${esc(courseName(c))}</b>${c.shared ? `<span class="crs-tag">${c.shared.from === 'eleve' ? T('tagReturn') : c.shared.ro ? T('tagSharedRO') : T('tagShared')}</span>` : ''}<span class="lbl-s">${cls ? esc(cls.name) + ' · ' : ''}${T('nPages').replace('{n}', P.length)}</span>
-      <span class="lbl-s">${last ? T('lastUsed') + ' ' + fmtD(last) : '&nbsp;'}</span></button>
+    return `<div class="crs crs--book" data-cid="${c.id}" data-tgt="1" style="--c:var(--d-${crsCol(c)})"><button class="crs-open" data-open="${c.id}"><span class="bk-spiral" aria-hidden="true"></span>
+      <span class="bk-label"><span class="bk-ico">${ICON(crsIcon(c))}</span><b class="crs-n">${esc(courseName(c))}</b>${c.shared ? `<span class="crs-tag">${c.shared.from === 'eleve' ? T('tagReturn') : c.shared.ro ? T('tagSharedRO') : T('tagShared')}</span>` : ''}</span>
+      <span class="bk-stat">${last ? `<span class="bk-last">${T('lastUsed')} ${fmtD(last)}</span>` : ''}${cls ? esc(cls.name) + ' · ' : ''}${T('nPages').replace('{n}', P.length)}${chapsOf(c).length ? ' · ' + chapsOf(c).length + ' ' + T('chapters') : ''}</span>
+      </button>
       <span class="grip crs-grip" title="${T('reorderHint')}" aria-hidden="true">⠿</span><button class="crs-edit" data-edit="${c.id}" title="${T('editCourse')}" aria-label="${T('editCourse')} : ${esc(courseName(c))}">✎</button></div>`;
   }).join('');
   const G = guideState(), gst = guideSteps(), gn = gst.filter(([k, auto]) => auto || !!G.done[k]).length;
@@ -4847,7 +4848,7 @@ function renderHome() {
   else if (tab === 'course') main = courseView(courseById(HOME_CRS));
   else main = `${hello}
     <div class="home-h"><h2>${T('myCourses')}</h2><span class="home-acts"><label class="btn btn--ghost" title="${T('openSharedHint')}">${T('openShared')}<input type="file" accept=".didac,.json,application/json" hidden data-h-file="1"></label><button class="btn btn--ghost" data-h="base" title="${T('basePagesHint')}">${T('basePages')}</button><button class="btn btn--ghost" data-h="demo" title="${T('demoAddHint')}">${T('demoAdd')}</button><button class="btn" data-h="newCourse">+ ${T('newCourse')}</button></span></div>
-    <div class="home-grid">${cards}<button class="crs-new" data-h="newCourse"><span aria-hidden="true">+</span>${T('newCourse')}</button></div>`;
+    <div class="home-grid home-shelf">${cards}<button class="crs-new crs-new--book" data-h="newCourse"><span aria-hidden="true">+</span>${T('newCourse')}</button></div>`;
   $('#home').innerHTML = `<div class="home-in">${nav}${main}</div>`;
 }
 /* v1.65 : un cours ouvert depuis l'accueil montre ses chapitres et ses pages (miniatures), comme l'étagère de Mon cahier */
@@ -4857,21 +4858,35 @@ function pageThumb(p) {
   return `<span class="hp-th" data-bg="${esc(p.bg || 'blanc')}" style="aspect-ratio:${R.w} / ${R.h}">${p.widgets.slice(0, 24).map(w => { const c = w.clear ? 'gris1' : (w.color && w.color !== 'blanc' ? w.color : CAT_COLOR[w.type] || 'gris1');
     return `<i style="left:${pc(w.x, R.w)}%;top:${pc(w.y, R.h)}%;width:${pc(w.w, R.w)}%;height:${pc(w.h, R.h)}%;background:var(--d-${esc(c)})"></i>`; }).join('')}</span>`;
 }
+/* v1.68 : le cours ouvert = un cahier ouvert (design de Mon cahier) : intercalaires = chapitres à gauche, feuilles = pages à droite */
+const CRS_ICONS = ['book-reading', 'dictionary-language-book', 'brain-cognitive', 'global-learning', 'paint-palette', 'music-note-1', 'computer-pc-desktop', 'lightbulb', 'star-1', 'heart', 'trophy', 'politics-speech', 'news-paper', 'camera-video', 'location-pin-3', 'magnifying-glass', 'user-multiple-group', 'graduation-cap'];
+const crsCol = c => COURSE_COLORS.includes(c.color) ? c.color : 'rot', crsIcon = c => CRS_ICONS.includes(c.icon) ? c.icon : 'book-reading';
+const TAB_COLS = ['gelb', 'gruen', 'blau', 'pink', 'orange'];
+const HOME_CH = new Map(); // intercalaire choisi, par cours (session)
 function courseView(c) {
   const L = chapsOf(c), P = S.pages.map((p, i) => ({ p, i })).filter(({ p }) => p.course === c.id), cls = classById(c.classId);
+  const loose = P.filter(({ p }) => !L.some(h => h.id === p.chap)), showLoose = loose.length || !L.length;
+  let sel = HOME_CH.get(c.id);
+  if (sel === undefined || (sel && !L.some(h => h.id === sel)) || (sel === '' && !showLoose)) sel = L.length ? L[0].id : '';
+  HOME_CH.set(c.id, sel);
+  const h = L.find(x => x.id === sel), list = h ? P.filter(({ p }) => p.chap === h.id) : loose;
   const card = ({ p, i }) => `<div class="hp" data-pid="${p.id}" data-tgt="1"><button class="hp-open" data-hpage="${i}">${pageThumb(p)}<span class="hp-n">${esc(pageName(p, i))}</span></button>
     <button class="hp-more" data-hpm="${i}" title="${T('pageSettings')}" aria-label="${T('pageSettings')} : ${esc(pageName(p, i))}">⋯</button></div>`;
-  const addP = hid => `<button class="hp-add" data-hadd="${hid || ''}"><span aria-hidden="true">+</span>${T('addPage')}</button>`;
-  const sec = (h, list) => { const open = (!h && !L.length) || chOpen(c.id, h ? h.id : '');
-    return `<section class="hc ${open ? 'is-open' : ''}">${h || L.length ? `<div class="hc-h" data-chdrop="${h ? h.id : ''}" ${h ? `data-hch="${h.id}" data-tgt="1"` : ''}>${h ? '<span class="grip" aria-hidden="true">⠿</span>' : ''}<button class="hc-tog" data-hctog="${h ? h.id : ''}" aria-expanded="${open}"><span aria-hidden="true">${open ? '▾' : '▸'}</span> ${h ? esc(h.name) : T('chapNone')}<span class="hc-c">${T('nPages').replace('{n}', list.length)}</span></button><span style="flex:1"></span>${h ? `<button class="btn btn--ghost btn--s" data-chm="${h.id}" aria-label="${T('chapter')} : ${esc(h.name)}">⋯</button>` : ''}</div>` : ''}
-      ${open ? `<div class="hp-grid">${list.map(card).join('')}${addP(h && h.id)}</div>` : ''}</section>`; };
-  const loose = P.filter(({ p }) => !L.some(h => h.id === p.chap));
-  return `<div class="hcv" style="--c:var(--d-${COURSE_COLORS.includes(c.color) ? c.color : 'rot'})">
-    <div class="hcv-h"><button class="btn btn--ghost btn--s" data-hback="1">← ${T('myCourses')}</button>
-      <h1 class="hcv-t"><span class="hcv-dot"></span>${esc(courseName(c))}</h1><span class="lbl-s">${cls ? esc(cls.name) + ' · ' : ''}${T('nPages').replace('{n}', P.length)}</span>
-      <span style="flex:1"></span><button class="btn btn--ghost btn--s" data-edit="${c.id}">✎ ${T('editCourse')}</button><button class="btn btn--ghost btn--s" data-hchap="1">+ ${T('chapAdd')}</button><button class="btn" data-open="${c.id}">${T('openBoard')} ›</button></div>
-    ${L.map(h => sec(h, P.filter(({ p }) => p.chap === h.id))).join('')}
-    ${loose.length || !L.length ? sec(null, loose) : ''}
+  const div = (x, k) => { const id = x ? x.id : '', n = x ? P.filter(({ p }) => p.chap === x.id).length : loose.length;
+    return `<div class="bk-div" style="--tab:var(--d-${TAB_COLS[k % TAB_COLS.length]})" data-chdrop="${id}"${x ? ` data-hch="${id}" data-tgt="1"` : ''}>${x ? '<span class="grip" aria-hidden="true">⠿</span>' : ''}<button class="bk-dt" data-hcsel="${id}" role="tab" aria-selected="${id === sel}"><span>${x ? esc(x.name) : T('chapNone')}</span><small>${n}</small></button></div>`; };
+  return `<div class="hcv" style="--c:var(--d-${crsCol(c)})">
+    <div class="hcv-h"><button class="btn btn--ghost btn--s" data-hback="1">← ${T('myCourses')}</button><span style="flex:1"></span>
+      <button class="btn btn--ghost btn--s" data-edit="${c.id}">✎ ${T('editCourse')}</button><button class="btn" data-open="${c.id}">${T('openBoard')} ›</button></div>
+    <div class="bk">
+      <aside class="bk-left"><div class="bk-band"><span class="bk-ico">${ICON(crsIcon(c))}</span><span class="bk-bt"><b>${esc(courseName(c))}</b><small>${cls ? esc(cls.name) + ' · ' : ''}${T('nPages').replace('{n}', P.length)}</small></span></div>
+        <div class="bk-divs" role="tablist" aria-label="${T('chapters')}">${L.map(div).join('')}${showLoose ? div(null, L.length) : ''}
+          <button class="bk-div bk-div--new" data-hchap="1">+ ${T('chapAdd')}</button></div></aside>
+      <span class="bk-binding" aria-hidden="true"></span>
+      <section class="bk-right"><div class="bk-ph"><h2 class="bk-pt">${h ? esc(h.name) : L.length ? T('chapNone') : T('myPages')}</h2>${h ? `<button class="btn btn--ghost btn--s" data-chm="${h.id}" aria-label="${T('chapter')} : ${esc(h.name)}">⋯</button>` : ''}</div>
+        ${list.length ? '' : `<p class="bk-hint">${T('chapEmpty')}</p>`}
+        <div class="hp-grid bk-sheets">${list.map(card).join('')}<button class="hp-add" data-hadd="${h ? h.id : ''}"><span aria-hidden="true">+</span>${T('addPage')}</button></div>
+        ${L.length ? `<p class="lbl-s bk-hint">${T('bookDragHint')}</p>` : ''}</section>
+    </div>
   </div>`;
 }
 $('#home').addEventListener('change', e => { if (e.target.dataset.hFile && e.target.files[0]) { openShareFile(e.target.files[0]); e.target.value = ''; } });
@@ -4881,9 +4896,9 @@ $('#home').addEventListener('click', e => {
   if (e.target.closest('[data-hback]')) { HOME_CRS = null; renderHome(); return; }
   const hp = e.target.closest('[data-hpage]'); if (hp) { S.current = +hp.dataset.hpage; HOME = false; save(); applyHome(); renderBoard(); renderTabs(); return; }
   const hpm = e.target.closest('[data-hpm]'); if (hpm) { pageMenu(+hpm.dataset.hpm); return; }
-  const hct = e.target.closest('[data-hctog]'); if (hct) { chFlip(HOME_CRS, hct.dataset.hctog); renderHome(); return; }
+  const hcs = e.target.closest('[data-hcsel]'); if (hcs) { HOME_CH.set(HOME_CRS, hcs.dataset.hcsel); renderHome(); return; }
   const hcm = e.target.closest('[data-chm]'); if (hcm) { chapMenu(HOME_CRS, hcm.dataset.chm); return; }
-  if (e.target.closest('[data-hchap]')) { const h = addChap(HOME_CRS); if (h) { save(); renderHome(); chapMenu(HOME_CRS, h.id); } return; }
+  if (e.target.closest('[data-hchap]')) { const h = addChap(HOME_CRS); if (h) { HOME_CH.set(HOME_CRS, h.id); save(); renderHome(); chapMenu(HOME_CRS, h.id); } return; }
   const ha = e.target.closest('[data-hadd]'); if (ha) { const np = newPage('', HOME_CRS); if (ha.dataset.hadd) np.chap = ha.dataset.hadd; orderChaps(HOME_CRS); S.current = S.pages.indexOf(np); HOME = false; save(); applyHome(); renderBoard(); renderTabs(); return; }
   const ed = e.target.closest('[data-edit]'); if (ed) { editCourse(ed.dataset.edit); return; }
   const hl = e.target.closest('[data-hlang]'); if (hl) { setLang(hl.dataset.hlang); return; }
@@ -4925,21 +4940,23 @@ function guideHTML(force) {
 }
 function editCourse(id) {
   const c = id ? courseById(id) : null, n = c ? S.pages.filter(p => p.course === c.id).length : 0;
-  let color = c ? c.color || 'rot' : COURSE_COLORS[S.courses.length % COURSE_COLORS.length];
+  let color = c ? c.color || 'rot' : COURSE_COLORS[S.courses.length % COURSE_COLORS.length], icon = c ? crsIcon(c) : 'book-reading';
   openDlg(`<h2>${c ? T('editCourse') : T('newCourse')}</h2>
     <label class="field"><span>${T('courseName')}</span><input class="inp" id="crsName" value="${esc(c ? c.name : '')}" placeholder="${c ? esc(courseName(c)) : T('courseNamePh')}"></label>
     <div class="field"><span>${T('courseColor')}</span><div class="crs-cols" role="group" aria-label="${T('courseColor')}">${COURSE_COLORS.map(k => `<button type="button" class="crs-col" data-col="${k}" aria-pressed="${k === color}" style="background:var(--d-${k})" aria-label="${k}"></button>`).join('')}</div></div>
+    <div class="field"><span>${T('courseIcon')}</span><div class="crs-icons" role="group" aria-label="${T('courseIcon')}">${CRS_ICONS.map(k => `<button type="button" class="crs-icb" data-cico="${k}" aria-pressed="${k === icon}" aria-label="${k}">${ICON(k)}</button>`).join('')}</div></div>
     <label class="field"><span>${T('courseClass')}</span><select class="inp" id="crsCls"><option value="">${T('noneOpt')}</option>${S.classes.map(k => `<option value="${k.id}" ${c && c.classId === k.id ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>
     <div class="row row--end">${c && S.courses.length > 1 ? `<button class="btn btn--black" data-c="del">${T('deleteCourse')}</button><span style="flex:1"></span>` : ''}<button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn" data-c="ok">${c ? T('save') : T('createCourse')}</button></div>`, body => {
     const inp = $('#crsName', body); inp.focus();
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-c=ok]', body).click(); } };
     body.onclick = async e => {
       const col = e.target.closest('[data-col]'); if (col) { color = col.dataset.col; body.querySelectorAll('[data-col]').forEach(b => b.setAttribute('aria-pressed', b === col)); return; }
+      const ci = e.target.closest('[data-cico]'); if (ci) { icon = ci.dataset.cico; body.querySelectorAll('[data-cico]').forEach(b => b.setAttribute('aria-pressed', b === ci)); return; }
       const b = e.target.closest('[data-c]'); if (!b) return;
       if (b.dataset.c === 'ok') {
         const name = inp.value.trim(), classId = $('#crsCls', body).value;
-        if (c) { c.name = name; c.color = color; c.classId = classId; delete c.auto; save(); closeDlg(); renderTabs(); if (HOME) renderHome(); return; }
-        const nc = { id: uid(), name: name || T('newCourse'), color, classId, created: Date.now() }; S.courses.push(nc); closeDlg(); openCourse(nc.id); return;
+        if (c) { c.name = name; c.color = color; c.icon = icon; c.classId = classId; delete c.auto; save(); closeDlg(); renderTabs(); if (HOME) renderHome(); return; }
+        const nc = { id: uid(), name: name || T('newCourse'), color, icon, classId, created: Date.now() }; S.courses.push(nc); closeDlg(); openCourse(nc.id); return;
       }
       if (b.dataset.c === 'del') {
         closeDlg(); if (!(await confirmBox(T('deleteCourseQ').replace('{n}', esc(courseName(c))).replace('{p}', n), T('deleteCourse')))) return;
@@ -5552,7 +5569,7 @@ const BUILTIN_TPL = [
     ['light', .02, .47, .14, .48, () => ({ on: 0 })],
     ['text', .18, .57, .52, .38, () => ({})]] },
   { id: 'b-minute', name: 'tpl_minute', desc: 'tpl_minute_d', widgets: [
-    ['text', .02, .03, .40, .40, () => ({ size: 22, html: T('tpl_minuteRules') })],
+    ['text', .02, .03, .40, .40, () => ({ size: 22, html: T('tpl_minuteRules'), _color: 'orange' })],
     ['random', .44, .03, .32, .40, () => ({ classId: '__list', list: T('tpl_minuteTopics'), noRepeat: true })],
     ['timer', .78, .03, .20, .40, () => ({ dur: 60, remaining: 60 })],
     ['random', .02, .47, .30, .48, () => ({ noRepeat: true })],
@@ -5560,17 +5577,17 @@ const BUILTIN_TPL = [
   { id: 'b-debate', name: 'tpl_debate', desc: 'tpl_debate_d', widgets: [
     ['random', .02, .03, .32, .42, () => ({ classId: '__list', list: T('tpl_debateTopics'), noRepeat: true })],
     ['poll', .02, .49, .32, .46, () => ({ kind: 'thumbs', q: T('tpl_debateQ') })],
-    ['kanban', .36, .03, .40, .60, () => ({ cols: [{ t: T('tpl_for'), it: [] }, { t: T('tpl_against'), it: [] }] })],
+    ['kanban', .36, .03, .40, .60, () => ({ cols: [{ t: T('tpl_for'), it: [] }, { t: T('tpl_against'), it: [] }], _color: 'gelb' })],
     ['timer', .36, .67, .40, .28, () => ({ dur: 120, remaining: 120 })],
     ['text', .78, .03, .20, .92, () => ({ size: 18, html: T('tpl_debatePhr') })]] },
   { id: 'b-kwl', name: 'tpl_kwl', desc: 'tpl_kwl_d', widgets: [
-    ['kanban', .02, .03, .70, .92, () => ({ cols: [{ t: T('tpl_kwlK'), it: [] }, { t: T('tpl_kwlW'), it: [] }, { t: T('tpl_kwlL'), it: [] }] })],
+    ['kanban', .02, .03, .70, .92, () => ({ cols: [{ t: T('tpl_kwlK'), it: [] }, { t: T('tpl_kwlW'), it: [] }, { t: T('tpl_kwlL'), it: [] }], _color: 'gelb' })],
     ['plan', .74, .03, .24, .55, () => ({ title: T('tpl_steps'), mode: 'check', items: [1, 2, 3].map(i => ({ t: T('tpl_kwl' + i), d: false, icon: '' })) })],
     ['timer', .74, .62, .24, .33, () => ({ dur: 300, remaining: 300 })]] },
   { id: 'b-write', name: 'tpl_write', desc: 'tpl_write_d', widgets: [
     ['random', .02, .03, .34, .40, () => ({ classId: '__list', list: T('tpl_writePrompts'), noRepeat: true })],
     ['image', .02, .47, .34, .48, () => ({})],
-    ['text', .38, .03, .38, .92, () => ({ size: 22, html: '' })],
+    ['text', .38, .03, .38, .92, () => ({ size: 22, html: '', _color: 'gelb' })],
     ['timer', .78, .03, .20, .38, () => ({ dur: 600, remaining: 600 })],
     ['plan', .78, .45, .20, .50, () => ({ title: '', mode: 'crit', items: [1, 2, 3].map(i => ({ t: T('tpl_writeC' + i), d: false, icon: '' })) })]] },
   { id: 'b-end', name: 'tpl_end', desc: 'tpl_end_d', widgets: [
