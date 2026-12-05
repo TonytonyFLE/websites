@@ -412,3 +412,9 @@ body.student .seg-side { display: none; }
 .chr-chap.is-open .chr-chapx { transform: rotate(90deg); }
 .chr-chaph .chr-sheet-m { position: static; flex: none; }
 .chr-chaph .chr-mini { white-space: nowrap; }
+/* Chapitres liés à l'agenda (v2.1) */
+.chr-chlink { appearance: none; border: 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--d-noir); border-radius: 6px; padding: 4px 8px; cursor: pointer; text-align: left; align-self: flex-start; max-width: 100%; overflow-wrap: anywhere; }
+.chr-chlink:hover { box-shadow: 0 0 0 2px var(--d-noir); }
+.chr-chlinks { display: flex; flex-wrap: wrap; gap: 8px; }
+.chr-chlinks .chr-chlink { font-size: 15px; padding: 8px 12px; }
+.chr-mch { font-size: 11px; }
