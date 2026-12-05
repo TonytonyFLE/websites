@@ -400,3 +400,15 @@ body.student .seg-side { display: none; }
   .chr-mit { font-size: 0; height: 6px; padding: 0; border-radius: 3px; }
   .chr-agv button { padding-left: 8px; padding-right: 8px; }
 }
+
+/* ---------- Chapitres dans Mes pages (v2.0) ---------- */
+.chr-chap { margin-top: 18px; border-top: 2px solid var(--d-gris2); padding-top: 10px; display: flex; flex-direction: column; gap: 12px; }
+.chr-chaph { display: flex; align-items: center; gap: 8px; }
+.chr-chapt { appearance: none; border: 0; background: none; font: inherit; color: var(--d-noir); display: flex; align-items: baseline; gap: 10px; flex: 1; min-width: 0; text-align: left; padding: 6px 8px; margin-left: -8px; border-radius: 8px; cursor: pointer; }
+.chr-chapt:hover { background: var(--d-gris1); }
+.chr-chapt b { font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
+.chr-chapt small { color: var(--d-gris4); white-space: nowrap; }
+.chr-chapx { color: var(--d-rot); font-weight: 700; transition: transform .15s ease; display: inline-block; }
+.chr-chap.is-open .chr-chapx { transform: rotate(90deg); }
+.chr-chaph .chr-sheet-m { position: static; flex: none; }
+.chr-chaph .chr-mini { white-space: nowrap; }
