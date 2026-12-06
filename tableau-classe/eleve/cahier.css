@@ -498,7 +498,7 @@ body.student .seg-side { display: none; }
   .chr-hbar .btn { flex: 1 1 auto; }
 }
 
-/* v2.15 : finitions de l'harmonisation : Didac Rot dans la palette des matières, onglets lisibles sur téléphone */
+/* v2.15 : finitions de l'harmonisation : rouge de la charte dans la palette des matières, onglets lisibles sur téléphone */
 .c-rot { background: var(--d-rot); }
 .chr-band.c-rot, .chr-chlink.c-rot, .chr-fh.c-rot, .chr-rbook.c-rot, .chr-tagf.c-rot { color: var(--d-blanc) !important; }
 @media (max-width: 600px) {
