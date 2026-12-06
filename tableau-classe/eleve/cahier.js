@@ -108,10 +108,10 @@ Object.assign(I.fr, {"sPh": "Rechercher dans mes pages, cours, fiches, devoirs�
 Object.assign(I.de, {"sPh": "In meinen Seiten, Lektionen, Karten, Aufgaben suchen…", "sLbl": "Suchen", "sRes": "{n} Ergebnis(se)", "sClear": "Löschen", "sNone": "Nichts gefunden. Versuche ein anderes Wort.", "sCours": "Lektionen"});
 Object.assign(I.it, {"sPh": "Cerca nelle mie pagine, lezioni, carte, compiti…", "sLbl": "Cerca", "sRes": "{n} risultato/i", "sClear": "Cancella", "sNone": "Niente trovato. Prova un’altra parola.", "sCours": "Lezioni"});
 Object.assign(I.en, {"sPh": "Search my pages, lessons, cards, homework…", "sLbl": "Search", "sRes": "{n} result(s)", "sClear": "Clear", "sNone": "Nothing found. Try another word.", "sCours": "Lessons"});
-Object.assign(I.fr, {"fTeacher": "Prof (facultatif)", "roomS": "Salle {r}", "fOpts": "Options de la matière", "fShare": "Partager", "fExport": "Exporter", "fImport": "Importer", "fImportHint": "Ajouter à cette matière les pages d’un fichier partagé (par un camarade ou ton prof)", "fEdit": "Modifier la matière"});
-Object.assign(I.de, {"fTeacher": "Lehrperson (optional)", "roomS": "Zimmer {r}", "fOpts": "Optionen des Fachs", "fShare": "Teilen", "fExport": "Exportieren", "fImport": "Importieren", "fImportHint": "Seiten aus einer geteilten Datei (von Mitschülern oder deiner Lehrperson) zu diesem Fach hinzufügen", "fEdit": "Fach bearbeiten"});
-Object.assign(I.it, {"fTeacher": "Docente (facoltativo)", "roomS": "Aula {r}", "fOpts": "Opzioni della materia", "fShare": "Condividi", "fExport": "Esporta", "fImport": "Importa", "fImportHint": "Aggiungi a questa materia le pagine di un file condiviso (di un compagno o del docente)", "fEdit": "Modifica la materia"});
-Object.assign(I.en, {"fTeacher": "Teacher (optional)", "roomS": "Room {r}", "fOpts": "Subject options", "fShare": "Share", "fExport": "Export", "fImport": "Import", "fImportHint": "Add the pages of a shared file (from a classmate or your teacher) to this subject", "fEdit": "Edit the subject"});
+Object.assign(I.fr, {"profAdd": "+ Leçon du prof", "fromProf": "du prof", "openLesson": "Ouvrir la leçon", "unseqF": "Retirer de la matière", "profAddT": "Leçon du prof", "profAddHint": "Importe le fichier que ton prof t’a envoyé, ou range ici une leçon déjà reçue.", "lessonHint": "Les pages de ton prof. Ouvre la leçon pour travailler dedans.", "fTeacher": "Prof (facultatif)", "roomS": "Salle {r}", "fOpts": "Options de la matière", "fShare": "Partager", "fExport": "Exporter", "fImport": "Importer", "fImportHint": "Ajouter à cette matière les pages d’un fichier partagé (par un camarade ou ton prof)", "fEdit": "Modifier la matière"});
+Object.assign(I.de, {"profAdd": "+ Lektion der Lehrperson", "fromProf": "von der Lehrperson", "openLesson": "Lektion öffnen", "unseqF": "Aus dem Fach entfernen", "profAddT": "Lektion der Lehrperson", "profAddHint": "Importiere die Datei deiner Lehrperson oder lege hier eine schon erhaltene Lektion ab.", "lessonHint": "Die Seiten deiner Lehrperson. Öffne die Lektion, um darin zu arbeiten.", "fTeacher": "Lehrperson (optional)", "roomS": "Zimmer {r}", "fOpts": "Optionen des Fachs", "fShare": "Teilen", "fExport": "Exportieren", "fImport": "Importieren", "fImportHint": "Seiten aus einer geteilten Datei (von Mitschülern oder deiner Lehrperson) zu diesem Fach hinzufügen", "fEdit": "Fach bearbeiten"});
+Object.assign(I.it, {"profAdd": "+ Lezione del docente", "fromProf": "del docente", "openLesson": "Apri la lezione", "unseqF": "Togli dalla materia", "profAddT": "Lezione del docente", "profAddHint": "Importa il file che ti ha mandato il docente, o metti qui una lezione già ricevuta.", "lessonHint": "Le pagine del tuo docente. Apri la lezione per lavorarci.", "fTeacher": "Docente (facoltativo)", "roomS": "Aula {r}", "fOpts": "Opzioni della materia", "fShare": "Condividi", "fExport": "Esporta", "fImport": "Importa", "fImportHint": "Aggiungi a questa materia le pagine di un file condiviso (di un compagno o del docente)", "fEdit": "Modifica la materia"});
+Object.assign(I.en, {"profAdd": "+ Lesson from teacher", "fromProf": "from teacher", "openLesson": "Open the lesson", "unseqF": "Remove from subject", "profAddT": "Lesson from your teacher", "profAddHint": "Import the file your teacher sent you, or keep here a lesson you already received.", "lessonHint": "Your teacher’s pages. Open the lesson to work in it.", "fTeacher": "Teacher (optional)", "roomS": "Room {r}", "fOpts": "Subject options", "fShare": "Share", "fExport": "Export", "fImport": "Import", "fImportHint": "Add the pages of a shared file (from a classmate or your teacher) to this subject", "fEdit": "Edit the subject"});
 Object.assign(I.fr, {"sPhF": "Rechercher dans {n}…", "tagsLbl": "Étiquettes", "tagsPh": "ex. test, vocabulaire, à revoir (séparées par des virgules)"});
 Object.assign(I.de, {"sPhF": "In {n} suchen…", "tagsLbl": "Etiketten", "tagsPh": "z. B. Test, Wortschatz, wiederholen (mit Kommas getrennt)"});
 Object.assign(I.it, {"sPhF": "Cerca in {n}…", "tagsLbl": "Etichette", "tagsPh": "es. verifica, vocabolario, da ripassare (separate da virgole)"});
@@ -151,6 +151,7 @@ function clean(d) { // tout ce qui vient d'un fichier ou du stockage est vérifi
   o.todo = (Array.isArray(d.todo) ? d.todo : []).slice(0, 3000).filter(x => x && ISO_RE.test(x.date)).map(x => ({ id: str(x.id, 40) || uid(), kind: ['hw', 'test', 'task'].includes(x.kind) ? x.kind : 'task', date: x.date, folder: ids.has(x.folder) ? x.folder : '', title: str(x.title, 160) || '?', notes: str(x.notes, 2000), done: !!x.done }));
   o.hol = (Array.isArray(d.hol) ? d.hol : []).slice(0, 100).filter(x => ISO_RE.test(x.from) && ISO_RE.test(x.to)).map(x => ({ id: str(x.id, 40) || uid(), name: str(x.name, 80), from: x.from, to: x.to }));
   if (d.calc && typeof d.calc === 'object') o.calc = { expr: str(d.calc.expr, 400), deg: d.calc.deg !== false, hist: (Array.isArray(d.calc.hist) ? d.calc.hist : []).slice(-100).filter(x => x && typeof x === 'object').map(x => ({ e: str(x.e, 400), r: str(x.r, 200), v: typeof x.v === 'number' && isFinite(x.v) ? x.v : undefined })) };
+  o.seen = (Array.isArray(d.seen) ? d.seen : []).slice(-500).map(x => str(x, 80));
   o.imgSide = ['a', 'q', 'off'].includes(d.imgSide) ? d.imgSide : 'a'; o.reverse = !!d.reverse;
   return o;
 }
@@ -302,9 +303,18 @@ function shell(inner, back) {
     ${back ? `<button type="button" class="chr-back" data-back="1">‹ ${esc(back)}</button>` : ''}
     ${inner}</div>`;
 }
+function autoFile() { // une leçon reçue va une fois dans la matière du même nom (nom de la matière du prof, sinon titre de la leçon)
+  if (!D || !A.state) return; let ch = false;
+  seqCourses().forEach(c => { if (D.seen.includes(c.id)) return; D.seen.push(c.id); ch = true;
+    if (D.folders.some(f => f.seqs.includes(c.id))) return;
+    const s = fold((c.shared && c.shared.subj) || '').trim(); if (!s) return;
+    const f = D.folders.find(x => !x.archived && fold(x.name).trim() === s); if (f) f.seqs.push(c.id); });
+  if (ch) { D.seen = D.seen.slice(-500); save(); }
+}
 function render() {
   if (!root || root.hidden) return;
   if (locked) { renderLock(); return; }
+  autoFile();
   const V = { home: vHome, week: vWeek, agenda: vAgenda, folders: vHome, folder: vFolder, deck: vDeck, play: vPlay }[view.v] || vHome;
   V();
 }
@@ -354,7 +364,7 @@ function vHome() {
         ${openTodos().length ? `<ul class="chr-todos">${openTodos().slice(0, 5).map(x => todoLi(x, true)).join('')}</ul>` : `<p class="chr-muted">${esc(t('todoNone'))}</p>`}
         <button type="button" class="btn btn--ghost btn--s chr-import" data-addtodo="${iso(new Date())}">+ ${esc(t('addItem'))}</button></section>
       <section class="chr-card"><div class="chr-row chr-h2row"><h2 class="chr-h2">${esc(t('seqs'))}</h2></div>
-        ${S.length ? `<div class="chr-mail">${S.map(c => `<button type="button" class="chr-letter" data-seq="${esc(c.id)}"><span class="chr-cico">${ICO('mail-send-envelope')}</span><b>${esc(seqName(c))}</b></button>`).join('')}</div>` : `<p class="chr-muted">${esc(t('seqsNone'))}</p>`}
+        ${S.length ? `<div class="chr-mail">${S.map(c => `<button type="button" class="chr-letter" data-seq="${esc(c.id)}"><span class="chr-cico">${ICO('mail-send-envelope')}</span><b>${esc(seqName(c))}</b>${(ff => ff ? `<small class="chr-tagf c-${esc(ff.color)}">${esc(ff.name)}</small>` : '')(D.folders.find(x => x.seqs.includes(c.id)))}</button>`).join('')}</div>` : `<p class="chr-muted">${esc(t('seqsNone'))}</p>`}
         <label class="btn btn--ghost btn--s chr-import" ${A.receiveFile ? '' : 'hidden'}>${esc(t('importFile'))}<input type="file" accept=".didac,.json,application/json" hidden data-role="impfile"></label></section>
       <p class="chr-muted chr-priv">${esc(t('privacy'))}</p>
     </aside></div>`);
@@ -774,16 +784,23 @@ function moveDlg(f, pid) {
 function vFolders() { vHome(); }
 function vFolder() {
   const f = folder(view.id); if (!f) { go({ v: 'home' }); return; }
-  const tab = view.tab || 'pages', S = seqCourses(), linked = S.filter(c => f.seqs.includes(c.id));
+  const tab = view.tab && view.tab !== 'prof' ? view.tab : 'pages', S = seqCourses(), linked = S.filter(c => f.seqs.includes(c.id));
   const TABS = [['pages', t('tPages'), 'pencil'], ['cards', t('tCards'), 'cards'], ['notes', t('tNotes'), 'chat-bubble-square-write'], ['prof', t('seqs'), 'class-lesson']];
   let body = '';
   let L = [], P = [], loose = [], showLoose = true, sel = LOOSE;
   if (tab === 'pages') {
     P = pagesOf(f); L = CH(f); loose = P.filter(p => !chapOf(f, p.id)); showLoose = !!loose.length || !L.length;
     sel = [...CH_OPEN][0];
-    if (!(sel === LOOSE && showLoose) && !L.some(c => c.id === sel)) sel = L.length ? L[0].id : LOOSE;
+    const lsn = /^seq:/.test(sel || '') && linked.find(x => 'seq:' + x.id === sel);
+    if (!lsn && !(sel === LOOSE && showLoose) && !L.some(c => c.id === sel)) sel = L.length ? L[0].id : linked.length ? 'seq:' + linked[0].id : LOOSE;
     chOnly(sel);
-    const c = L.find(x => x.id === sel), list = c ? P.filter(p => p.chap === c.id) : loose;
+    const c = L.find(x => x.id === sel), list = c ? P.filter(p => p.chap === c.id) : loose, sq = linked.find(x => 'seq:' + x.id === sel);
+    if (sq) { const SP = (A.state.pages || []).filter(p => p.course === sq.id);
+      body = `<div class="bk-ph chr-cph"><h2 class="bk-pt">${esc(seqName(sq))}</h2><span class="chr-fp">${esc(t('fromProf'))}</span></div>
+      <p class="chr-hint">${esc(t('lessonHint'))}</p>
+      <div class="chr-row"><button type="button" class="btn btn--s" data-seq="${esc(sq.id)}">${esc(t('openLesson'))} ›</button><button type="button" class="btn btn--ghost btn--s" data-unseq="${esc(sq.id)}">${esc(t('unseqF'))}</button></div>
+      <div class="chr-sheets">${SP.map((q, i) => `<div class="chr-sheetw"><button type="button" class="chr-sheet" data-seqpg="${esc(sq.id)}|${esc(q.id)}"><b>${esc(q.name || t('pageN', { n: i + 1 }))}</b>${pagePrev(q)}</button></div>`).join('')}</div>`;
+    } else
     body = A.openSpace ? `<div class="bk-ph chr-cph"><h2 class="bk-pt">${esc(c ? c.name : L.length ? t('chapLoose') : t('tPages'))}</h2>${c && chd(f, c) ? `<small class="chr-cdate">📅 ${esc(fmt(chd(f, c)).slice(0, 5))}</small>` : ''}${c ? `<button type="button" class="btn btn--ghost btn--s" data-chapm="${esc(c.id)}" aria-label="${esc(t('chapMenu'))} : ${esc(c.name)}" title="${esc(t('chapMenu'))}">⋯</button>` : ''}</div>
       ${list.length ? '' : `<p class="chr-hint">${esc(c ? t('chapEmpty') : t('pagesHint'))}</p>`}
       <div class="chr-sheets">${list.map(p => sheet(p, P.indexOf(p))).join('')}<button type="button" class="chr-stack chr-stack--new chr-addpg" ${c ? `data-chapnew="${esc(c.id)}"` : 'data-act="newPage"'}><span class="chr-plus">+</span><b>${esc(t('newPage'))}</b></button></div>
@@ -812,7 +829,7 @@ function vFolder() {
         <button type="button" class="btn btn--ghost btn--s" data-act="fEdit">✎ ${esc(t('fEdit'))}</button><button type="button" class="chr-mini" data-act="fArch">${esc(f.archived ? t('unarchive') : t('archive'))}</button></div>
       <div class="bk-divs chr-cdivs" role="tablist" aria-label="${esc(t('folders'))}">${cdivs(f, tab, sel)}
         <span class="chr-dsep" aria-hidden="true"></span>
-        ${TABS.slice(1).map(([k, l, ic]) => `<div class="bk-div chr-xdiv"><button type="button" role="tab" class="bk-dt" data-tab="${k}" aria-selected="${tab === k}"><span class="chr-ni">${ICO(ic)}</span><span>${esc(l)}</span><small>${esc(tabCount(f, k))}</small></button></div>`).join('')}</div>
+        ${TABS.slice(1, 3).map(([k, l, ic]) => `<div class="bk-div chr-xdiv"><button type="button" role="tab" class="bk-dt" data-tab="${k}" aria-selected="${tab === k}"><span class="chr-ni">${ICO(ic)}</span><span>${esc(l)}</span><small>${esc(tabCount(f, k))}</small></button></div>`).join('')}</div>
 </aside>
     <span class="chr-binding" aria-hidden="true"></span>
     <section class="chr-right">${searchBar(f)}<div id="chHomeMain"${SQ.trim() || STAG ? ' hidden' : ''}>${tab === 'pages' ? '' : `<h2 class="chr-ptitle">${esc((TABS.find(x => x[0] === tab) || [])[1] || '')}</h2>`}${body}</div></section></div>`, t('shelf'));
@@ -820,13 +837,16 @@ function vFolder() {
   const ta = $('#chNotes', root); if (ta) ta.addEventListener('input', () => { f.notes = ta.value.slice(0, 100000); save(); });
 }
 const CTAB = ['gelb', 'gruen', 'blau', 'pink', 'orange'];
-function cdivs(f, tab, sel) { // intercalaires = cours de la matière, dans l'ordre, puis « Hors cours » et « + Cours »
+function cdivs(f, tab, sel) { // intercalaires = cours de la matière, leçons du prof, puis « Hors cours », « + Cours », « + Leçon du prof »
   if (!A.openSpace) return '';
+  const LS = seqCourses().filter(c => f.seqs.includes(c.id));
   const P = pagesOf(f), L = CH(f), loose = P.filter(p => !chapOf(f, p.id)), showLoose = !!loose.length || !L.length;
   if (tab !== 'pages') sel = null;
   const div = (c, k) => { const id = c ? c.id : LOOSE, n = c ? P.filter(p => p.chap === c.id).length : loose.length;
     return `<div class="bk-div" style="--tab:var(--d-${CTAB[k % CTAB.length]})" data-chdrop="${c ? esc(id) : ''}"${c ? ` data-ch="${esc(id)}" data-tgt="1"` : ''}>${c ? `<span class="chr-grip" title="${esc(t('chapDrag'))}" aria-hidden="true">⠿</span>` : ''}<button type="button" role="tab" class="bk-dt" data-csel="${esc(id)}" aria-selected="${id === sel}"><span>${esc(c ? c.name : L.length ? t('chapLoose') : t('tPages'))}</span>${c && chd(f, c) ? `<small class="chr-cd">📅 ${esc(fmt(chd(f, c)).slice(0, 5))}</small>` : ''}<small>${n}</small></button></div>`; };
-  return L.map(div).join('') + (showLoose ? div(null, L.length) : '') + `<button type="button" class="bk-div bk-div--new" data-act="cAddChap">${esc(t('chapAdd'))}</button>`;
+  const pdiv = (c, k) => `<div class="bk-div chr-pdiv" style="--tab:var(--d-${CTAB[k % CTAB.length]})"><button type="button" role="tab" class="bk-dt" data-csel="seq:${esc(c.id)}" aria-selected="${'seq:' + c.id === sel}"><span class="chr-ni">${ICO('class-lesson')}</span><span>${esc(seqName(c))}</span><small>${(A.state.pages || []).filter(p => p.course === c.id).length}</small></button></div>`;
+  return L.map(div).join('') + LS.map((c, i) => pdiv(c, L.length + i)).join('') + (showLoose ? div(null, L.length + LS.length) : '')
+    + `<button type="button" class="bk-div bk-div--new" data-act="cAddChap">${esc(t('chapAdd'))}</button><button type="button" class="bk-div bk-div--new chr-pnew" data-act="profAdd">${esc(t('profAdd'))}</button>`;
 }
 const tabCount = (f, k) => k === 'pages' ? String(pagesOf(f).length) : k === 'cards' ? String(allCards(f).length) : k === 'prof' ? String(seqCourses().filter(c => f.seqs.includes(c.id)).length) : '';
 /* Modèles de pages : fond « trame de cahier » + outils déjà posés (DidacApp.addPage(name, {bg, widgets})) */
@@ -950,6 +970,16 @@ function folderDlg(f) {
       if (isNew) { const nf = newFolder(n); if (col) nf.color = col; nf.icon = ic; nf.teacher = te; nf.room = ro; save(); A.closeDlg(); go({ v: 'folder', id: nf.id }); }
       else { f.name = n; if (col) f.color = col; f.icon = ic; f.teacher = te; f.room = ro; save(); A.closeDlg(); render(); } };
     $('#cfName', body).focus();
+  });
+}
+function profAddDlg(f) { // importer un fichier du prof dans cette matière, ou y ranger une leçon déjà reçue
+  const free = seqCourses().filter(c => !f.seqs.includes(c.id));
+  A.openDlg(`<h2>${esc(t('profAddT'))}</h2><p class="chr-hint">${esc(t('profAddHint'))}</p>
+    <div class="chr-col"><label class="btn" ${A.receiveFile ? '' : 'hidden'}>${esc(t('importFile'))}<input type="file" accept=".didac,.json,application/json" hidden id="paFile"></label>
+    ${free.map(c => `<button type="button" class="btn btn--ghost" data-pa="${esc(c.id)}">${esc(seqName(c))} · ${esc(t('linkSeq'))}</button>`).join('')}</div>
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${esc(t('cancel'))}</button></div>`, body => {
+    body.querySelectorAll('[data-pa]').forEach(b => b.onclick = () => { if (!f.seqs.includes(b.dataset.pa)) f.seqs.push(b.dataset.pa); chOnly('seq:' + b.dataset.pa); save(); A.closeDlg(); render(); });
+    const fi = $('#paFile', body); if (fi) fi.onchange = () => { const fl = fi.files[0]; fi.value = ''; A.closeDlg(); importFile(fl); };
   });
 }
 function nameDlg(title, val, done) {
@@ -1145,9 +1175,10 @@ function restoreFile(file) { // une sauvegarde protégée devient un cahier de c
 }
 
 /* --- Ouvrir une séquence du prof (elle s'affiche sous le cahier, dans la page élève habituelle) --- */
-function openSeq(id) {
+function openSeq(id, pid) {
+  try { if (pid) sessionStorage.setItem('cahier-page', pid); else sessionStorage.removeItem('cahier-page'); } catch (e) { }
   let cur = null; try { cur = sessionStorage.getItem('student-course'); } catch (e) { }
-  if (cur === id && document.body.classList.contains('student') && !$('#stuNone')) { show(false); return; }
+  if (cur === id && document.body.classList.contains('student') && !$('#stuNone')) { show(false); if (pid && A.goPage) { try { sessionStorage.removeItem('cahier-page'); } catch (e) { } A.goPage(pid); } return; }
   try { sessionStorage.removeItem('student-space'); sessionStorage.setItem('student-course', id); sessionStorage.setItem('cahier-skip', '1'); } catch (e) { }
   location.reload();
 }
@@ -1160,7 +1191,7 @@ async function importFile(file) {
   let id = null; try { id = await A.receiveFile(file); } catch (e) { id = null; }
   // le nouveau cours du prof est rangé dans le cahier ouvert
   const nw = id || (seqCourses().find(c => !before.has(c.id)) || {}).id;
-  if (nw && fid) { const f = folder(fid); if (f && !f.seqs.includes(nw)) { f.seqs.push(nw); save(); } }
+  if (nw && fid) { const f = folder(fid); if (f && !f.seqs.includes(nw)) { f.seqs.push(nw); if (!D.seen.includes(nw)) D.seen.push(nw); chOnly('seq:' + nw); save(); } }
   if (nw && document.body.classList.contains('student') && !document.body.classList.contains('space')) show(false);
 }
 function wire() {
@@ -1181,6 +1212,7 @@ function wire() {
     if (d.addat) { const [dy, sl] = d.addat.split('-').map(Number); blockDlg(null, { day: dy, slot: sl }); return; }
     if (d.dpick) { dayPick = +d.dpick; render(); return; }
     if (d.back) { if (view.v === 'play') { P = null; go({ v: 'deck', id: view.id, deck: view.deck }); } else if (view.v === 'deck') go({ v: 'folder', id: view.id, tab: 'cards' }); else go({ v: 'home' }); return; }
+    if (d.seqpg) { const [ci, pi] = d.seqpg.split('|'); openSeq(ci, pi); return; }
     if (d.seq) { openSeq(d.seq); return; }
     if (d.stag !== undefined) { STAG = fold(STAG) === fold(d.stag) ? '' : d.stag; root.querySelectorAll('[data-stag]').forEach(b => b.setAttribute('aria-pressed', String(fold(b.dataset.stag) === fold(STAG)))); searchRefresh(); return; }
     if (d.sclear) { SQ = ''; STAG = ''; root.querySelectorAll('[data-stag]').forEach(b => b.setAttribute('aria-pressed', 'false')); const q = $('#chQ', root); if (q) { q.value = ''; q.focus(); } searchRefresh(); return; }
@@ -1225,6 +1257,7 @@ function wire() {
       case 'fShare': { const c = ensureCrs(f); if (c) A.shareDlg(c.id, { ids: pagesOf(f).map(p => p.id), title: f.name }); break; }
       case 'newPage': pendChap = null; if (tplOk()) tplDlg(f); else openPage(f, null); break;
       case 'cAddChap': addChapDlg(f); break;
+      case 'profAdd': profAddDlg(f); break;
       case 'exportPages': { if (!A.openSpace({ id: f.id, name: f.name })) break; const sp = spaceOf(f); show(false); if (sp) setTimeout(() => A.exportDlg(sp.courseId), 60); break; }
       case 'reviewDue': { const L = D.folders.filter(x => !x.archived && dueCount(x)); const ff = L[0]; if (!ff) break; const kk = ff.decks.find(z => z.cards.some(isDue)); view = { v: 'deck', id: ff.id, deck: kk.id }; startPlay(kk, false); break; }
       case 'fArch': f.archived = !f.archived; save(); render(); break;
@@ -1258,6 +1291,7 @@ let firstLink = false;
 if (link0) { try { const seen = JSON.parse(localStorage.getItem('didac-cahier-links') || '[]'); firstLink = !seen.includes(link0);
   if (firstLink) localStorage.setItem('didac-cahier-links', JSON.stringify(seen.concat(link0).slice(-200))); } catch (e) { firstLink = true; } }
 show(!(skip || firstLink));
+if (skip) { let pg0 = null; try { pg0 = sessionStorage.getItem('cahier-page'); sessionStorage.removeItem('cahier-page'); } catch (e) { } if (pg0 && A.goPage) setTimeout(() => { try { A.goPage(pg0); } catch (e) { } }, 0); }
 window.addEventListener('hashchange', () => { if (/^#share=/.test(location.hash)) show(false); });
 window.DidacCahier = { show, version: '0.1' };
 })();

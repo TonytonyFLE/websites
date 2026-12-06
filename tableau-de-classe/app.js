@@ -6221,7 +6221,8 @@ function buildShare(pageIdx, meta) {
     }).filter(Boolean)
   }));
   const lists = [...listIds].map(listById).filter(Boolean).map(l => Object.assign({ id: l.id, name: l.name, text: l.text }, l.imgs && l.imgs.length ? { imgs: l.imgs } : {}));
-  return Object.assign({ app: 'didac-share', v: 1, at: Date.now(), pages, lists }, meta);
+  const c0 = meta.from === 'prof' && pageIdx.length && S.pages[pageIdx[0]] && courseById(S.pages[pageIdx[0]].course); // matière du prof : Mon cahier range la leçon dans la matière du même nom
+  return Object.assign({ app: 'didac-share', v: 1, at: Date.now(), pages, lists }, c0 && !c0.own && !c0.shared ? { subj: courseName(c0).slice(0, 80) } : {}, meta);
 }
 // réception : crée un cours avec sa propre copie des pages
 function acceptShare(pkg, group, into) { // into = id d'une matière existante : les pages y sont ajoutées (un cours par chapitre reçu, sinon un cours au nom du partage)
@@ -6230,7 +6231,7 @@ function acceptShare(pkg, group, into) { // into = id d'une matière existante :
   const listMap = {};
   (pkg.lists || []).slice(0, 50).forEach(l => { if (!l || typeof l.text !== 'string') return; const nl = { id: uid(), name: String(l.name || '').slice(0, 120) || T('flashCards'), text: l.text.slice(0, 50000), created: Date.now() }; const im = cleanImgs(l.imgs); if (im.length) nl.imgs = im; S.lists.push(nl); listMap[l.id] = nl.id; });
   let c = { id: uid(), name: fromStudent ? `${title} · ${String(pkg.group || '?').slice(0, 60)}` : group ? `${title} · ${group}` : title, color: fromStudent ? 'orange' : 'blau', created: Date.now(),
-    shared: { title, group: fromStudent ? String(pkg.group || '').slice(0, 60) : group, ro: !fromStudent && !!pkg.ro, from: fromStudent ? 'eleve' : 'prof', at: Date.now() } };
+    shared: { title, group: fromStudent ? String(pkg.group || '').slice(0, 60) : group, ro: !fromStudent && !!pkg.ro, from: fromStudent ? 'eleve' : 'prof', subj: fromStudent ? '' : String(pkg.subj || '').slice(0, 80), at: Date.now() } };
   const host = into && !fromStudent && courseById(into);
   if (host) c = host; else S.courses.push(c);
   let first = -1; const newCh = {}; // matière existante : des cours neufs pour cet import (jamais mélangés avec les cours déjà là)

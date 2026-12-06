@@ -484,3 +484,7 @@ body.student .seg-side { display: none; }
 }
 .chr-cdivs .chr-grip { opacity: .45; padding-left: 6px; cursor: grab; touch-action: none; }
 .chr-cdivs .bk-div:hover .chr-grip { opacity: 1; }
+/* v2.11 : leçons du prof = intercalaires de cours */
+.chr-fp { background: var(--d-gris1); border: 1px solid var(--d-gris2); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 700; }
+.chr-pnew { font-size: 15px; }
+.chr-letter .chr-tagf { margin-left: auto; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; color: var(--d-noir); }
