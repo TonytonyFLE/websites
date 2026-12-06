@@ -531,3 +531,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.80.4 (6.12.2026)
 - DidacApp.mediaIds(pages) / mediaDel(ids) : fichiers locaux (PDF, dictaphone, audio d’exercice) d’un ensemble de pages, pour que Mon cahier les efface à la déconnexion (ordinateurs partagés).
+
+## v1.80.5 (6.12.2026)
+- Outil Intégrer (vidéos YouTube/Vimeo, liens) aussi sur la page élève.
