@@ -2181,7 +2181,7 @@ body.prof-open .dock, body.prof-open.dock-away::after { display: none !important
   .bk-binding { display: none; }
   .bk-left { border-radius: 16px 16px 0 0; padding-bottom: 0; gap: 0; }
   .bk-band { border-radius: 16px 16px 0 0; padding: 12px; }
-  .bk-divs { flex-direction: row; overflow-x: auto; padding: 10px 10px 0; gap: 6px; }
+  .bk-divs { flex-direction: row; flex-wrap: wrap; padding: 10px 10px 0; gap: 6px; }
   .bk-div, .bk-div--new { flex: none; border-left: 0; border-top: 6px solid var(--tab, var(--d-gris2)); border-radius: 10px 10px 0 0; }
   .bk-div:hover, .bk-div:has([aria-selected="true"]) { transform: none; }
   .bk-dt { padding: 8px 12px 8px 6px; font-size: 14px; } .bk-dt small { display: none; }

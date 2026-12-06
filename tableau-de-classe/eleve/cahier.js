@@ -680,7 +680,7 @@ function sortable(sel, onDrop, onChap) { // glisser-déposer (souris ; au doigt 
       if (onChap) { const u = document.elementFromPoint(ev.clientX, ev.clientY), ch = u && u.closest('[data-chdrop]'); if (ch && root.contains(ch)) { chT = ch; ch.classList.add('drop-ch'); return; } }
       for (const x of root.querySelectorAll(sel + '[data-tgt]')) { if (x === it) continue; const r = x.getBoundingClientRect();
         if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) continue;
-        const grid = r.width < root.clientWidth * .6; after = grid ? ev.clientX > r.left + r.width / 2 : ev.clientY > r.top + r.height / 2; tgt = x; x.classList.add(after ? 'drop-a' : 'drop-b'); break; }
+        const grid = it.classList.contains('bk-div') ? !matchMedia('(min-width: 761px)').matches : r.width < root.clientWidth * .6; after = grid ? ev.clientX > r.left + r.width / 2 : ev.clientY > r.top + r.height / 2; tgt = x; x.classList.add(after ? 'drop-a' : 'drop-b'); break; }
     };
     const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       clear(); it.classList.remove('is-drag'); document.body.classList.remove('sorting'); if (!on) return;
@@ -695,7 +695,7 @@ function dndInit() {
   sortable('.chr-sheetw[data-pid]', (it, tg, after) => { const f = cur(), a = pageById(it.dataset.pid), b = pageById(tg.dataset.pid); if (!f || !a || !b) return;
     moveIn(A.state.pages, a, b, after); if (b.chap) a.chap = b.chap; else delete a.chap; chapSort(f); saveAll(); render(); },
     (it, cid) => { const f = cur(); if (!f) return; setChap(f, it.dataset.pid, cid); render(); });
-  sortable('.chr-chaph[data-ch]', (it, tg, after) => { const f = cur(); if (!f) return; const L = CH(f), a = L.find(c => c.id === it.dataset.ch), b = L.find(c => c.id === tg.dataset.ch); if (!a || !b) return;
+  sortable('.bk-div[data-ch]', (it, tg, after) => { const f = cur(); if (!f) return; const L = CH(f), a = L.find(c => c.id === it.dataset.ch), b = L.find(c => c.id === tg.dataset.ch); if (!a || !b) return;
     moveIn(L, a, b, after); chapSort(f); saveAll(); render(); });
 }
 const crsOf = f => { const sp = spaceOf(f); return sp && A.state ? A.state.courses.find(c => c.id === sp.courseId) : null; };
@@ -777,17 +777,17 @@ function vFolder() {
   const tab = view.tab || 'pages', S = seqCourses(), linked = S.filter(c => f.seqs.includes(c.id));
   const TABS = [['pages', t('tPages'), 'pencil'], ['cards', t('tCards'), 'cards'], ['notes', t('tNotes'), 'chat-bubble-square-write'], ['prof', t('seqs'), 'class-lesson']];
   let body = '';
+  let L = [], P = [], loose = [], showLoose = true, sel = LOOSE;
   if (tab === 'pages') {
-    const P = pagesOf(f);
-    const L = CH(f), loose = P.filter(p => !chapOf(f, p.id));
-    const sec = (id, name, sub, CP, extra) => { const op = CH_OPEN.has(id);
-      return `<section class="chr-chap${op ? ' is-open' : ''}"><div class="chr-chaph" data-chdrop="${esc(id === LOOSE ? '' : id)}"${id === LOOSE ? '' : ` data-ch="${esc(id)}" data-tgt="1"`}>${id === LOOSE ? '' : `<span class="chr-grip" title="${esc(t('chapDrag'))}" aria-hidden="true">⠿</span>`}<button type="button" class="chr-chapt" data-chap="${esc(id)}" aria-expanded="${op}"><span class="chr-chapx">▸</span><b>${esc(name)}</b><small>${sub}${esc(t('nPages', { n: CP.length }))}</small></button>${extra}</div>
-        ${op ? (CP.length ? `<div class="chr-sheets">${CP.map(p => sheet(p, P.indexOf(p))).join('')}</div>` : `<p class="chr-muted">${esc(t('chapEmpty'))}</p>`) : ''}</section>`; };
-    body = A.openSpace ? `<p class="chr-hint">${esc(t('pagesHint'))}</p>
-      <div class="chr-row"><button type="button" class="btn btn--s" data-act="newPage">+ ${esc(t('newPage'))}</button><button type="button" class="btn btn--ghost btn--s" data-act="cAddChap">${esc(t('chapAdd'))}</button></div>
-      ${!L.length ? `<div class="chr-sheets">${loose.map(p => sheet(p, P.indexOf(p))).join('')}</div>` : `<div class="chr-chaps">${L.map(c => sec(c.id, c.name, chd(f, c) ? `📅 ${esc(fmt(chd(f, c)).slice(0, 5))} · ` : '', P.filter(p => p.chap === c.id),
-          `<button type="button" class="chr-mini" data-chapnew="${esc(c.id)}">+ ${esc(t('newPage'))}</button><button type="button" class="chr-sheet-m" data-chapm="${esc(c.id)}" aria-label="${esc(t('chapMenu'))}" title="${esc(t('chapMenu'))}">⋯</button>`)).join('')}
-        ${sec(LOOSE, t('chapLoose'), '', loose, '')}</div><p class="lbl-s chr-draghint">${esc(t('chapDragHint'))}</p>`}`
+    P = pagesOf(f); L = CH(f); loose = P.filter(p => !chapOf(f, p.id)); showLoose = !!loose.length || !L.length;
+    sel = [...CH_OPEN][0];
+    if (!(sel === LOOSE && showLoose) && !L.some(c => c.id === sel)) sel = L.length ? L[0].id : LOOSE;
+    chOnly(sel);
+    const c = L.find(x => x.id === sel), list = c ? P.filter(p => p.chap === c.id) : loose;
+    body = A.openSpace ? `<div class="bk-ph chr-cph"><h2 class="bk-pt">${esc(c ? c.name : L.length ? t('chapLoose') : t('tPages'))}</h2>${c && chd(f, c) ? `<small class="chr-cdate">📅 ${esc(fmt(chd(f, c)).slice(0, 5))}</small>` : ''}${c ? `<button type="button" class="btn btn--ghost btn--s" data-chapm="${esc(c.id)}" aria-label="${esc(t('chapMenu'))} : ${esc(c.name)}" title="${esc(t('chapMenu'))}">⋯</button>` : ''}</div>
+      ${list.length ? '' : `<p class="chr-hint">${esc(c ? t('chapEmpty') : t('pagesHint'))}</p>`}
+      <div class="chr-sheets">${list.map(p => sheet(p, P.indexOf(p))).join('')}<button type="button" class="chr-stack chr-stack--new chr-addpg" ${c ? `data-chapnew="${esc(c.id)}"` : 'data-act="newPage"'}><span class="chr-plus">+</span><b>${esc(t('newPage'))}</b></button></div>
+      ${L.length ? `<p class="lbl-s chr-draghint">${esc(t('chapDragHint'))}</p>` : ''}`
       : `<p class="chr-muted">${esc(t('reloadHint'))}</p>`;
   } else if (tab === 'cards') {
     const n = allCards(f).filter(isDue).length;
@@ -810,12 +810,23 @@ function vFolder() {
         ${A.exportDlg ? `<button type="button" class="btn btn--ghost btn--s" data-act="exportPages">${esc(t('fExport'))} ↓</button>` : ''}
         ${A.openShareFile ? `<label class="btn btn--ghost btn--s" title="${esc(t('fImportHint'))}">${esc(t('fImport'))}<input type="file" accept=".didac,.json,application/json" hidden data-role="fimport"></label>` : ''}
         <button type="button" class="btn btn--ghost btn--s" data-act="fEdit">✎ ${esc(t('fEdit'))}</button><button type="button" class="chr-mini" data-act="fArch">${esc(f.archived ? t('unarchive') : t('archive'))}</button></div>
-      <div class="chr-dividers" role="tablist">${TABS.map(([k, l, ic], i) => `<button type="button" role="tab" class="chr-div d${i}" data-tab="${k}" aria-selected="${tab === k}"><span class="chr-ni">${ICO(ic)}</span><span>${esc(l)}</span><small>${esc(tabCount(f, k))}</small></button>`).join('')}</div>
+      <div class="bk-divs chr-cdivs" role="tablist" aria-label="${esc(t('folders'))}">${cdivs(f, tab, sel)}
+        <span class="chr-dsep" aria-hidden="true"></span>
+        ${TABS.slice(1).map(([k, l, ic]) => `<div class="bk-div chr-xdiv"><button type="button" role="tab" class="bk-dt" data-tab="${k}" aria-selected="${tab === k}"><span class="chr-ni">${ICO(ic)}</span><span>${esc(l)}</span><small>${esc(tabCount(f, k))}</small></button></div>`).join('')}</div>
 </aside>
     <span class="chr-binding" aria-hidden="true"></span>
-    <section class="chr-right">${searchBar(f)}<div id="chHomeMain"${SQ.trim() || STAG ? ' hidden' : ''}><h2 class="chr-ptitle">${esc((TABS.find(x => x[0] === tab) || [])[1] || '')}</h2>${body}</div></section></div>`, t('shelf'));
+    <section class="chr-right">${searchBar(f)}<div id="chHomeMain"${SQ.trim() || STAG ? ' hidden' : ''}>${tab === 'pages' ? '' : `<h2 class="chr-ptitle">${esc((TABS.find(x => x[0] === tab) || [])[1] || '')}</h2>`}${body}</div></section></div>`, t('shelf'));
   wire();
   const ta = $('#chNotes', root); if (ta) ta.addEventListener('input', () => { f.notes = ta.value.slice(0, 100000); save(); });
+}
+const CTAB = ['gelb', 'gruen', 'blau', 'pink', 'orange'];
+function cdivs(f, tab, sel) { // intercalaires = cours de la matière, dans l'ordre, puis « Hors cours » et « + Cours »
+  if (!A.openSpace) return '';
+  const P = pagesOf(f), L = CH(f), loose = P.filter(p => !chapOf(f, p.id)), showLoose = !!loose.length || !L.length;
+  if (tab !== 'pages') sel = null;
+  const div = (c, k) => { const id = c ? c.id : LOOSE, n = c ? P.filter(p => p.chap === c.id).length : loose.length;
+    return `<div class="bk-div" style="--tab:var(--d-${CTAB[k % CTAB.length]})" data-chdrop="${c ? esc(id) : ''}"${c ? ` data-ch="${esc(id)}" data-tgt="1"` : ''}>${c ? `<span class="chr-grip" title="${esc(t('chapDrag'))}" aria-hidden="true">⠿</span>` : ''}<button type="button" role="tab" class="bk-dt" data-csel="${esc(id)}" aria-selected="${id === sel}"><span>${esc(c ? c.name : L.length ? t('chapLoose') : t('tPages'))}</span>${c && chd(f, c) ? `<small class="chr-cd">📅 ${esc(fmt(chd(f, c)).slice(0, 5))}</small>` : ''}<small>${n}</small></button></div>`; };
+  return L.map(div).join('') + (showLoose ? div(null, L.length) : '') + `<button type="button" class="bk-div bk-div--new" data-act="cAddChap">${esc(t('chapAdd'))}</button>`;
 }
 const tabCount = (f, k) => k === 'pages' ? String(pagesOf(f).length) : k === 'cards' ? String(allCards(f).length) : k === 'prof' ? String(seqCourses().filter(c => f.seqs.includes(c.id)).length) : '';
 /* Modèles de pages : fond « trame de cahier » + outils déjà posés (DidacApp.addPage(name, {bg, widgets})) */
@@ -1177,6 +1188,7 @@ function wire() {
     if (d.snotes) { go({ v: 'folder', id: d.snotes, tab: 'notes' }); return; }
     if (d.edit) { const tt = ttAt(iso(weekStart)); if (d.kind === 'rdv') rdvDlg(D.rdv.find(r => r.id === d.edit)); else { const b = tt.blocks.find(b => b.id === d.edit) || D.tts.flatMap(z => z.blocks).find(b => b.id === d.edit); if (b) blockDlg(b); } return; }
     if (d.folder) { go({ v: 'folder', id: d.folder }); return; }
+    if (d.csel) { chOnly(d.csel); view.tab = 'pages'; render(); return; }
     if (d.tab) { view.tab = d.tab; render(); return; }
     if (d.tnotes) { const on = !openNotes.has(d.tnotes); on ? openNotes.add(d.tnotes) : openNotes.delete(d.tnotes);
       root.querySelectorAll(`[data-tnotes="${CSS.escape(d.tnotes)}"]`).forEach(b => { b.setAttribute('aria-expanded', String(on)); const n = b.nextElementSibling; if (n) n.hidden = !on; }); return; }

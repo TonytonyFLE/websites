@@ -464,3 +464,23 @@ body.student .seg-side { display: none; }
   .chr-chapt b { font-size: 17px; }
   .chr-chaph .chr-mini { margin-left: auto; }
 }
+
+/* v2.10 : intercalaires = cours (balisage .bk-div du site prof), puis Fiches / Brouillon / Du prof en gris */
+.chr-cdivs { padding-top: 6px; }
+.chr-dsep { display: block; height: 0; border-top: 2px dashed var(--d-gris2); margin: 10px 14px 2px 0; }
+.chr-xdiv { --tab: var(--d-gris2); }
+.chr-xdiv .bk-dt { font-weight: 600; }
+.chr-cdivs .chr-ni { width: 24px; height: 24px; flex: none; display: inline-flex; }
+.chr-cdivs .chr-ni svg { width: 100%; height: 100%; }
+.chr-cdivs .bk-dt small.chr-cd { margin-left: 0; white-space: nowrap; }
+.chr-cdivs .bk-dt small.chr-cd + small { margin-left: auto; }
+.chr-cph { flex-wrap: wrap; }
+.chr-cdate { color: var(--d-gris4); font-size: 14px; }
+.chr-addpg { min-height: 120px; }
+@media (max-width: 760px) {
+  .chr-cdivs { flex-wrap: wrap; overflow: visible; }
+  .chr-dsep { flex: 1 1 100%; margin: 4px 0 0; border-top-width: 1px; }
+  .chr-cdivs .bk-dt small.chr-cd { display: none; }
+}
+.chr-cdivs .chr-grip { opacity: .45; padding-left: 6px; cursor: grab; touch-action: none; }
+.chr-cdivs .bk-div:hover .chr-grip { opacity: 1; }
