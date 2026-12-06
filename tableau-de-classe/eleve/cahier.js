@@ -20,7 +20,7 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const monday = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const fmt = s => { const d = parseISO(s); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`; };
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/, TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const COLORS = ['gelb', 'orange', 'blau', 'gruen', 'pink', 'gris1'];
+const COLORS = ['rot', 'blau', 'gruen', 'gelb', 'orange', 'pink']; // v2.15 : même palette que le site prof (Didac Rot + 5 couleurs secondaires) ; gris1 reste lisible pour les anciennes matières
 const DIDAC_SLOTS = [['08:40', '09:20'], ['09:25', '10:05'], ['10:20', '11:00'], ['11:05', '11:45'], ['11:50', '12:30'], ['12:35', '13:30', 1], ['13:30', '14:10'], ['14:20', '15:00'], ['15:05', '15:45'], ['15:50', '16:30'], ['16:40', '17:20']].map(([s, e, k]) => ({ s, e, brk: !!k }));
 const BOXES = [0, 1, 2, 4, 8, 16]; // jours avant la prochaine révision, selon la boîte
 
@@ -132,7 +132,7 @@ function clean(d) { // tout ce qui vient d'un fichier ou du stockage est vérifi
   const o = blank(); if (!d || typeof d !== 'object') return o;
   const imgOk = im => im && typeof im.src === 'string' && (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(im.src) && im.src.length < 160000 || /^https:\/\/(static\.arasaac\.org\/pictograms\/\d{1,7}\/\d{1,7}_(300|500)\.png|api\.openverse\.org\/v1\/images\/[0-9a-f-]{36}\/thumb\/)$/.test(im.src))
     ? { src: im.src, by: str(im.by, 160), lic: str(im.lic, 60), link: /^https:\/\/[^\s"<>]+$/.test(im.link || '') ? str(im.link, 400) : '', from: ['arasaac', 'openverse', 'photo'].includes(im.from) ? im.from : 'photo' } : null;
-  o.folders = (Array.isArray(d.folders) ? d.folders : []).slice(0, 200).map(f => ({ id: str(f.id, 40) || uid(), name: str(f.name, 80) || '?', color: COLORS.includes(f.color) ? f.color : 'gelb', archived: !!f.archived, notes: str(f.notes, 100000), icon: /^[a-z0-9-]{1,40}$/.test(f.icon || '') ? f.icon : 'book-reading', spaceUsed: !!f.spaceUsed, teacher: str(f.teacher, 60), room: str(f.room, 40),
+  o.folders = (Array.isArray(d.folders) ? d.folders : []).slice(0, 200).map(f => ({ id: str(f.id, 40) || uid(), name: str(f.name, 80) || '?', color: COLORS.includes(f.color) || f.color === 'gris1' ? f.color : 'gelb', archived: !!f.archived, notes: str(f.notes, 100000), icon: /^[a-z0-9-]{1,40}$/.test(f.icon || '') ? f.icon : 'book-reading', spaceUsed: !!f.spaceUsed, teacher: str(f.teacher, 60), room: str(f.room, 40),
     seqs: (Array.isArray(f.seqs) ? f.seqs : []).slice(0, 100).map(s => str(s, 80)),
     decks: (Array.isArray(f.decks) ? f.decks : []).slice(0, 100).map(k => ({ id: str(k.id, 40) || uid(), name: str(k.name, 80) || '?',
       cards: (Array.isArray(k.cards) ? k.cards : []).slice(0, 2000).map(c => ({ id: str(c.id, 40) || uid(), q: str(c.q, 400), a: str(c.a, 400), img: imgOk(c.img), box: Math.max(0, Math.min(5, +c.box || 0)), due: ISO_RE.test(c.due) ? c.due : '' })) })) }));

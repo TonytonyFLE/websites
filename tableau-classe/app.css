@@ -2355,3 +2355,5 @@ button.tag[aria-pressed="true"] { border-color: var(--d-noir); box-shadow: 0 0 0
 .lesson--chap { display: flex; align-items: center; gap: 8px; border-left-color: var(--d-blau); }
 .ch-err:empty { display: none; }
 @media (max-width: 640px) { .home-rec { grid-template-columns: repeat(2, minmax(0, 1fr)); } .home-nav { flex-wrap: wrap; } }
+/* v1.79 : même fond clair que Mon cahier sur l'accueil prof */
+.home { background: #faf7f2; }

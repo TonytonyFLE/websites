@@ -497,3 +497,14 @@ body.student .seg-side { display: none; }
   .chr-hbar .chr-sp { display: none; }
   .chr-hbar .btn { flex: 1 1 auto; }
 }
+
+/* v2.15 : finitions de l'harmonisation : Didac Rot dans la palette des matières, onglets lisibles sur téléphone */
+.c-rot { background: var(--d-rot); }
+.chr-band.c-rot, .chr-chlink.c-rot, .chr-fh.c-rot, .chr-rbook.c-rot, .chr-tagf.c-rot { color: var(--d-blanc) !important; }
+@media (max-width: 600px) {
+  .chr-nav { gap: 6px; flex-wrap: wrap !important; }
+  .chr-nav > .chr-sp { display: none; }
+  .chr-nav > button[data-go], .chr-nav > .chr-tool { flex: 1 1 30%; min-width: 0; gap: 5px; padding: 5px 4px !important; font-size: 12px !important; line-height: 1.1; text-align: left; display: inline-flex; align-items: center; justify-content: center; }
+  .chr-nav > button[data-go] .chr-nl, .chr-nav > button[data-go][aria-current="false"] .chr-nl, .chr-nav .chr-tl { display: inline !important; }
+  .chr-home .chr-recent, .chr-recent { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
