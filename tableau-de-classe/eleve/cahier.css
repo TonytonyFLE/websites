@@ -488,3 +488,11 @@ body.student .seg-side { display: none; }
 .chr-fp { background: var(--d-gris1); border: 1px solid var(--d-gris2); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 700; }
 .chr-pnew { font-size: 15px; }
 .chr-letter .chr-tagf { margin-left: auto; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 700; color: var(--d-noir); }
+/* v2.12 : barre de la matière au-dessus du cahier ouvert, même ordre que le site prof */
+.chr-hbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
+.chr-hbar .chr-sp { flex: 1; }
+@media (max-width: 600px) {
+  .chr-hbar { gap: 6px; }
+  .chr-hbar .chr-sp { display: none; }
+  .chr-hbar .btn { flex: 1 1 auto; }
+}
