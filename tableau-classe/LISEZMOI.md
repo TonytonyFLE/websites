@@ -528,3 +528,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.80.3 (6.12.2026)
 - Outil QR code aussi sur la page élève (Tony : partager ce qu’on a préparé, travail de groupe).
+
+## v1.80.4 (6.12.2026)
+- DidacApp.mediaIds(pages) / mediaDel(ids) : fichiers locaux (PDF, dictaphone, audio d’exercice) d’un ensemble de pages, pour que Mon cahier les efface à la déconnexion (ordinateurs partagés).

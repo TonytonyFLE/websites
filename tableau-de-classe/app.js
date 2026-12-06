@@ -6495,7 +6495,11 @@ window.DidacApp = {
   CAT_COLOR, thumbHTML, pageThumb, tplThumb,
   T, esc, cleanHTML, uid, h, $, LS, ICON, pad, todayISO, locale, download, openDlg,
   exportPDF(a, t) { return Array.isArray(a) ? exportPdfPages(a, t) : exportPDF(a, t); }, // (html, titre) : texte ; ([ids de pages], { name }) : pages en PDF 16:9
-  exportPptx, exportDlg, shareDlg, openShareFile, SHARE_EXT, // Mon cahier : partager / importer dans une matière de l’élève (cours own-*)
+  exportPptx, exportDlg, shareDlg, openShareFile,
+  mediaIds(pages) { const ids = new Set(); (pages || []).forEach(p => (p && p.widgets || []).forEach(w => { const st = w && w.state || {}; // fichiers locaux (IndexedDB) d'un ensemble de pages : PDF, dictaphone, audio/vidéo d'exercice
+    if (w.type === 'pdf' && st.id) ids.add(String(st.id)); if (Array.isArray(st.recs)) st.recs.forEach(r => r && r.id && ids.add(String(r.id)));
+    (JSON.stringify(st).match(/fichier:[\w-]+/g) || []).forEach(m => ids.add(m.slice(8))); })); return [...ids]; },
+  mediaDel(ids) { return Promise.all((ids || []).map(id => AudioDB.del(String(id)).catch(() => { }))); }, // Mon cahier : effacer ces fichiers (déconnexion, Effacer mon cahier) SHARE_EXT, // Mon cahier : partager / importer dans une matière de l’élève (cours own-*)
   openTemplates, applyTemplate(pageId, tpl, withWidgets) { const p = S.pages.find(x => x.id === pageId); if (!p || !tpl) return false; applyTemplate(p, Object.assign({ widgets: [] }, tpl), !!withWidgets); save(); if (p === page()) renderBoard(); return true; }, // openTemplates(indexDePage) = appliquer à cette page
  // ([ids de pages], { name }) → promesse true/false ; fenêtre de choix des pages d'un cours
  closeDlg, confirmBox, openClasses,
