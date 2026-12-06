@@ -2308,6 +2308,17 @@ button.tag[aria-pressed="true"] { border-color: var(--d-noir); box-shadow: 0 0 0
 .ha-ev li { display: flex; gap: 10px; align-items: baseline; } .ha-ev b { white-space: nowrap; font-size: 14px; }
 .ha-note { margin: 0; }
 
+/* téléphone : titre de l'accueil puis boutons sur une ligne propre ; barre de la matière ouverte compacte */
+@media (max-width: 600px) {
+  .home-h { flex-wrap: wrap; }
+  .home-h h2 { flex: 1 1 100%; }
+  .home-acts { justify-content: flex-start; gap: 6px; }
+  .home-acts .btn { font-size: 13px; padding: 6px 10px; }
+  .hcv-h { gap: 6px; }
+  .hcv-h > span[style] { display: none; }
+  .hcv-h .btn { flex: 1 1 auto; }
+}
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */

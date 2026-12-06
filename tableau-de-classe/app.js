@@ -4999,7 +4999,7 @@ function renderHome() {
   if (tab === 'guide') main = `${hello}${guideHTML(true)}<p class="lbl-s home-hint">${T('homeHint')}</p>`;
   else if (tab === 'course') main = courseView(courseById(HOME_CRS));
   else main = `${hello}
-    <div class="home-h"><h2>${T('myCourses')}</h2><span class="home-acts"><label class="btn btn--ghost" title="${T('openSharedHint')}">${T('openShared')}<input type="file" accept=".tableau,.didac,.json,application/json" hidden data-h-file="1"></label><button class="btn btn--ghost" data-h="base" title="${T('basePagesHint')}">${T('basePages')}</button><button class="btn btn--ghost" data-h="demo" title="${T('demoAddHint')}">${T('demoAdd')}</button><button class="btn" data-h="newCourse">+ ${T('newCourse')}</button></span></div>
+    <div class="home-h"><h2>${T('myCourses')}</h2><span class="home-acts"><label class="btn btn--ghost" title="${T('openSharedHint')}">${T('openShared')}<input type="file" accept=".tableau,.didac,.json,application/json" hidden data-h-file="1"></label><button class="btn btn--ghost" data-h="base" title="${T('basePagesHint')}">${T('basePages')}</button><button class="btn btn--ghost" data-h="demo" title="${T('demoAddHint')}">${T('demoAdd')}</button></span></div>
     <div class="home-grid home-shelf">${cards}<button class="crs-new crs-new--book" data-h="newCourse"><span aria-hidden="true">+</span>${T('newCourse')}</button></div>`;
   HOME_MAIN = main;
   $('#home').innerHTML = tab === 'guide' ? `<div class="home-in">${nav}${main}</div>`

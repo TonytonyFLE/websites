@@ -56,6 +56,7 @@ body.chr-on .stu-nav, body.chr-on #stuNone { display: none !important; }
 .chr-wd.is-today { border-color: var(--d-rot); }
 .chr-wd h3 { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
 .chr-wd h3 small { font-weight: 400; color: var(--d-gris4); }
+.chr-f2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
 .chr-f3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; align-items: end; }
 .chr-holrow { grid-template-columns: 1.4fr 1fr 1fr auto; margin-bottom: 6px; }
 
@@ -190,6 +191,9 @@ body.student .seg-side { display: none; }
 .chr-binding::after { content: ''; position: absolute; left: 7px; top: 14px; bottom: 14px; width: 12px; background: radial-gradient(circle at 6px 6px, #faf7f2 3.5px, var(--d-gris3) 4.5px, transparent 5px) 0 0 / 12px 22px repeat-y; }
 .chr-band { border-radius: 16px 0 0 0; padding: 18px 16px; display: flex; align-items: center; gap: 10px; }
 .chr-band b { font-size: 22px; overflow-wrap: anywhere; }
+.chr-bandt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.chr-bandt small { font-size: 14px; }
+.chr-meta { font-size: 13px; color: var(--d-gris4); line-height: 1.2; }
 .chr-dividers { display: flex; flex-direction: column; gap: 8px; padding: 6px 14px 0 0; }
 .chr-div { appearance: none; border: 0; font: inherit; font-weight: 700; font-size: 16px; color: var(--d-noir); text-align: left; display: flex; align-items: center; gap: 10px; padding: 12px 14px 12px 16px; border-radius: 0 12px 12px 0; cursor: pointer; background: var(--d-blanc); border-left: 8px solid var(--tab); box-shadow: 0 1px 3px rgba(0,0,0,.1); transition: transform .12s ease; }
 .chr-div small { margin-left: auto; font-size: 13px; color: var(--d-gris4); }
@@ -232,7 +236,7 @@ body.student .seg-side { display: none; }
   .chr-binding { display: none; }
   .chr-left { border-radius: 16px 16px 0 0; padding-bottom: 0; gap: 0; }
   .chr-band { border-radius: 16px 16px 0 0; padding: 14px; }
-  .chr-dividers { flex-direction: row; overflow-x: auto; padding: 10px 10px 0; gap: 6px; }
+  .chr-dividers { flex-direction: row; flex-wrap: wrap; padding: 10px 10px 0; gap: 6px; }
   .chr-div { flex: none; border-left: 0; border-top: 6px solid var(--tab); border-radius: 10px 10px 0 0; padding: 8px 12px; font-size: 14px; }
   .chr-div:hover, .chr-div[aria-selected="true"] { transform: none; }
   .chr-div small { display: none; }
@@ -406,7 +410,7 @@ body.student .seg-side { display: none; }
 .chr-chaph { display: flex; align-items: center; gap: 8px; }
 .chr-chapt { appearance: none; border: 0; background: none; font: inherit; color: var(--d-noir); display: flex; align-items: baseline; gap: 10px; flex: 1; min-width: 0; text-align: left; padding: 6px 8px; margin-left: -8px; border-radius: 8px; cursor: pointer; }
 .chr-chapt:hover { background: var(--d-gris1); }
-.chr-chapt b { font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
+.chr-chapt b { font-size: 19px; font-weight: 700; overflow-wrap: break-word; min-width: 0; }
 .chr-chapt small { color: var(--d-gris4); white-space: nowrap; }
 .chr-chapx { color: var(--d-rot); font-weight: 700; transition: transform .15s ease; display: inline-block; }
 .chr-chap.is-open .chr-chapx { transform: rotate(90deg); }
@@ -452,3 +456,11 @@ body.student .seg-side { display: none; }
 .chr-flags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
 .chr-flag { font-size: 11px; font-weight: 700; color: var(--d-noir); background: var(--d-gris1); border-radius: 3px; padding: 1px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chr-flag.tag--gelb { background: var(--d-gelb); } .chr-flag.tag--gruen { background: var(--d-gruen); } .chr-flag.tag--blau { background: var(--d-blau); } .chr-flag.tag--pink { background: var(--d-pink); } .chr-flag.tag--orange { background: var(--d-orange); }
+
+/* téléphone : en-tête de cours sur 2 lignes (nom en entier, puis date et actions) */
+@media (max-width: 600px) {
+  .chr-chaph { flex-wrap: wrap; row-gap: 2px; }
+  .chr-chapt { flex: 1 1 calc(100% - 30px); flex-wrap: wrap; row-gap: 2px; }
+  .chr-chapt b { font-size: 17px; }
+  .chr-chaph .chr-mini { margin-left: auto; }
+}
