@@ -236,7 +236,7 @@ body.student .seg-side { display: none; }
   .chr-div { flex: none; border-left: 0; border-top: 6px solid var(--tab); border-radius: 10px 10px 0 0; padding: 8px 12px; font-size: 14px; }
   .chr-div:hover, .chr-div[aria-selected="true"] { transform: none; }
   .chr-div small { display: none; }
-  .chr-bacts { order: 3; padding: 6px 12px; }
+  .chr-left .chr-bacts { padding: 8px 12px 2px; }
   .chr-right { border-radius: 0 0 16px 16px; padding: 16px 14px 24px 28px; box-shadow: 0 6px 14px rgba(0,0,0,.12); }
   .chr-shelf { grid-template-columns: repeat(2, 1fr); gap: 18px 14px; }
   .chr-sheets { grid-template-columns: repeat(2, 1fr); gap: 14px; }
@@ -442,11 +442,9 @@ body.student .seg-side { display: none; }
 .chr-shit { appearance: none; border: 0; font: inherit; color: var(--d-noir); background: var(--d-blanc); border-radius: 8px; padding: 8px 12px; width: 100%; text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.08); overflow-wrap: anywhere; }
 .chr-shit:hover { box-shadow: 0 0 0 2px var(--d-gris3); }
 #chRes .chr-rpage small { display: block; }
-/* Options de la matière (v2.7) */
-.chr-bacts { flex-direction: column; align-items: stretch; gap: 6px; padding: 12px 16px 16px; }
-.chr-bacts .btn { justify-content: flex-start; }
-.chr-bacts .chr-mini { align-self: flex-start; }
-@media (max-width: 760px) { .chr-bacts { flex-direction: row; flex-wrap: wrap; } }
+/* Options de la matière (v2.8 : en haut, sous le titre de la matière) */
+.chr-left .chr-bacts { margin-top: 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 14px 4px; }
+.chr-bacts .btn { padding: 4px 10px; }
 /* Recherche dans une matière + étiquettes (v2.7) */
 .chr-right .chr-sbar { margin: 0 0 4px; }
 .chr-stags { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }

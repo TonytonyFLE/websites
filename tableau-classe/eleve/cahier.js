@@ -665,7 +665,7 @@ function newTtDlg() {
 
 /* --- Chapitres : 2e niveau dans « Mes pages » --- */
 let pendChap = null; // chapitre où ranger la prochaine page créée
-const CH_OPEN = new Set(), LOOSE = '__loose'; // chapitres dépliés : seulement pour la séance (tout replié par défaut, comme le site prof)
+const CH_OPEN = new Set(), LOOSE = '__loose', chOnly = id => { CH_OPEN.clear(); CH_OPEN.add(id); }; // chapitres dépliés : seulement pour la séance (tout replié par défaut, comme le site prof)
 function sortable(sel, onDrop, onChap) { // glisser-déposer (souris ; au doigt seulement par la poignée ⠿), même logique que le site prof
   root.addEventListener('pointerdown', e => {
     const it = e.target.closest(sel); if (!it || !root.contains(it) || e.button) return;
@@ -739,7 +739,7 @@ function chapDlg(f, c, then) {
     $('#chNext', body).onclick = () => { const d = nextLesson(f.id, td); if (d) { setD(d); $('#chE', body).textContent = ''; } else $('#chE', body).textContent = t('noNext'); };
     $('#chNo', body).onclick = () => { Dt.value = ''; };
     const ok = () => { const n = N.value.trim(); if (!n) { N.focus(); return; } const d = ISO_RE.test(Dt.value) ? Dt.value : '';
-      if (isNew) { const L = CH(f, true); if (!crsOf(f)) { A.closeDlg(); return; } c = { id: uid(), name: n.slice(0, 80) }; L.push(c); CH_OPEN.add(c.id); } else c.name = n.slice(0, 80);
+      if (isNew) { const L = CH(f, true); if (!crsOf(f)) { A.closeDlg(); return; } c = { id: uid(), name: n.slice(0, 80) }; L.push(c); chOnly(c.id); } else c.name = n.slice(0, 80);
       if (d) f.chd[c.id] = d; else delete f.chd[c.id];
       saveAll(); A.closeDlg(); if (then) then(c); else render(); };
     $('#chOk', body).onclick = ok; N.onkeydown = e => { if (e.key === 'Enter') ok(); }; N.focus(); N.select();
@@ -782,7 +782,7 @@ function vFolder() {
       return `<section class="chr-chap${op ? ' is-open' : ''}"><div class="chr-chaph" data-chdrop="${esc(id === LOOSE ? '' : id)}"${id === LOOSE ? '' : ` data-ch="${esc(id)}" data-tgt="1"`}>${id === LOOSE ? '' : `<span class="chr-grip" title="${esc(t('chapDrag'))}" aria-hidden="true">⠿</span>`}<button type="button" class="chr-chapt" data-chap="${esc(id)}" aria-expanded="${op}"><span class="chr-chapx">▸</span><b>${esc(name)}</b><small>${sub}${esc(t('nPages', { n: CP.length }))}</small></button>${extra}</div>
         ${op ? (CP.length ? `<div class="chr-sheets">${CP.map(p => sheet(p, P.indexOf(p))).join('')}</div>` : `<p class="chr-muted">${esc(t('chapEmpty'))}</p>`) : ''}</section>`; };
     body = A.openSpace ? `<p class="chr-hint">${esc(t('pagesHint'))}</p>
-      <div class="chr-row"><button type="button" class="btn btn--s" data-act="newPage">+ ${esc(t('newPage'))}</button><button type="button" class="btn btn--ghost btn--s" data-act="cAddChap">${esc(t('chapAdd'))}</button>${P.length && A.exportDlg ? `<button type="button" class="btn btn--ghost btn--s" data-act="exportPages">⇩ ${esc(t('exportPages'))}</button>` : ''}</div>
+      <div class="chr-row"><button type="button" class="btn btn--s" data-act="newPage">+ ${esc(t('newPage'))}</button><button type="button" class="btn btn--ghost btn--s" data-act="cAddChap">${esc(t('chapAdd'))}</button></div>
       ${!L.length ? `<div class="chr-sheets">${loose.map(p => sheet(p, P.indexOf(p))).join('')}</div>` : `<div class="chr-chaps">${L.map(c => sec(c.id, c.name, chd(f, c) ? `📅 ${esc(fmt(chd(f, c)).slice(0, 5))} · ` : '', P.filter(p => p.chap === c.id),
           `<button type="button" class="chr-mini" data-chapnew="${esc(c.id)}">+ ${esc(t('newPage'))}</button><button type="button" class="chr-sheet-m" data-chapm="${esc(c.id)}" aria-label="${esc(t('chapMenu'))}" title="${esc(t('chapMenu'))}">⋯</button>`)).join('')}
         ${sec(LOOSE, t('chapLoose'), '', loose, '')}</div><p class="lbl-s chr-draghint">${esc(t('chapDragHint'))}</p>`}`
@@ -803,12 +803,13 @@ function vFolder() {
   }
   root.innerHTML = shell(`<div class="chr-book">
     <aside class="chr-left"><div class="chr-band c-${f.color}"><span class="chr-cico">${ICO(f.icon || 'book-reading')}</span><b>${esc(f.name)}</b></div>
-      <div class="chr-dividers" role="tablist">${TABS.map(([k, l, ic], i) => `<button type="button" role="tab" class="chr-div d${i}" data-tab="${k}" aria-selected="${tab === k}"><span class="chr-ni">${ICO(ic)}</span><span>${esc(l)}</span><small>${esc(tabCount(f, k))}</small></button>`).join('')}</div>
       <div class="chr-bacts" role="group" aria-label="${esc(t('fOpts'))}">
         ${A.shareDlg ? `<button type="button" class="btn btn--ghost btn--s" data-act="fShare">${esc(t('fShare'))} ↗</button>` : ''}
         ${A.exportDlg ? `<button type="button" class="btn btn--ghost btn--s" data-act="exportPages">${esc(t('fExport'))} ↓</button>` : ''}
         ${A.openShareFile ? `<label class="btn btn--ghost btn--s" title="${esc(t('fImportHint'))}">${esc(t('fImport'))}<input type="file" accept=".didac,.json,application/json" hidden data-role="fimport"></label>` : ''}
-        <button type="button" class="btn btn--ghost btn--s" data-act="fEdit">✎ ${esc(t('fEdit'))}</button><button type="button" class="chr-mini" data-act="fArch">${esc(f.archived ? t('unarchive') : t('archive'))}</button></div></aside>
+        <button type="button" class="btn btn--ghost btn--s" data-act="fEdit">✎ ${esc(t('fEdit'))}</button><button type="button" class="chr-mini" data-act="fArch">${esc(f.archived ? t('unarchive') : t('archive'))}</button></div>
+      <div class="chr-dividers" role="tablist">${TABS.map(([k, l, ic], i) => `<button type="button" role="tab" class="chr-div d${i}" data-tab="${k}" aria-selected="${tab === k}"><span class="chr-ni">${ICO(ic)}</span><span>${esc(l)}</span><small>${esc(tabCount(f, k))}</small></button>`).join('')}</div>
+</aside>
     <span class="chr-binding" aria-hidden="true"></span>
     <section class="chr-right">${searchBar(f)}<div id="chHomeMain"${SQ.trim() || STAG ? ' hidden' : ''}><h2 class="chr-ptitle">${esc((TABS.find(x => x[0] === tab) || [])[1] || '')}</h2>${body}</div></section></div>`, t('shelf'));
   wire();
@@ -909,13 +910,13 @@ function openPage(f, pageId, tpl) {
     const P = pagesOf(f), blankFirst = P.length === 1 && !(P[0].widgets || []).length && !f.spaceUsed;
     let id = null; try { id = A.addPage(tplName(tpl), { bg: tpl.bg === 'image' ? 'blanc' : tpl.bg, book: tpl.book !== false, widgets: tplWidgets(tpl) }); } catch (e) { id = null; }
     if (id && blankFirst) { const S = A.state, i = S.pages.findIndex(p => p.id === P[0].id && !(p.widgets || []).length); if (i >= 0 && S.pages.length > 1) { S.pages.splice(i, 1); if (A.save) A.save(); } }
-    if (id && pendChap) { setChap(f, id, pendChap); CH_OPEN.add(pendChap); } pendChap = null;
+    if (id && pendChap) { setChap(f, id, pendChap); chOnly(pendChap); } pendChap = null;
     if (id) A.goPage(id); f.spaceUsed = true; save(); show(false); return;
   }
   if (!A.openSpace || !A.openSpace({ id: f.id, name: f.name })) return;
   if (pageId) A.goPage(pageId);
   else { const P = pagesOf(f); const blankFirst = P.length === 1 && !(P[0].widgets || []).length && !f.spaceUsed;
-    if (!blankFirst) { const id = A.addPage(''); if (pendChap) { setChap(f, id, pendChap); CH_OPEN.add(pendChap); } A.goPage(id); } else if (pendChap && P[0]) setChap(f, P[0].id, pendChap); pendChap = null; f.spaceUsed = true; save(); }
+    if (!blankFirst) { const id = A.addPage(''); if (pendChap) { setChap(f, id, pendChap); chOnly(pendChap); } A.goPage(id); } else if (pendChap && P[0]) setChap(f, P[0].id, pendChap); pendChap = null; f.spaceUsed = true; save(); }
   show(false);
 }
 function folderDlg(f) {
@@ -1179,9 +1180,9 @@ function wire() {
     if (d.todo) { const x = D.todo.find(z => z.id === d.todo); if (x) todoDlg(x); return; }
     if (d.rpage) { const [fi, pi] = d.rpage.split('|'), ff = folder(fi); if (ff) openPage(ff, pi); return; }
     if (d.pmenu) { pageMenu(folder(view.id), d.pmenu); return; }
-    if (d.chap) { const f = folder(view.id), id = d.chap; if (f) { CH_OPEN.has(id) ? CH_OPEN.delete(id) : CH_OPEN.add(id); render(); } return; }
+    if (d.chap) { const f = folder(view.id), id = d.chap; if (f) { const was = CH_OPEN.has(id); CH_OPEN.clear(); if (!was) CH_OPEN.add(id); render(); const el = root.querySelector(`[data-chap="${CSS.escape(id)}"]`); if (el && !was) el.scrollIntoView({ block: 'nearest' }); } return; }
     if (d.openchap) { const [fi, ci] = d.openchap.split('|'), ff = folder(fi), c = ff && CH(ff).find(x => x.id === ci); if (!c) return;
-      CH_OPEN.add(c.id); go({ v: 'folder', id: fi, tab: 'pages' }); const el = root.querySelector(`[data-chap="${CSS.escape(ci)}"]`); if (el) { el.scrollIntoView({ block: 'start' }); el.focus(); } return; }
+      chOnly(c.id); go({ v: 'folder', id: fi, tab: 'pages' }); const el = root.querySelector(`[data-chap="${CSS.escape(ci)}"]`); if (el) { el.scrollIntoView({ block: 'start' }); el.focus(); } return; }
     if (d.chapm) { chapMenu(folder(view.id), d.chapm); return; }
     if (d.chapnew) { const f = folder(view.id); if (!f) return; pendChap = d.chapnew; if (tplOk()) tplDlg(f); else openPage(f, null); return; }
     if (d.page) { openPage(folder(view.id), d.page); return; }
