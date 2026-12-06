@@ -519,3 +519,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.74.1 (6.12.2026)
 - DidacApp expose shareDlg(courseId, pre) et openShareFile(file, intoCourseId) pour Mon cahier (partager / importer dans une matière de l’élève).
+
+## v1.80.1 (6.12.2026)
+- Bandeau du haut toujours fixe sur le site prof (Tony : le masquage auto cachait le contenu et cassait le rythme). Épingle et bouton ⌃ retirés. La barre d’outils du bas garde son masquage auto.

@@ -5704,7 +5704,7 @@ function applyDock() {
 /* même chose pour le bandeau supérieur : il remonte après 10 s et revient quand on approche du haut de l'écran.
    Épingle propre au bandeau (S.topAuto). Jamais sur la page élève. */
 let topIdle = null;
-const topAutoOn = () => S.topAuto !== false && !STUDENT && !STUDENT_PAGE && !HOME && !document.body.classList.contains('prof-open'); // accueil et espace prof : bandeau fixe, la mise en page reste intacte
+const topAutoOn = () => false; // v1.80.1 (Tony) : bandeau toujours fixe, le masquage auto cachait le contenu et cassait le rythme
 function topWake() {
   clearTimeout(topIdle); document.body.classList.remove('top-away');
   if (topAutoOn()) topIdle = setTimeout(topSleep, 10000);
@@ -5721,7 +5721,7 @@ document.addEventListener('pointerdown', e => { if (!topAutoOn()) return; const 
 document.addEventListener('keydown', e => { if (topAutoOn() && e.key === 'Tab') topWake(); });
 document.addEventListener('click', e => { if ((document.body.classList.contains('top-away') || Date.now() - topWokeAt < 800) && e.target.closest && e.target.closest('.top')) { e.preventDefault(); e.stopPropagation(); topWake(); } }, true);
 function applyTop() {
-  if (STUDENT || STUDENT_PAGE) { const p = $('#topPin'); if (p) p.remove(); clearTimeout(topIdle); topIdle = null; document.body.classList.remove('top-auto', 'top-away'); return; }
+  if (STUDENT || STUDENT_PAGE || !topAutoOn()) { ['#topPin', '#topHide'].forEach(x => { const p = $(x); if (p) p.remove(); }); clearTimeout(topIdle); topIdle = null; document.body.classList.remove('top-auto', 'top-away'); return; }
   const box = document.querySelector('.top-actions'); if (!box) return;
   let b = $('#topPin');
   if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'topPin'; b.className = 'top-btn top-pin'; b.onclick = () => { S.topAuto = S.topAuto === false; save(); applyTop(); }; box.insertBefore(b, box.firstChild); }
