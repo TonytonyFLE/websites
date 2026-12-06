@@ -442,3 +442,15 @@ body.student .seg-side { display: none; }
 .chr-shit { appearance: none; border: 0; font: inherit; color: var(--d-noir); background: var(--d-blanc); border-radius: 8px; padding: 8px 12px; width: 100%; text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.08); overflow-wrap: anywhere; }
 .chr-shit:hover { box-shadow: 0 0 0 2px var(--d-gris3); }
 #chRes .chr-rpage small { display: block; }
+/* Options de la matière (v2.7) */
+.chr-bacts { flex-direction: column; align-items: stretch; gap: 6px; padding: 12px 16px 16px; }
+.chr-bacts .btn { justify-content: flex-start; }
+.chr-bacts .chr-mini { align-self: flex-start; }
+@media (max-width: 760px) { .chr-bacts { flex-direction: row; flex-wrap: wrap; } }
+/* Recherche dans une matière + étiquettes (v2.7) */
+.chr-right .chr-sbar { margin: 0 0 4px; }
+.chr-stags { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }
+.chr-stags .tag[aria-pressed="true"] { border-color: var(--d-noir); }
+.chr-flags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+.chr-flag { font-size: 11px; font-weight: 700; color: var(--d-noir); background: var(--d-gris1); border-radius: 3px; padding: 1px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chr-flag.tag--gelb { background: var(--d-gelb); } .chr-flag.tag--gruen { background: var(--d-gruen); } .chr-flag.tag--blau { background: var(--d-blau); } .chr-flag.tag--pink { background: var(--d-pink); } .chr-flag.tag--orange { background: var(--d-orange); }

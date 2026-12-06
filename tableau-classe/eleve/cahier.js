@@ -108,6 +108,14 @@ Object.assign(I.fr, {"sPh": "Rechercher dans mes pages, cours, fiches, devoirs�
 Object.assign(I.de, {"sPh": "In meinen Seiten, Lektionen, Karten, Aufgaben suchen…", "sLbl": "Suchen", "sRes": "{n} Ergebnis(se)", "sClear": "Löschen", "sNone": "Nichts gefunden. Versuche ein anderes Wort.", "sCours": "Lektionen"});
 Object.assign(I.it, {"sPh": "Cerca nelle mie pagine, lezioni, carte, compiti…", "sLbl": "Cerca", "sRes": "{n} risultato/i", "sClear": "Cancella", "sNone": "Niente trovato. Prova un’altra parola.", "sCours": "Lezioni"});
 Object.assign(I.en, {"sPh": "Search my pages, lessons, cards, homework…", "sLbl": "Search", "sRes": "{n} result(s)", "sClear": "Clear", "sNone": "Nothing found. Try another word.", "sCours": "Lessons"});
+Object.assign(I.fr, {"fOpts": "Options de la matière", "fShare": "Partager", "fExport": "Exporter", "fImport": "Importer", "fImportHint": "Ajouter à cette matière les pages d’un fichier partagé (par un camarade ou ton prof)", "fEdit": "Modifier la matière"});
+Object.assign(I.de, {"fOpts": "Optionen des Fachs", "fShare": "Teilen", "fExport": "Exportieren", "fImport": "Importieren", "fImportHint": "Seiten aus einer geteilten Datei (von Mitschülern oder deiner Lehrperson) zu diesem Fach hinzufügen", "fEdit": "Fach bearbeiten"});
+Object.assign(I.it, {"fOpts": "Opzioni della materia", "fShare": "Condividi", "fExport": "Esporta", "fImport": "Importa", "fImportHint": "Aggiungi a questa materia le pagine di un file condiviso (di un compagno o del docente)", "fEdit": "Modifica la materia"});
+Object.assign(I.en, {"fOpts": "Subject options", "fShare": "Share", "fExport": "Export", "fImport": "Import", "fImportHint": "Add the pages of a shared file (from a classmate or your teacher) to this subject", "fEdit": "Edit the subject"});
+Object.assign(I.fr, {"sPhF": "Rechercher dans {n}…", "tagsLbl": "Étiquettes", "tagsPh": "ex. test, vocabulaire, à revoir (séparées par des virgules)"});
+Object.assign(I.de, {"sPhF": "In {n} suchen…", "tagsLbl": "Etiketten", "tagsPh": "z. B. Test, Wortschatz, wiederholen (mit Kommas getrennt)"});
+Object.assign(I.it, {"sPhF": "Cerca in {n}…", "tagsLbl": "Etichette", "tagsPh": "es. verifica, vocabolario, da ripassare (separate da virgole)"});
+Object.assign(I.en, {"sPhF": "Search in {n}…", "tagsLbl": "Tags", "tagsPh": "e.g. test, vocabulary, to review (separated by commas)"});
 // Appellations communes avec le site prof (Tony, 6.12.2026) : Matière > Cours > Page
 Object.assign(I.fr, {"chapDrag": "Glisser pour déplacer le cours", "chapDragHint": "Astuce : glisse une page sur un cours pour l’y ranger, et un cours par ⠿ pour changer l’ordre.", "agLessons": "Horaire du jour", "chapAg": "Mes cours du jour", "chapAdd": "+ Cours", "chapNew": "Nouveau cours", "chapMenu": "Options du cours", "chapEmpty": "Pas encore de page dans ce cours.", "chapDel": "Supprimer le cours", "chapDelQ": "Supprimer le cours « {n} » ? Ses pages restent dans la matière.", "chapMove": "Ranger dans un cours", "chapLoose": "Sans cours", "nextLesson": "→ Pour le prochain cours de cette matière", "pickBook": "Choisis d’abord une matière.", "shelf": "Mes matières", "helloSub": "Choisis une matière : écris, dessine, révise.", "newBook": "Nouvelle matière", "profHint": "Les leçons que ton prof t’a envoyées. Range-les dans cette matière.", "icon": "Image de la matière", "seqLinked": "Leçons du prof dans cette matière", "addFolder": "+ Matière", "noFolder": "Crée ta première matière : français, maths, allemand…", "folders": "Mes matières", "folderOf": "Matière", "folderCreate": "Créer la matière « {n} »", "folderLink": "Ranger dans une matière existante", "folderNone": "Pas de matière", "folderQ": "La matière « {n} » n’est pas encore dans ton cahier."});
 Object.assign(I.de, {"chapDrag": "Ziehen, um die Lektion zu verschieben", "chapDragHint": "Tipp: Ziehe eine Seite auf eine Lektion, um sie dort abzulegen, und eine Lektion an ⠿, um die Reihenfolge zu ändern.", "agLessons": "Stundenplan heute", "chapAg": "Meine Lektionen heute", "chapAdd": "+ Lektion", "chapNew": "Neue Lektion", "chapMenu": "Lektionsoptionen", "chapEmpty": "Noch keine Seite in dieser Lektion.", "chapDel": "Lektion löschen", "chapDelQ": "Lektion «{n}» löschen? Die Seiten bleiben im Fach.", "chapMove": "In eine Lektion legen", "chapLoose": "Ohne Lektion", "nextLesson": "→ Für die nächste Lektion dieses Fachs", "pickBook": "Wähle zuerst ein Fach.", "shelf": "Meine Fächer", "helloSub": "Wähle ein Fach: schreiben, zeichnen, lernen.", "newBook": "Neues Fach", "profHint": "Material, das dir deine Lehrperson geschickt hat. Lege es in dieses Fach.", "icon": "Bild des Fachs", "seqLinked": "Von der Lehrperson in diesem Fach", "addFolder": "+ Fach", "noFolder": "Erstelle dein erstes Fach: Französisch, Mathe, Deutsch…", "folders": "Meine Fächer", "folderOf": "Fach", "folderCreate": "Fach «{n}» erstellen", "folderLink": "In ein bestehendes Fach legen", "folderNone": "Kein Fach", "folderQ": "Das Fach «{n}» ist noch nicht in deinem Heft."});
@@ -283,7 +291,7 @@ function mount() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && prof && K && D) persist(); });
 }
 function show(on) { root.hidden = !on; document.body.classList.toggle('chr-on', on); homeBtn(); if (on) render(); }
-const go = v => { view = v; render(); root.scrollTop = 0; };
+const go = v => { if (v.v !== view.v || v.id !== view.id) { SQ = ''; STAG = ''; } view = v; render(); root.scrollTop = 0; };
 
 function shell(inner, back) {
   const nav = [['home', t('shelf'), 'book-reading'], ['week', t('week'), 'blank-calendar'], ['agenda', t('agenda'), 'check-square']];
@@ -328,8 +336,7 @@ function vHome() {
   root.innerHTML = shell(`<div class="chr-home">
     <div class="chr-main">
       <header class="chr-hello"><h1>${esc(t('hello'))}</h1><p>${esc(t('helloSub'))}</p></header>
-      <div class="chr-sbar"><span class="chr-sico" aria-hidden="true">🔍</span><input class="inp chr-sq" type="search" id="chQ" value="${esc(SQ)}" placeholder="${esc(t('sPh'))}" aria-label="${esc(t('sLbl'))}" autocomplete="off"></div>
-      <div id="chRes"${SQ.trim() ? '' : ' hidden'}>${SQ.trim() ? searchRes() : ''}</div><div id="chHomeMain"${SQ.trim() ? ' hidden' : ''}>
+      ${searchBar(null)}<div id="chHomeMain"${SQ.trim() || STAG ? ' hidden' : ''}>
       <h2 class="chr-h2">${esc(t('shelf'))}</h2>
       <div class="chr-shelf">${act.map(cover).join('')}
         <button type="button" class="chr-cover chr-cover--new" data-act="addFolder"><span class="chr-plus">+</span><b>${esc(t('newBook'))}</b></button></div>
@@ -353,37 +360,68 @@ function vHome() {
   wire();
 }
 /* --- Recherche (comme sur le site prof) : pages, cours, fiches, à faire, brouillons, leçons du prof --- */
-let SQ = '';
+let SQ = '', STAG = '';
+/* étiquettes : même format que le site prof (page.tags = noms ; state.tags = [{ n, c }] pour les couleurs) */
+const TAG_COLS = ['gelb', 'gruen', 'blau', 'pink', 'orange', 'gris1'];
+const tagHash = x => { let h = 0; for (const ch of fold(x)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return TAG_COLS[h % 5]; };
+const pgTags = p => Array.isArray(p.tags) ? p.tags.filter(x => typeof x === 'string' && x) : [];
+function tagDB() { const S = A.state; if (!S) return []; if (!Array.isArray(S.tags)) S.tags = []; return S.tags.filter(x => x && typeof x.n === 'string'); }
+const tagCol = x => { const d = tagDB().find(y => fold(y.n) === fold(x)); return 'tag--' + (d && TAG_COLS.includes(d.c) ? d.c : tagHash(x)); };
+const parseTags = v => { const out = []; String(v || '').split(/[,;#\n]/).map(x => x.trim().replace(/\s+/g, ' ').slice(0, 30)).filter(Boolean).forEach(x => { if (!out.some(y => fold(y) === fold(x)) && out.length < 12) out.push(x); }); return out; };
+const tagFlags = p => { const L = pgTags(p); return L.length ? `<span class="chr-flags">${L.slice(0, 3).map(x => `<span class="chr-flag ${tagCol(x)}">${esc(x)}</span>`).join('')}${L.length > 3 ? `<span class="chr-flag">+${L.length - 3}</span>` : ''}</span>` : ''; };
+const scopePages = only => (only ? [only] : D.folders).flatMap(f => pagesOf(f));
+function searchBar(only) {
+  const m = new Map(); scopePages(only).forEach(p => pgTags(p).forEach(x => { const k = fold(x), o = m.get(k); if (o) o[1]++; else m.set(k, [x, 1]); }));
+  const T2 = [...m.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const on = !!(SQ.trim() || STAG);
+  return `<div class="chr-sbar"><span class="chr-sico" aria-hidden="true">🔍</span><input class="inp chr-sq" type="search" id="chQ" value="${esc(SQ)}" placeholder="${esc(t(only ? 'sPhF' : 'sPh', { n: only ? only.name : '' }))}" aria-label="${esc(t('sLbl'))}" autocomplete="off"></div>
+    ${T2.length ? `<div class="chr-stags" role="group" aria-label="${esc(t('tagsLbl'))}">${T2.slice(0, 24).map(([x, n]) => `<button type="button" class="tag ${tagCol(x)}" data-stag="${esc(x)}" aria-pressed="${fold(x) === fold(STAG)}">${esc(x)} <small>${n}</small></button>`).join('')}</div>` : ''}
+    <div id="chRes"${on ? '' : ' hidden'}>${on ? searchRes(only) : ''}</div>`;
+}
+function tagsDlg(f, pid) {
+  const pg = pageById(pid); if (!pg) return; const all = tagDB().map(x => x.n).concat(scopePages(null).flatMap(pgTags)).filter((x, i, a) => a.findIndex(y => fold(y) === fold(x)) === i);
+  A.openDlg(`<h2>${esc(t('tagsLbl'))}</h2><label class="field"><span>${esc(pg.name || t('newPage'))}</span><input class="inp" id="tgIn" value="${esc(pgTags(pg).join(', '))}" placeholder="${esc(t('tagsPh'))}"></label>
+    ${all.length ? `<div class="chr-stags">${all.slice(0, 40).map(x => `<button type="button" class="tag ${tagCol(x)}" data-tg="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
+    <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${esc(t('cancel'))}</button><button class="btn" id="tgOk">${esc(t('save'))}</button></div>`, body => {
+    const I2 = $('#tgIn', body);
+    body.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => { const L = parseTags(I2.value), x = b.dataset.tg, k = L.findIndex(y => fold(y) === fold(x)); if (k >= 0) L.splice(k, 1); else L.push(x); I2.value = L.join(', '); });
+    const ok = () => { const L = parseTags(I2.value); if (L.length) pg.tags = L; else delete pg.tags;
+      const S = A.state; if (!Array.isArray(S.tags)) S.tags = []; L.forEach(x => { if (!S.tags.some(y => fold(y.n) === fold(x))) S.tags.push({ n: x, c: tagHash(x) }); });
+      A.closeDlg(); saveAll(); render(); };
+    $('#tgOk', body).onclick = ok; I2.onkeydown = e => { if (e.key === 'Enter') ok(); }; I2.focus();
+  });
+}
 const fold = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const ptext = p => { const out = [p.name].concat(Array.isArray(p.tags) ? p.tags : []);
   (p.widgets || []).forEach(w => { const st = w.state || {}; out.push(st.title, st.text, st.label, typeof st.html === 'string' && st.html.replace(/<[^>]+>/g, ' ')); (st.items || []).forEach(it => it && out.push(it.t)); });
   return fold(out.filter(x => typeof x === 'string').join(' ')); };
-function searchRes() {
-  const W = fold(SQ).split(/\s+/).filter(Boolean); if (!W.length) return '';
+function searchRes(only) {
+  const W = fold(SQ).split(/\s+/).filter(Boolean), tg = fold(STAG); if (!W.length && !tg) return '';
   const hit = txt => { const f = fold(txt); return W.every(w => f.includes(w)); };
   const snip = (txt, n = 90) => { const s0 = String(txt || '').replace(/\s+/g, ' ').trim(), i = Math.max(0, fold(s0).indexOf(W[0]) - 30); return (i ? '…' : '') + s0.slice(i, i + n) + (s0.length > i + n ? '…' : ''); };
-  const act = D.folders.filter(f => !f.archived).concat(D.folders.filter(f => f.archived)), P = [], C = [], K = [], N = [];
+  const act = only ? [only] : D.folders.filter(f => !f.archived).concat(D.folders.filter(f => f.archived)), P = [], C = [], K = [], N = [];
   act.forEach(f => {
-    pagesOf(f).forEach(p => { if (W.every(w => ptext(p).includes(w))) P.push({ p, f }); });
+    pagesOf(f).forEach(p => { if ((!tg || pgTags(p).some(x => fold(x) === tg)) && W.every(w => ptext(p).includes(w))) P.push({ p, f }); });
+    if (tg) return;
     CH(f).forEach(c => { if (hit(c.name)) C.push({ f, c }); });
     f.decks.forEach(k => k.cards.forEach(cd => { if (hit(cd.q + ' ' + cd.a + ' ' + k.name)) K.push({ f, k, cd }); }));
     if (f.notes && hit(f.notes)) N.push(f);
   });
-  const TD = D.todo.filter(x => hit(x.title + ' ' + x.notes));
-  const SQs = seqCourses().filter(c => hit(seqName(c)) || (A.state.pages || []).some(p => p.course === c.id && W.every(w => ptext(p).includes(w))));
+  const TD = tg ? [] : D.todo.filter(x => (!only || x.folder === only.id) && hit(x.title + ' ' + x.notes));
+  const SQs = tg ? [] : seqCourses().filter(c => !only || only.seqs.includes(c.id)).filter(c => hit(seqName(c)) || (A.state.pages || []).some(p => p.course === c.id && W.every(w => ptext(p).includes(w))));
   const n = P.length + C.length + K.length + N.length + TD.length + SQs.length;
   const where = f => `<span class="chr-rbook c-${esc(f.color)}">${esc(f.name)}</span>`;
   const grp = (title, body) => `<h3 class="chr-sh3">${esc(title)}</h3>${body}`;
   return `<div class="chr-row chr-h2row"><h2 class="chr-h2">${esc(t('sRes', { n }))}</h2><button type="button" class="chr-link" data-sclear="1">✕ ${esc(t('sClear'))}</button></div>
     ${!n ? `<p class="chr-muted">${esc(t('sNone'))}</p>` : ''}
-    ${P.length ? grp(t('tPages'), `<div class="chr-recent">${P.slice(0, 40).map(({ p, f }) => { const h = chapOf(f, p.id); return `<button type="button" class="chr-rpage" data-rpage="${esc(f.id)}|${esc(p.id)}">${pagePrev(p)}<b>${esc(p.name || t('newPage'))}</b>${where(f)}${h ? `<small class="chr-muted">› ${esc(h.name)}</small>` : ''}</button>`; }).join('')}</div>`) : ''}
+    ${P.length ? grp(t('tPages'), `<div class="chr-recent">${P.slice(0, 40).map(({ p, f }) => { const h = chapOf(f, p.id); return `<button type="button" class="chr-rpage" data-rpage="${esc(f.id)}|${esc(p.id)}">${pagePrev(p)}<b>${esc(p.name || t('newPage'))}</b>${only ? '' : where(f)}${h ? `<small class="chr-muted">› ${esc(h.name)}</small>` : ''}${tagFlags(p)}</button>`; }).join('')}</div>`) : ''}
     ${C.length ? grp(t('sCours'), `<div class="chr-chlinks">${C.slice(0, 30).map(chapChip).join('')}</div>`) : ''}
     ${K.length ? grp(t('tCards'), `<ul class="chr-slist">${K.slice(0, 40).map(({ f, k, cd }) => `<li><button type="button" class="chr-shit" data-sdeck="${esc(f.id)}|${esc(k.id)}"><b>${esc(cd.q)}</b> <span>→ ${esc(cd.a)}</span>${where(f)}<small class="chr-muted">${esc(k.name)}</small></button></li>`).join('')}</ul>`) : ''}
     ${TD.length ? grp(t('todoT'), `<ul class="chr-todos">${TD.slice(0, 30).map(x => todoLi(x, true)).join('')}</ul>`) : ''}
     ${N.length ? grp(t('tNotes'), `<ul class="chr-slist">${N.map(f => `<li><button type="button" class="chr-shit" data-snotes="${esc(f.id)}">${where(f)}<span>${esc(snip(f.notes))}</span></button></li>`).join('')}</ul>`) : ''}
     ${SQs.length ? grp(t('seqs'), `<div class="chr-mail">${SQs.map(c => `<button type="button" class="chr-letter" data-seq="${esc(c.id)}"><span class="chr-cico">${ICO('mail-send-envelope')}</span><b>${esc(seqName(c))}</b></button>`).join('')}</div>`) : ''}`;
 }
-function searchRefresh() { const r = $('#chRes', root), m = $('#chHomeMain', root); if (!r || !m) return; const on = !!SQ.trim(); r.hidden = !on; m.hidden = on; r.innerHTML = on ? searchRes() : ''; }
+function searchRefresh() { const r = $('#chRes', root), m = $('#chHomeMain', root); if (!r || !m) return; const on = !!(SQ.trim() || STAG); r.hidden = !on; m.hidden = on; r.innerHTML = on ? searchRes(view.v === 'folder' ? folder(view.id) : null) : ''; }
 const itemLi = it => {
   const f = it.folder && folder(it.folder);
   return `<li class="chr-it ${it.isRdv ? 'is-rdv' : it.type === 'autre' ? 'is-autre' : 'c-' + (f ? f.color : 'gris1')}" ${f ? `data-folder="${esc(f.id)}"` : ''}>
@@ -659,6 +697,7 @@ function dndInit() {
     moveIn(L, a, b, after); chapSort(f); saveAll(); render(); });
 }
 const crsOf = f => { const sp = spaceOf(f); return sp && A.state ? A.state.courses.find(c => c.id === sp.courseId) : null; };
+const ensureCrs = f => crsOf(f) || (A.openSpace && A.openSpace({ id: f.id, name: f.name }) ? crsOf(f) : null);
 const saveAll = () => { if (A.save) A.save(); save(); };
 function CH(f, make) { // chapitres du cahier = course.chaps de son espace (même format que le site prof : page.chap = id)
   let c = crsOf(f); if (!c && make && A.openSpace) { A.openSpace({ id: f.id, name: f.name }); c = crsOf(f); }
@@ -674,7 +713,7 @@ function CH(f, make) { // chapitres du cahier = course.chaps de son espace (mêm
 const chd = (f, c) => (f.chd || {})[c.id] || '';
 const pageById = pid => A.state && A.state.pages.find(q => q.id === pid);
 const chapOf = (f, pid) => { const q = pageById(pid); return q && q.chap ? CH(f).find(c => c.id === q.chap) : null; };
-const sheet = (p, i) => `<div class="chr-sheetw" data-pid="${esc(p.id)}" data-tgt="1"><button type="button" class="chr-sheet" data-page="${esc(p.id)}"><b>${esc(p.name || t('pageN', { n: i + 1 }))}</b>${pagePrev(p)}</button><button type="button" class="chr-sheet-m" data-pmenu="${esc(p.id)}" title="${esc(t('pMenu'))}" aria-label="${esc(t('pMenu'))}">⋯</button></div>`;
+const sheet = (p, i) => `<div class="chr-sheetw" data-pid="${esc(p.id)}" data-tgt="1"><button type="button" class="chr-sheet" data-page="${esc(p.id)}"><b>${esc(p.name || t('pageN', { n: i + 1 }))}</b>${pagePrev(p)}${tagFlags(p)}</button><button type="button" class="chr-sheet-m" data-pmenu="${esc(p.id)}" title="${esc(t('pMenu'))}" aria-label="${esc(t('pMenu'))}">⋯</button></div>`;
 function chapSort(f) { // même règle que le site prof : chapitre par chapitre, puis les pages sans chapitre (Précédente/Suivante, export)
   const S = A.state, sp = spaceOf(f); if (!S || !sp) return;
   const idx = [], P = []; S.pages.forEach((p, i) => { if (p.course === sp.courseId) { idx.push(i); P.push(p); } });
@@ -765,9 +804,13 @@ function vFolder() {
   root.innerHTML = shell(`<div class="chr-book">
     <aside class="chr-left"><div class="chr-band c-${f.color}"><span class="chr-cico">${ICO(f.icon || 'book-reading')}</span><b>${esc(f.name)}</b></div>
       <div class="chr-dividers" role="tablist">${TABS.map(([k, l, ic], i) => `<button type="button" role="tab" class="chr-div d${i}" data-tab="${k}" aria-selected="${tab === k}"><span class="chr-ni">${ICO(ic)}</span><span>${esc(l)}</span><small>${esc(tabCount(f, k))}</small></button>`).join('')}</div>
-      <span class="chr-bacts"><button type="button" class="chr-mini" data-act="fEdit">✎ ${esc(t('edit'))}</button><button type="button" class="chr-mini" data-act="fArch">${esc(f.archived ? t('unarchive') : t('archive'))}</button></span></aside>
+      <div class="chr-bacts" role="group" aria-label="${esc(t('fOpts'))}">
+        ${A.shareDlg ? `<button type="button" class="btn btn--ghost btn--s" data-act="fShare">${esc(t('fShare'))} ↗</button>` : ''}
+        ${A.exportDlg ? `<button type="button" class="btn btn--ghost btn--s" data-act="exportPages">${esc(t('fExport'))} ↓</button>` : ''}
+        ${A.openShareFile ? `<label class="btn btn--ghost btn--s" title="${esc(t('fImportHint'))}">${esc(t('fImport'))}<input type="file" accept=".didac,.json,application/json" hidden data-role="fimport"></label>` : ''}
+        <button type="button" class="btn btn--ghost btn--s" data-act="fEdit">✎ ${esc(t('fEdit'))}</button><button type="button" class="chr-mini" data-act="fArch">${esc(f.archived ? t('unarchive') : t('archive'))}</button></div></aside>
     <span class="chr-binding" aria-hidden="true"></span>
-    <section class="chr-right"><h2 class="chr-ptitle">${esc((TABS.find(x => x[0] === tab) || [])[1] || '')}</h2>${body}</section></div>`, t('shelf'));
+    <section class="chr-right">${searchBar(f)}<div id="chHomeMain"${SQ.trim() || STAG ? ' hidden' : ''}><h2 class="chr-ptitle">${esc((TABS.find(x => x[0] === tab) || [])[1] || '')}</h2>${body}</div></section></div>`, t('shelf'));
   wire();
   const ta = $('#chNotes', root); if (ta) ta.addEventListener('input', () => { f.notes = ta.value.slice(0, 100000); save(); });
 }
@@ -856,9 +899,9 @@ function saveTpl(pid) {
   });
 }
 function pageMenu(f, pid) {
-  A.openDlg(`<h2>${esc(t('pMenu'))}</h2><div class="chr-pmenu"><button class="btn btn--ghost" data-m="move">${esc(t('chapMove'))}</button>${tplOk() ? `<button class="btn btn--ghost" data-m="apply">${esc(t('tplApply'))}</button><button class="btn btn--ghost" data-m="save">${esc(t('tplSave'))}</button>` : ''}</div>
+  A.openDlg(`<h2>${esc(t('pMenu'))}</h2><div class="chr-pmenu"><button class="btn btn--ghost" data-m="move">${esc(t('chapMove'))}</button><button class="btn btn--ghost" data-m="tags">🏷 ${esc(t('tagsLbl'))}</button>${tplOk() ? `<button class="btn btn--ghost" data-m="apply">${esc(t('tplApply'))}</button><button class="btn btn--ghost" data-m="save">${esc(t('tplSave'))}</button>` : ''}</div>
     <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${esc(t('close'))}</button></div>`, body => {
-    body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { A.closeDlg(); if (b.dataset.m === 'move') moveDlg(f, pid); else if (b.dataset.m === 'apply') tplDlg(f, pid); else saveTpl(pid); });
+    body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { A.closeDlg(); if (b.dataset.m === 'move') moveDlg(f, pid); else if (b.dataset.m === 'tags') tagsDlg(f, pid); else if (b.dataset.m === 'apply') tplDlg(f, pid); else saveTpl(pid); });
   });
 }
 function openPage(f, pageId, tpl) {
@@ -1106,10 +1149,12 @@ async function importFile(file) {
 }
 function wire() {
   root.onchange = e => { if (e.target.dataset && e.target.dataset.tdone) { const x = D && D.todo.find(z => z.id === e.target.dataset.tdone); if (x) { x.done = e.target.checked; save(); render(); } return; }
-    if (e.target.dataset && e.target.dataset.role === 'impfile') { const f = e.target.files[0]; e.target.value = ''; importFile(f); } };
+    if (e.target.dataset && e.target.dataset.role === 'impfile') { const f = e.target.files[0]; e.target.value = ''; importFile(f); }
+    if (e.target.dataset && e.target.dataset.role === 'fimport') { const fl = e.target.files[0], f = view.id && folder(view.id); e.target.value = ''; if (!fl || !f) return; const c = ensureCrs(f); if (!c) return;
+      Promise.resolve(A.openShareFile(fl, c.id)).catch(err => console.warn(err)).then(() => { f.spaceUsed = true; save(); show(true); }); } };
   root.oninput = e => { if (e.target.id === 'chQ') { SQ = e.target.value.slice(0, 120); searchRefresh(); } };
   root.onkeydown = e => { if (e.target.id === 'chQ') { if (e.key === 'Enter') { const f = root.querySelector('#chRes [data-rpage], #chRes [data-openchap], #chRes [data-sdeck], #chRes [data-todo], #chRes [data-snotes], #chRes [data-seq]'); if (f) { e.preventDefault(); f.click(); } }
-      if (e.key === 'Escape' && SQ) { e.preventDefault(); SQ = ''; e.target.value = ''; searchRefresh(); } return; }
+      if (e.key === 'Escape' && (SQ || STAG)) { e.preventDefault(); SQ = ''; STAG = ''; e.target.value = ''; root.querySelectorAll('[data-stag]').forEach(b => b.setAttribute('aria-pressed', 'false')); searchRefresh(); } return; }
     if (e.key === 'Enter' && e.target.dataset && e.target.dataset.edit) e.target.click(); };
   root.onclick = e => {
     if (!D) return; // écran de connexion : ses boutons ont leurs propres actions
@@ -1121,7 +1166,8 @@ function wire() {
     if (d.dpick) { dayPick = +d.dpick; render(); return; }
     if (d.back) { if (view.v === 'play') { P = null; go({ v: 'deck', id: view.id, deck: view.deck }); } else if (view.v === 'deck') go({ v: 'folder', id: view.id, tab: 'cards' }); else go({ v: 'home' }); return; }
     if (d.seq) { openSeq(d.seq); return; }
-    if (d.sclear) { SQ = ''; const q = $('#chQ', root); if (q) { q.value = ''; q.focus(); } searchRefresh(); return; }
+    if (d.stag !== undefined) { STAG = fold(STAG) === fold(d.stag) ? '' : d.stag; root.querySelectorAll('[data-stag]').forEach(b => b.setAttribute('aria-pressed', String(fold(b.dataset.stag) === fold(STAG)))); searchRefresh(); return; }
+    if (d.sclear) { SQ = ''; STAG = ''; root.querySelectorAll('[data-stag]').forEach(b => b.setAttribute('aria-pressed', 'false')); const q = $('#chQ', root); if (q) { q.value = ''; q.focus(); } searchRefresh(); return; }
     if (d.sdeck) { const [fi, ki] = d.sdeck.split('|'); go({ v: 'deck', id: fi, deck: ki }); return; }
     if (d.snotes) { go({ v: 'folder', id: d.snotes, tab: 'notes' }); return; }
     if (d.edit) { const tt = ttAt(iso(weekStart)); if (d.kind === 'rdv') rdvDlg(D.rdv.find(r => r.id === d.edit)); else { const b = tt.blocks.find(b => b.id === d.edit) || D.tts.flatMap(z => z.blocks).find(b => b.id === d.edit); if (b) blockDlg(b); } return; }
@@ -1159,6 +1205,7 @@ function wire() {
       case 'newTt': newTtDlg(); break;
       case 'addFolder': folderDlg(null); break;
       case 'fEdit': folderDlg(f); break;
+      case 'fShare': { const c = ensureCrs(f); if (c) A.shareDlg(c.id, { ids: pagesOf(f).map(p => p.id), title: f.name }); break; }
       case 'newPage': pendChap = null; if (tplOk()) tplDlg(f); else openPage(f, null); break;
       case 'cAddChap': addChapDlg(f); break;
       case 'exportPages': { if (!A.openSpace({ id: f.id, name: f.name })) break; const sp = spaceOf(f); show(false); if (sp) setTimeout(() => A.exportDlg(sp.courseId), 60); break; }
