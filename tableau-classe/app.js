@@ -4606,6 +4606,8 @@ function chapMenu(cid, hid) {
   openDlg(`<h2>${T('chapter')}</h2>
     <label class="field"><span>${T('chapName')}</span><input class="inp" id="chName" maxlength="80" value="${esc(h.name)}"></label>
     <div class="row"><button class="btn btn--ghost btn--s" data-m="today">${esc(todayChap())}</button></div>
+    <label class="field"><span>${T('chapDate')}</span><input class="inp" type="date" id="chDate" value="${esc(h.date || '')}"></label>
+    <div class="row"><button class="btn btn--ghost btn--s" data-m="next">${T('chapNext')}</button><button class="btn btn--ghost btn--s" data-m="nodate">${T('chapNoDate')}</button></div><p class="lbl-s ch-err" id="chErr" role="alert"></p>
     <div class="pg-sec"><h3>${T('pgSecShare')}</h3><div class="pg-main">
         <button class="pg-big" data-m="share" ${n ? '' : 'disabled'}><b>${T('share')} ↗</b><span>${T('chapShareSub')}</span></button>
         <button class="pg-big" data-m="export" ${n ? '' : 'disabled'}><b>${T('expBtn')} ↓</b><span>${T('chapExpSub').replace('{ext}', SHARE_EXT)}</span></button></div></div>
@@ -4617,8 +4619,11 @@ function chapMenu(cid, hid) {
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('[data-m=ok]', body).click(); } };
     body.onclick = e => {
       const b = e.target.closest('[data-m]'); if (!b) return; const m = b.dataset.m;
-      if (m === 'today') { inp.value = todayChap(); inp.focus(); return; }
+      if (m === 'today') { inp.value = todayChap(); $('#chDate', body).value = isoOf(new Date()); inp.focus(); return; }
+      if (m === 'next') { const d = nextLessonOf(c); $('#chErr', body).textContent = d ? '' : T('chapNoNext'); if (d) $('#chDate', body).value = d; return; }
+      if (m === 'nodate') { $('#chDate', body).value = ''; return; }
       h.name = inp.value.trim().slice(0, 80) || h.name;
+      const dv = $('#chDate', body).value; if (/^\d{4}-\d{2}-\d{2}$/.test(dv)) h.date = dv; else delete h.date; window.dispatchEvent(new Event('didac-prof'));
       if (m === 'share' || m === 'export') { closeDlg(); save(); renderTabs(); const ids = S.pages.filter(p => p.course === cid && p.chap === hid).map(p => p.id); (m === 'share' ? shareDlg : exportDlg)(cid, { ids, title: h.name }); return; }
       if (m === 'del') { c.chaps = L.filter(x => x !== h); S.pages.forEach(p => { if (p.chap === hid) delete p.chap; }); }
       if (m === 'addp') { const np = newPage('', cid); np.chap = hid; CH_OPEN.add(chKey(cid, hid)); orderChaps(cid); S.current = S.pages.indexOf(np); renderBoard(); }
@@ -5013,6 +5018,8 @@ function renderHome() {
   const tab = HOME_CRS && courseById(HOME_CRS) ? 'course' : (S.homeTab === 'guide' ? 'guide' : 'courses');
   const nav = `<nav class="home-nav" aria-label="${T('home')}">
       <button class="home-tab" data-htab="courses" aria-pressed="${tab !== 'guide'}">${ICON('book-reading', tab !== 'guide' ? 'blanc' : undefined)}${T('myCourses')}</button>
+      <button class="home-tab" data-hprof="timetable">${ICON('blank-calendar')}${T('p_timetable')}</button>
+      <button class="home-tab" data-hprof="agenda">${ICON('check-square')}${T('p_agenda')}</button>
       <button class="home-tab" data-htab="guide" aria-pressed="${tab === 'guide'}">${T('guideTitle')} <span class="home-badge">${gn}/${gst.length}</span></button>
 </nav>`;
   const hello = `<div class="home-hello"><h1>${T(now.getHours() >= 18 ? 'homeEvening' : 'homeHello')}</h1><p class="home-date">${now.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p></div>`;
@@ -5021,7 +5028,7 @@ function renderHome() {
   else if (tab === 'course') main = courseView(courseById(HOME_CRS));
   else main = `${hello}
     <div class="home-h"><h2>${T('myCourses')}</h2><span class="home-acts"><label class="btn btn--ghost" title="${T('openSharedHint')}">${T('openShared')}<input type="file" accept=".didac,.json,application/json" hidden data-h-file="1"></label><button class="btn btn--ghost" data-h="base" title="${T('basePagesHint')}">${T('basePages')}</button><button class="btn btn--ghost" data-h="demo" title="${T('demoAddHint')}">${T('demoAdd')}</button></span></div>
-    <div class="home-grid home-shelf">${cards}<button class="crs-new crs-new--book" data-h="newCourse"><span aria-hidden="true">+</span>${T('newCourse')}</button></div>`;
+    <div class="home-grid home-shelf">${cards}<button class="crs-new crs-new--book" data-h="newCourse"><span aria-hidden="true">+</span>${T('newCourse')}</button></div>${recentHTML()}`;
   HOME_MAIN = main;
   $('#home').innerHTML = tab === 'guide' ? `<div class="home-in">${nav}${main}</div>`
     : tab === 'course' ? `<div class="home-in">${nav}${homeSearchBar()}<div id="homeMain" data-plain="1">${HOME_Q.trim() || HOME_TAG ? homeResults() : main}</div></div>`
@@ -5077,6 +5084,24 @@ function todaySlots(now) {
   if (day < 1 || day > 5) return [];
   return sch.slots.map((sl, i) => ({ sl, i, c: once[iso + '|' + i] || (sch.cells || {})[day + '-' + i] })).filter(x => !x.sl.brk && x.c);
 }
+/* v1.77 : jour d'agenda d'un cours (h.date, comme Mon cahier), prochain cours d'une matière d'après l'horaire, pages récentes */
+const fmtDM = d => { const [y, m, j] = String(d).split('-'); return j && m ? `${j}.${m}` : ''; };
+function chapsOn(iso) { const out = []; S.courses.forEach(c => chapsOf(c).forEach(h => { if (h.date === iso) out.push({ id: h.id, name: h.name, cid: c.id, course: courseName(c) }); })); return out; }
+function nextLessonOf(c) { // prochain jour (après aujourd'hui, 8 semaines max) où l'horaire a un cours de cette matière
+  const sch = S.schedule; if (!sch || !Array.isArray(sch.slots)) return '';
+  const name = fold(courseName(c)), ids = new Set([...S.pages.filter(p => p.course === c.id).map(p => p.id), ...chapsOf(c).map(h => 'ch:' + h.id)]);
+  const mine = x => x && ((x.page && ids.has(x.page)) || (name && x.subject && (fold(x.subject).includes(name) || name.includes(fold(x.subject)))));
+  const d = new Date(); d.setHours(12, 0, 0, 0);
+  for (let k = 1; k <= 56; k++) { d.setDate(d.getDate() + 1); const wd = d.getDay(), iso = isoOf(d); if (wd < 1 || wd > 5) continue;
+    if (sch.slots.some((sl, i) => !sl.brk && mine((sch.once || {})[iso + '|' + i] || (sch.cells || {})[wd + '-' + i]))) return iso; }
+  return '';
+}
+function recentHTML() {
+  const R = S.pages.map((p, i) => ({ p, i })).filter(({ p }) => p.opened && (p.widgets || []).length && courseById(p.course)).sort((a, b) => b.p.opened - a.p.opened).slice(0, 6);
+  if (!R.length) return '';
+  return `<div class="home-h home-rec-h"><h2>${T('recentPages')}</h2></div><div class="hp-grid home-rec">${R.map(({ p, i }) => { const c = courseById(p.course);
+    return `<div class="hp"><button class="hp-open" data-hpage="${i}">${pageThumb(p)}<span class="hp-n">${esc(pageName(p, i))}</span><span class="hp-crs" style="background:var(--d-${crsCol(c)});color:var(--d-${crsCol(c) === 'rot' ? 'blanc' : 'noir'})">${esc(courseName(c))}</span></button></div>`; }).join('')}</div>`;
+}
 function homeAside() {
   const now = new Date(), iso = isoOf(now), nm = now.getHours() * 60 + now.getMinutes(), P = window.DidacProf, unl = !!(P && P.unlocked());
   const go = id => id && window.DidacApp.linkOk(id) ? `<button class="ha-go" data-hgo="${esc(id)}" title="${esc(window.DidacApp.linkLabel(id))}">▸</button>` : '';
@@ -5088,6 +5113,8 @@ function homeAside() {
   else today = `<ol class="ha-list">${L.map(({ sl, c }) => { const s0 = toMinH(sl.s), e0 = toMinH(sl.e), st = nm >= e0 ? 'is-past' : nm >= s0 ? 'is-now' : '';
       const ag = agenda.find(l => l.time === sl.s), pg = (ag && ag.page) || c.page;
       return `<li class="ha-les ${st}" style="--c:var(--d-${esc(c.color || 'gris1')})"><span class="ha-t">${esc(sl.s)}</span><span class="ha-b"><b>${esc([c.subject, c.cls].filter(Boolean).join(' · ') || T('lesson'))}</b>${c.room ? `<small>${esc(c.room)}</small>` : ''}${ag && ag.topic ? `<small class="ha-topic">${esc(ag.topic)}</small>` : ''}</span>${st === 'is-now' ? `<span class="ha-now">${T('haNow')}</span>` : ''}${go(pg)}</li>`; }).join('')}</ol>`;
+  const CD = chapsOn(iso);
+  if (CD.length) today += `<p class="ha-sub">${T('chapToday')}</p><ul class="ha-ev">${CD.map(x => `<li><span>📖 <b>${esc(x.name)}</b> · ${esc(x.course)}</span>${go('ch:' + x.id)}</li>`).join('')}</ul>`;
   const extra = agenda.filter(l => !(L || []).some(x => x.sl.s === l.time));
   if (extra.length) today += `<ol class="ha-list">${extra.map(l => `<li class="ha-les" style="--c:var(--d-${esc(l.color || 'blau')})"><span class="ha-t">${esc(l.time)}</span><span class="ha-b"><b>${esc(l.cls)}</b>${l.topic ? `<small class="ha-topic">${esc(l.topic)}</small>` : ''}</span>${go(l.page)}</li>`).join('')}</ol>`;
   // À faire (chiffré)
@@ -5127,7 +5154,7 @@ function courseView(c) {
   const card = ({ p, i }) => `<div class="hp" data-pid="${p.id}" data-tgt="1"><button class="hp-open" data-hpage="${i}">${pageThumb(p)}<span class="hp-n">${esc(pageName(p, i))}</span></button>${tagChips(p)}
     <button class="hp-more" data-hpm="${i}" title="${T('pageSettings')}" aria-label="${T('pageSettings')} : ${esc(pageName(p, i))}">⋯</button></div>`;
   const div = (x, k) => { const id = x ? x.id : '', n = x ? P.filter(({ p }) => p.chap === x.id).length : loose.length;
-    return `<div class="bk-div" style="--tab:var(--d-${TAB_COLS[k % TAB_COLS.length]})" data-chdrop="${id}"${x ? ` data-hch="${id}" data-tgt="1"` : ''}>${x ? '<span class="grip" aria-hidden="true">⠿</span>' : ''}<button class="bk-dt" data-hcsel="${id}" role="tab" aria-selected="${id === sel}"><span>${x ? esc(x.name) : T('chapNone')}</span><small>${n}</small></button></div>`; };
+    return `<div class="bk-div" style="--tab:var(--d-${TAB_COLS[k % TAB_COLS.length]})" data-chdrop="${id}"${x ? ` data-hch="${id}" data-tgt="1"` : ''}>${x ? '<span class="grip" aria-hidden="true">⠿</span>' : ''}<button class="bk-dt" data-hcsel="${id}" role="tab" aria-selected="${id === sel}"><span>${x ? esc(x.name) : T('chapNone')}${x && x.date ? `<small class="bk-date">📅 ${esc(fmtDM(x.date))}</small>` : ''}</span><small>${n}</small></button></div>`; };
   return `<div class="hcv" style="--c:var(--d-${crsCol(c)})">
     <div class="hcv-h"><button class="btn btn--ghost btn--s" data-hback="1">← ${T('myCourses')}</button><span style="flex:1"></span>
       <button class="btn btn--ghost btn--s" data-hshare="1">${T('share')} ↗</button><button class="btn btn--ghost btn--s" data-hexp="1">${T('expBtn')} ↓</button><label class="btn btn--ghost btn--s" title="${T('importIntoHint').replace('{ext}', SHARE_EXT)}">${T('importInto').replace('{ext}', SHARE_EXT)}<input type="file" accept=".didac,.json,application/json" hidden data-h-into="1"></label><button class="btn btn--ghost btn--s" data-edit="${c.id}">✎ ${T('editCourse')}</button><button class="btn" data-open="${c.id}">${T('openBoard')} ›</button></div>
@@ -5136,7 +5163,7 @@ function courseView(c) {
         <div class="bk-divs" role="tablist" aria-label="${T('chapters')}">${L.map(div).join('')}${showLoose ? div(null, L.length) : ''}
           <button class="bk-div bk-div--new" data-hchap="1">+ ${T('chapAdd')}</button></div></aside>
       <span class="bk-binding" aria-hidden="true"></span>
-      <section class="bk-right"><div class="bk-ph"><h2 class="bk-pt">${h ? esc(h.name) : L.length ? T('chapNone') : T('myPages')}</h2>${h ? `<button class="btn btn--ghost btn--s" data-chm="${h.id}" aria-label="${T('chapter')} : ${esc(h.name)}">⋯</button>` : ''}</div>
+      <section class="bk-right"><div class="bk-ph"><h2 class="bk-pt">${h ? esc(h.name) : L.length ? T('chapNone') : T('myPages')}</h2>${h && h.date ? `<small class="bk-date">📅 ${esc(fmtDM(h.date))}</small>` : ''}${h ? `<button class="btn btn--ghost btn--s" data-chm="${h.id}" aria-label="${T('chapter')} : ${esc(h.name)}">⋯</button>` : ''}</div>
         ${list.length ? '' : `<p class="bk-hint">${T('chapEmpty')}</p>`}
         <div class="hp-grid bk-sheets">${list.map(card).join('')}<button class="hp-add" data-hadd="${h ? h.id : ''}"><span aria-hidden="true">+</span>${T('addPage')}</button></div>
         ${L.length ? `<p class="lbl-s bk-hint">${T('bookDragHint')}</p>` : ''}</section>
@@ -6444,6 +6471,7 @@ function applyRO() { document.body.classList.toggle('ro', !HOME && isRO()); }
 
 /* ---------- API partagée avec prof.js ---------- */
 window.DidacApp = {
+  chapsOn,
   CAT_COLOR, thumbHTML, pageThumb, tplThumb,
   T, esc, cleanHTML, uid, h, $, LS, ICON, pad, todayISO, locale, download, openDlg,
   exportPDF(a, t) { return Array.isArray(a) ? exportPdfPages(a, t) : exportPDF(a, t); }, // (html, titre) : texte ; ([ids de pages], { name }) : pages en PDF 16:9

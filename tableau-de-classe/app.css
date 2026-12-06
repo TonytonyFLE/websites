@@ -2337,6 +2337,19 @@ button.tag[aria-pressed="true"] { border-color: var(--d-noir); box-shadow: 0 0 0
   body.space .dock .tool--all svg { width: 26px; height: 26px; }
 }
 
+/* v1.77 : accueil prof = onglets Horaire / Agenda, jour d'agenda d'un cours, pages récentes (comme Mon cahier) */
+.bk-dt .bk-date { display: block; font-weight: 400; font-size: 12px; opacity: .8; }
+.bk-ph .bk-date { font-size: 14px; color: var(--d-noir); opacity: .75; margin-left: 4px; }
+.ha-sub { margin: 10px 0 4px; font-weight: 700; font-size: 14px; }
+.ha-ev li { display: flex; align-items: center; gap: 6px; }
+.ha-ev li > span:first-child { flex: 1; }
+.home-rec-h { margin-top: 28px; }
+.home-rec { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.hp-crs { justify-self: start; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.lesson--chap { display: flex; align-items: center; gap: 8px; border-left-color: var(--d-blau); }
+.ch-err:empty { display: none; }
+@media (max-width: 640px) { .home-rec { grid-template-columns: repeat(2, minmax(0, 1fr)); } .home-nav { flex-wrap: wrap; } }
+
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 
 /* ---- Personnalisation Laura : bandeau léopard ---- */

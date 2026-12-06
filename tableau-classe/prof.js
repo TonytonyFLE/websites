@@ -259,12 +259,14 @@ function agenda() {
   const ed = ui.editLesson ? D.lessons.find(l => l.id === ui.editLesson) : null;
   const hw = D.lessons.filter(l => l.homework && l.date >= addDays(todayISO(), -14) && (ui.filterAll || !l.classId || l.classId === ui.cls)).sort((a, b) => a.date.localeCompare(b.date));
   const days = {}; L.forEach(l => (days[l.date] = days[l.date] || []).push(l));
+  const CW = {}; for (let k = 0; k < 7; k++) { const d = addDays(ui.week, k), C = A.chapsOn ? A.chapsOn(d) : []; if (C.length) { CW[d] = C; days[d] = days[d] || []; } } // cours du tableau avec un jour d'agenda
+  const chapLine = x => `<div class="lesson lesson--chap"><button class="chr-link" data-gopage="ch:${esc(x.id)}">📖 ${esc(x.name)}</button><span class="tag">${esc(x.course)}</span></div>`;
   const pageOpts = sel => A.state.pages.map((p, j) => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''}>${esc(A.pageLabel(p, j))}</option>`).join('');
   const main = ui.q ? searchResults() : `<div class="card">
       <div class="row"><button class="btn btn--ghost btn--s" data-act="wkPrev">←</button>
         <h3 style="flex:1;text-align:center">${T('week')} ${fmtDate(ui.week, { day: 'numeric', month: 'short' })} – ${fmtDate(end, { day: 'numeric', month: 'short', year: 'numeric' })}</h3>
         <button class="btn btn--ghost btn--s" data-act="wkToday">${T('today')}</button><button class="btn btn--ghost btn--s" data-act="wkNext">→</button></div>
-      ${Object.keys(days).length ? Object.keys(days).map(d => `<div class="day-h">${cap(fmtDate(d))}</div>${days[d].map(lessonCard).join('')}`).join('') : `<p class="lbl-s">${T('noLesson')}</p>`}
+      ${Object.keys(days).length ? Object.keys(days).sort().map(d => `<div class="day-h">${cap(fmtDate(d))}</div>${(CW[d] || []).map(chapLine).join('')}${days[d].map(lessonCard).join('')}`).join('') : `<p class="lbl-s">${T('noLesson')}</p>`}
     </div>`;
   return `${pinnedDocs()}<div class="row">${classPicker()}<label class="chk"><input type="checkbox" data-role="allcls" ${ui.filterAll ? 'checked' : ''}> ${T('allClasses')}</label>
     <label class="search"><span class="sr">${T('search')}</span><input class="inp" type="search" data-role="search" value="${esc(ui.q || '')}" placeholder="${T('searchPh')}"></label>
