@@ -432,3 +432,13 @@ body.student .seg-side { display: none; }
 .chr-sheetw.drop-a { box-shadow: 4px 0 0 var(--d-rot); border-radius: 8px; }
 .chr-draghint { margin-top: 14px; }
 @media (hover: none) { .chr-draghint { display: none; } }
+/* Recherche sur l'accueil (v2.6) */
+.chr-sbar { position: relative; display: flex; align-items: center; margin: 4px 0 6px; }
+.chr-sico { position: absolute; left: 14px; font-size: 16px; pointer-events: none; }
+.chr-sq { width: 100%; font-size: 17px; padding: 12px 14px 12px 42px; border-radius: 999px; border: 2px solid var(--d-gris2); background: var(--d-blanc); }
+.chr-sq:focus { border-color: var(--d-rot); outline: 0; }
+.chr-sh3 { font-size: 16px; margin: 16px 0 8px; }
+.chr-slist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.chr-shit { appearance: none; border: 0; font: inherit; color: var(--d-noir); background: var(--d-blanc); border-radius: 8px; padding: 8px 12px; width: 100%; text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.08); overflow-wrap: anywhere; }
+.chr-shit:hover { box-shadow: 0 0 0 2px var(--d-gris3); }
+#chRes .chr-rpage small { display: block; }
