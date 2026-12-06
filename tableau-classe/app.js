@@ -4845,8 +4845,8 @@ function basePagesDlg() {
   });
 }
 function addDemoCourse() {
-  const r = board.getBoundingClientRect();
-  const W = r.width > 300 ? r.width : Math.max(900, innerWidth), H = r.height > 200 ? r.height : Math.max(520, innerHeight - 160);
+  // v1.80 : mise en page sur un écran de référence fixe (p.ref) ; applyScale agrandit ou réduit ensuite toute la page selon l'écran (Tony : outils tassés en haut à gauche)
+  const W = 1440, H = 760;
   const box = (fx, fy, fw, fh) => ({ x: Math.round(fx * W) + 8, y: Math.round(fy * H) + 8, w: Math.max(180, Math.round(fw * W) - 16), h: Math.max(120, Math.round(fh * H) - 16) });
   const c = { id: uid(), name: T('demoCourse'), color: 'rot', created: Date.now(), demo: true };
   S.courses.push(c);
@@ -4861,7 +4861,7 @@ function addDemoCourse() {
     return { type: 'mind', state: { nodes: N, sel: 'r' } }; };
   const head = () => [Object.assign({ type: 'clock', state: { sec: false, mode: 'digital' } }, box(0, 0, .17, .27)), Object.assign({ type: 'timer', state: Object.assign(WIDGETS.timer.init(), { compact: true }) }, box(0, .27, .17, .22))];
   const page = (name, bg, widgets, o) => {
-    const p = newPage(name, c.id); p.bg = bg; p.pinned = true; if (o && o.book) p.book = true;
+    const p = newPage(name, c.id); p.bg = bg; p.pinned = true; p.ref = { w: W, h: H }; if (o && o.book) p.book = true;
     p.widgets = [...(o && o.noHead ? [] : head().filter(h => !(h.type === 'timer' && widgets.some(w => w.type === 'timer')))), ...widgets].map(w => withCatColor(Object.assign({ id: uid(), z: ++S.z }, w, { state: Object.assign(WIDGETS[w.type].init(), w.state) })));
   };
   // 0. Nouveautés (v1.37-1.43) : cahier ouvert, texte sur la trame, titres, tailles et surlignage, export, modèles, Pomodoro
@@ -4938,9 +4938,9 @@ function addDemoCourse() {
     Object.assign(txt('<b>Task</b><br>Find the pairs: infinitive + past simple.<br>Then type the forms in the quiz.'), box(0, .49, .17, .51))]);
   // 5. Natur und Technik : Mitose (en allemand, pour les collègues germanophones)
   page('NT · Die Phasen der Mitose', 'blanc', [
-    Object.assign(exo('order', 'Interphase: Die DNA wird verdoppelt.\nProphase: Die Chromosomen verdichten sich.\nMetaphase: Die Chromosomen ordnen sich in der Mitte an.\nAnaphase: Die Chromatiden werden zu den Polen gezogen.\nTelophase: Zwei neue Zellkerne entstehen.\nZytokinese: Die Zelle teilt sich in zwei Tochterzellen.', { orderMode: 'steps' }), box(.17, 0, .45, .62)),
+    Object.assign(exo('order', 'Interphase: Die DNA wird verdoppelt.\nProphase: Die Chromosomen verdichten sich.\nMetaphase: Die Chromosomen ordnen sich in der Mitte an.\nAnaphase: Die Chromatiden werden zu den Polen gezogen.\nTelophase: Zwei neue Zellkerne entstehen.\nZytokinese: Die Zelle teilt sich in zwei Tochterzellen.', { orderMode: 'steps' }), box(.17, 0, .45, .5)),
     Object.assign(exo('cross', 'Chromosom ; Träger der Erbinformation\nZellkern ; Enthält die DNA\nZelle ; Kleinste Einheit des Lebens\nSpindel ; Fasern, die die Chromatiden ziehen\nMitose ; Teilung einer Zelle in zwei gleiche Zellen\nProphase ; Erste Phase der Mitose\nPol ; Ende der Zelle, zu dem die Chromatiden wandern'), box(.62, 0, .38, 1)),
-    Object.assign(exo('table', 'Phase ; Was sieht man?\nProphase ; *Chromosomen verdichten sich*\nMetaphase ; *Chromosomen in der Mitte*\nAnaphase ; *Chromatiden trennen sich*', { bank: true }), box(.17, .62, .45, .38)),
+    Object.assign(exo('table', 'Phase ; Was sieht man?\nProphase ; *Chromosomen verdichten sich*\nMetaphase ; *Chromosomen in der Mitte*\nAnaphase ; *Chromatiden trennen sich*', { bank: true }), box(.17, .5, .45, .5)),
     Object.assign(txt('<b>Auftrag</b><br>Bringe die Phasen der Mitose in die richtige Reihenfolge. Löse dann das Kreuzworträtsel.'), box(0, .49, .17, .51))]);
   // classe fictive pour les pages « classe » (créée une seule fois)
   let dc = S.classes.find(k => k.demo);
