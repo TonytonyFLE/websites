@@ -1171,7 +1171,10 @@ function settingsDlg() {
     $('#csR', body).onchange = e => restoreFile(e.target.files[0]);
     $('#csDel', body).onclick = () => A.confirmBox(esc(t('delBookQ')), t('wipe')).then(ok => { if (!ok) return;
       const ids = D.folders.map(f => 'own-' + f.id); if (prof) try { localStorage.removeItem(PFX + prof); } catch (e) { } else try { localStorage.removeItem(KEY); } catch (e) { }
-      const S = A.state; if (S) { S.pages = S.pages.filter(p => !ids.includes(p.course)); S.courses = S.courses.filter(c => !ids.includes(c.id)); if (prof) S.templates = []; if (!S.pages.length && A.addPage) A.addPage(''); S.current = 0; A.save(true); }
+      const S = A.state;
+      // fichiers locaux de ces pages (PDF, dictaphone, audio/vidéo) : la base IndexedDB est commune au site prof, on n'efface que ces ids
+      if (S && A.mediaIds && A.mediaDel) try { const M = A.mediaIds(S.pages.filter(p => ids.includes(p.course))); if (M && M.length) Promise.resolve(A.mediaDel(M)).catch(() => { }); } catch (e) { }
+      if (S) { S.pages = S.pages.filter(p => !ids.includes(p.course)); S.courses = S.courses.filter(c => !ids.includes(c.id)); if (prof) S.templates = []; if (!S.pages.length && A.addPage) A.addPage(''); S.current = 0; A.save(true); }
       try { sessionStorage.removeItem('student-space'); } catch (e) { } if (A.leaveSpace) A.leaveSpace(true);
       prof = null; K = null; Kraw = null; wraps = null; D = null; locked = true; setSess(); A.closeDlg(); render(); });
   });
