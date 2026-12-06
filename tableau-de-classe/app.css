@@ -1283,7 +1283,7 @@ body.student.space #sideAdd { display: inline-flex !important; }
 body.student.space .w-head .w-x, body.student.space .w-head .w-col { display: inline-flex !important; }
 body.student.space .w-resize { display: block !important; }
 body.student.space .board.phone .w-mv { display: inline-flex !important; }
-body.student.space .dock .tool--all, body.student.space .dock .phpick { display: none !important; }
+body.student.space .dock .phpick { display: none !important; }
 
 /* ---------- Trames de cahier (v1.37) : lignes, carreaux 5 mm, Seyès, points ; marge rose ---------- */
 .board[data-bg="lignes"], .board[data-bg="carreaux"], .board[data-bg="seyes"], .board[data-bg="points"] { --zz: var(--z, 1); --mg: linear-gradient(90deg, transparent calc(62px * var(--zz)), rgba(232,80,122,.35) calc(62px * var(--zz)), rgba(232,80,122,.35) calc(64px * var(--zz)), transparent calc(64px * var(--zz))); background-color: var(--d-blanc); background-attachment: local; background-repeat: repeat; }
@@ -2324,6 +2324,18 @@ button.tag[aria-pressed="true"] { border-color: var(--d-noir); box-shadow: 0 0 0
 .side-path button { appearance: none; border: 0; background: none; font: inherit; font-weight: 700; color: var(--d-rot); padding: 2px 0; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
 .side-path button:hover { text-decoration: underline; }
 .side-path-p { font-weight: 700; color: var(--d-noir); }
+
+/* v1.76 : même barre d'outils prof / élève (5 familles + Tous les outils) */
+.fam-list .tool--favk { position: relative; }
+.fam-list .tool--favk::after { content: '★'; position: absolute; top: 2px; right: 6px; font-size: 12px; color: var(--d-noir); }
+.tl-fh { display: flex; align-items: center; gap: 8px; }
+.tl-fh .fam-dot { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+@media (max-width: 640px) {
+  body.space .dock { padding-left: 4px; padding-right: 4px; gap: 2px; }
+  body.space .dock .fam-ar { display: none; }
+  body.space .dock .tool--fam > span:last-child, body.space .dock .tool--all > span { max-width: 58px; white-space: normal; line-height: 1.1; }
+  body.space .dock .tool--all svg { width: 26px; height: 26px; }
+}
 
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 

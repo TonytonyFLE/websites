@@ -5575,23 +5575,28 @@ function trameSnap(wd) {
   if (Math.abs(b.x - TRAME_MARGIN) < 28) b.x = TRAME_MARGIN + 2;
   const m = mounted.get(wd.id); if (m) { placeEl(m.el, PH ? Object.assign({ z: wd.z }, wd.m) : wd); if (m.el.trame) m.el.trame(); }
 }
-/* Outils rangés en familles ; la barre du bas montre seulement les favoris + « Tous les outils » */
-const FAMILIES = [['time', ['clock', 'timer', 'stopwatch', 'pomodoro', 'countdown', 'schedule']], ['class', ['roster', 'random', 'groups', 'seats', 'work', 'light', 'noise', 'poll', 'exit', 'parking', 'plan', 'kanban', 'homework', 'qr']],
-  ['act', ['flash', 'exo', 'goose', 'dice', 'story', 'bac', 'spy', 'jeo', 'guess', 'bingo', 'codes', 'score']], ['content', ['text', 'mind', 'image', 'pdf', 'embed', 'cam', 'sticker', 'draw', 'rec', 'calc']]];
+/* v1.76 : mêmes 5 familles chez le prof (tous les outils) et l'élève (STUDENT_TOOLS), dans le même ordre :
+   « ouvre Temps, puis Minuteur » est vrai des deux côtés. Chez le prof, les favoris (★) passent en tête de leur famille. */
+const SPACE_FAM = [['write', 'gelb', ['text', 'mind', 'draw', 'image', 'sticker', 'pdf', 'embed']],
+  ['play', 'gruen', ['flash', 'exo', 'jeo', 'guess', 'bac', 'story', 'dice', 'goose', 'spy', 'bingo', 'codes', 'score']],
+  ['time', 'pink', ['clock', 'timer', 'stopwatch', 'pomodoro', 'countdown', 'schedule']],
+  ['org', 'blau', ['kanban', 'plan', 'random', 'roster', 'groups', 'seats', 'work', 'homework', 'poll', 'exit', 'parking', 'light', 'noise']],
+  ['tools', 'orange', ['calc', 'rec', 'cam', 'qr']]];
+const FAM_ICON = { write: 'text', play: 'flash', time: 'timer', org: 'kanban', tools: 'calc' }; // même icône de famille des deux côtés
 const DEFAULT_FAV = ['clock', 'timer', 'random', 'groups', 'flash', 'exo', 'text', 'image'];
 const favs = () => SPACE ? STUDENT_TOOLS.filter(k => WIDGETS[k]) : (Array.isArray(S.favTools) ? S.favTools : DEFAULT_FAV).filter(k => WIDGETS[k]);
 const toolVis = k => { const d = WIDGETS[k]; return d.icon ? ICON(d.icon) : `<span class="glyph" aria-hidden="true">${d.glyph}</span>`; };
 const ALL_SVG = '<svg viewBox="0 0 20 20" width="32" height="32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="7" height="7" rx="1.5"/><rect x="11" y="2" width="7" height="7" rx="1.5"/><rect x="2" y="11" width="7" height="7" rx="1.5"/><path d="M14.5 11.5v6M11.5 14.5h6" stroke-linecap="round"/></svg>';
 function openTools() {
   let q = '';
-  const card = k => `<div class="tl-card"><button class="tl-add" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>
-    <button class="tl-fav" data-fav="${k}" aria-pressed="${favs().includes(k)}" title="${favs().includes(k) ? T('favRemove') : T('favAdd')}" aria-label="${(favs().includes(k) ? T('favRemove') : T('favAdd'))} : ${T('w_' + k)}">${favs().includes(k) ? '★' : '☆'}</button></div>`;
+  const card = k => `<div class="tl-card"><button class="tl-add" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>${SPACE ? '</div>' : `
+    <button class="tl-fav" data-fav="${k}" aria-pressed="${favs().includes(k)}" title="${favs().includes(k) ? T('favRemove') : T('favAdd')}" aria-label="${(favs().includes(k) ? T('favRemove') : T('favAdd'))} : ${T('w_' + k)}">${favs().includes(k) ? '★' : '☆'}</button></div>`}`;
   const body = () => { const w = fold(q).split(/\s+/).filter(Boolean), hit = k => !w.length || w.every(x => fold(T('w_' + k) + ' ' + k).includes(x));
-    const html = FAMILIES.map(([f, L]) => { const M = L.filter(k => WIDGETS[k] && hit(k)); return M.length ? `<h3 class="tpl-h">${T('fam_' + f)}</h3><div class="tl-grid">${M.map(card).join('')}</div>` : ''; }).join('');
+    const html = toolFams().map(([f, c, L]) => { const M = L.filter(k => hit(k)); return M.length ? `<h3 class="tpl-h tl-fh"><span class="fam-dot" style="background:var(--d-${c})"></span>${T('sf_' + f)}</h3><div class="tl-grid">${M.map(card).join('')}</div>` : ''; }).join('');
     return html || `<p class="lbl-s">${T('noToolFound')}</p>`; };
   openDlg(`<h2>${T('allTools')}</h2>
-    <div class="row"><input class="inp" type="search" id="tlQ" placeholder="${T('toolSearch')}" aria-label="${T('toolSearch')}" style="flex:1;min-width:180px"><button class="btn btn--ghost btn--s" data-act="favReset">${T('resetFav')}</button></div>
-    <p class="lbl-s" style="margin:0">${T('favHint')}</p>
+    <div class="row"><input class="inp" type="search" id="tlQ" placeholder="${T('toolSearch')}" aria-label="${T('toolSearch')}" style="flex:1;min-width:180px">${SPACE ? '' : `<button class="btn btn--ghost btn--s" data-act="favReset">${T('resetFav')}</button>`}</div>
+    ${SPACE ? '' : `<p class="lbl-s" style="margin:0">${T('favHint')}</p>`}
     <div id="tlBody">${body()}</div>
     <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('close')}</button></div>`, root => {
     const inp = $('#tlQ', root); inp.focus();
@@ -5611,19 +5616,22 @@ document.addEventListener('pointerdown', e => { if (!e.target.closest('.w.is-mv'
 const PHONE_SVG = '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="1.5" width="10" height="17" rx="2.2"/><path d="M9 15.5h2" stroke-linecap="round"/></svg>';
 /* page élève (espace créatif) : outils rangés en 5 familles, chacune ouvre un petit menu au-dessus de la barre,
    pour que Précédente / Suivante restent visibles même avec beaucoup d'outils */
-const SPACE_FAM = [['write', 'gelb', ['text', 'mind', 'draw', 'image', 'sticker']], ['play', 'gruen', ['flash', 'exo', 'jeo', 'guess', 'bac', 'story', 'dice']],
-  ['time', 'pink', ['timer', 'stopwatch', 'pomodoro']], ['org', 'blau', ['kanban', 'plan', 'random']], ['tools', 'orange', ['calc', 'rec']]];
+function toolFams() {
+  const ok = SPACE ? (k => STUDENT_TOOLS.includes(k)) : (() => true), F = SPACE ? [] : favs();
+  const got = new Set(), fams = SPACE_FAM.map(([f, c, L]) => { const M = L.filter(k => WIDGETS[k] && ok(k)); M.forEach(k => got.add(k)); return [f, c, [...M.filter(k => F.includes(k)), ...M.filter(k => !F.includes(k))]]; });
+  const rest = Object.keys(WIDGETS).filter(k => ok(k) && !got.has(k) && (!SPACE || STUDENT_TOOLS.includes(k))); if (rest.length) fams[fams.length - 1][2].push(...rest);
+  return fams.filter(x => x[2].length);
+}
 function spaceFamBtns() {
-  const got = new Set(), fams = SPACE_FAM.map(([f, c, L]) => { const M = L.filter(k => WIDGETS[k] && STUDENT_TOOLS.includes(k)); M.forEach(k => got.add(k)); return [f, c, M]; });
-  const rest = STUDENT_TOOLS.filter(k => WIDGETS[k] && !got.has(k)); if (rest.length) fams[fams.length - 1][2].push(...rest);
-  return fams.filter(x => x[2].length).map(([f, c, M]) => `<button class="tool tool--fam" data-sfam="${f}" aria-expanded="false" aria-controls="famPop" title="${M.map(k => T('w_' + k)).join(', ')}"><span class="fam-dot" style="background:var(--d-${c})">${toolVis(M[0])}</span><span>${T('sf_' + f)} ▴</span></button>`).join('')
-    + `<div class="fam-pop" id="famPop" role="group" hidden>${fams.map(([f, c, M]) => `<div class="fam-list" data-fl="${f}" hidden>${M.map(k => `<button class="tool" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>`).join('')}</div>`).join('')}</div>`;
+  const fams = toolFams(), F = SPACE ? [] : favs();
+  return fams.map(([f, c, M]) => `<button class="tool tool--fam" data-sfam="${f}" aria-expanded="false" aria-controls="famPop" title="${M.map(k => T('w_' + k)).join(', ')}"><span class="fam-dot" style="background:var(--d-${c})">${toolVis(FAM_ICON[f] && WIDGETS[FAM_ICON[f]] ? FAM_ICON[f] : M[0])}</span><span>${T('sf_' + f)}<span class="fam-ar"> ▴</span></span></button>`).join('')
+    + `<div class="fam-pop" id="famPop" role="group" hidden>${fams.map(([f, c, M]) => `<div class="fam-list" data-fl="${f}" hidden>${M.map(k => `<button class="tool${F.includes(k) ? ' tool--favk' : ''}" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>`).join('')}</div>`).join('')}</div>`;
 }
 function famClose() { const p = $('#famPop'); if (p) p.hidden = true; document.querySelectorAll('[data-sfam]').forEach(b => b.setAttribute('aria-expanded', 'false')); }
 document.addEventListener('pointerdown', e => { const p = $('#famPop'); if (p && !p.hidden && !e.target.closest('#famPop, [data-sfam]')) famClose(); });
 function renderDock() {
   const p = page();
-  $('#dock').innerHTML = `<button class="tool tool--hide" data-act="hideDock" title="${T('hideDock')}">${DOCK_SVG(false)}<span>${T('hideDockShort')}</span></button><button class="tool tool--pin" data-act="dockPin" aria-pressed="${S.dockAuto === false}" title="${S.dockAuto === false ? T('dockPinOn') : T('dockPinOff')}">${PIN_SVG}<span>${S.dockAuto === false ? T('dockPinned') : T('dockAuto')}</span></button><span class="dock-sep"></span>` + (SPACE ? spaceFamBtns() : favs().map(k => `<button class="tool" data-add="${k}">${toolVis(k)}<span>${T('w_' + k)}</span></button>`).join(''))
+  $('#dock').innerHTML = `<button class="tool tool--hide" data-act="hideDock" title="${T('hideDock')}">${DOCK_SVG(false)}<span>${T('hideDockShort')}</span></button><button class="tool tool--pin" data-act="dockPin" aria-pressed="${S.dockAuto === false}" title="${S.dockAuto === false ? T('dockPinOn') : T('dockPinOff')}">${PIN_SVG}<span>${S.dockAuto === false ? T('dockPinned') : T('dockAuto')}</span></button><span class="dock-sep"></span>` + spaceFamBtns()
     + `<button class="tool tool--all" data-act="allTools" title="${T('allToolsHint')}">${ALL_SVG}<span>${T('allTools')}</span></button>` + `<span class="sp"></span><span id="dockNav" class="dock-nav"></span><span class="dock-sep"></span>
     <div class="bgpick"><button type="button" class="bg-cur" data-act="bgpop" aria-expanded="false" aria-controls="bgPop" title="${T('background')}"><span class="bg-dot" style="background:${p.bg === 'image' ? 'linear-gradient(135deg, #29B8D8, #8CC63F 50%, #F5C300)' : ((BGS.find(b => b[0] === p.bg) || BGS[0])[1])}"></span><span class="lbl-s">${T('background')}</span></button>
     <div class="bg-pop" id="bgPop" role="group" aria-label="${T('background')}" hidden>${BGS.map(([k, c]) => `<button class="sw" style="background:${c}" data-bg="${k}" aria-pressed="${p.bg === k}" aria-label="${T('bg_' + k)}" title="${T('bg_' + k)}"></button>`).join('')}
