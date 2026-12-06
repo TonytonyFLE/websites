@@ -522,3 +522,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.80.1 (6.12.2026)
 - Bandeau du haut toujours fixe sur le site prof (Tony : le masquage auto cachait le contenu et cassait le rythme). Épingle et bouton ⌃ retirés. La barre d’outils du bas garde son masquage auto.
+
+## v1.80.2 (6.12.2026)
+- Outil PDF (visualiseur + annotations + PDF annoté) aussi sur la page élève (STUDENT_TOOLS, famille Écrire). Fichier gardé dans le navigateur de l’élève (IndexedDB).
