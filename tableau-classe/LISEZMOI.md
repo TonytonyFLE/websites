@@ -516,3 +516,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 ## v1.74.0 (5.12.2026)
 - Accueil prof (Tony) : volet à droite de « Mes matières », comme Mon cahier. Aujourd'hui = leçons du jour tirées de l'emploi du temps (Maintenant, passées en grisé, ▸ ouvre la page liée). À faire = tâches de l'agenda, à cocher ou ajouter, seulement quand l'espace prof est ouvert (sinon carte « Ouvrir / Créer mon espace prof »). Bientôt = événements des 14 prochains jours. Travaux reçus = cours renvoyés par des élèves.
 - prof.js expose window.DidacProf (hasVault, unlocked, lessonsOn, todos, todoDone, todoAdd, open) et l'événement « didac-prof » ; l'emploi du temps miroir garde la page liée.
+
+## v1.74.1 (6.12.2026)
+- DidacApp expose shareDlg(courseId, pre) et openShareFile(file, intoCourseId) pour Mon cahier (partager / importer dans une matière de l’élève).
