@@ -20,7 +20,7 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const monday = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
 const fmt = s => { const d = parseISO(s); return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`; };
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/, TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const COLORS = ['rot', 'blau', 'gruen', 'gelb', 'orange', 'pink']; // v2.15 : même palette que le site prof (Didac Rot + 5 couleurs secondaires) ; gris1 reste lisible pour les anciennes matières
+const COLORS = ['rot', 'blau', 'gruen', 'gelb', 'orange', 'pink']; // v2.15 : même palette que le site prof (rouge de la charte + 5 couleurs secondaires) ; gris1 reste lisible pour les anciennes matières
 const DIDAC_SLOTS = [['08:40', '09:20'], ['09:25', '10:05'], ['10:20', '11:00'], ['11:05', '11:45'], ['11:50', '12:30'], ['12:35', '13:30', 1], ['13:30', '14:10'], ['14:20', '15:00'], ['15:05', '15:45'], ['15:50', '16:30'], ['16:40', '17:20']].map(([s, e, k]) => ({ s, e, brk: !!k }));
 const BOXES = [0, 1, 2, 4, 8, 16]; // jours avant la prochaine révision, selon la boîte
 
