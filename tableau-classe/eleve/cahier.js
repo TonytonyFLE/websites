@@ -272,7 +272,13 @@ function mount() {
   // bouton « Accueil » à gauche du bandeau, comme sur le site prof : il ramène à l'accueil du cahier
   const b = h(`<button type="button" class="side-tog home-tog chr-homebtn" id="btnCahier"></button>`);
   const sb = $('#btnSide'), ta = $('.top-actions'); if (sb) sb.before(b); else if (ta) ta.prepend(b);
-  b.onclick = () => { if (!root.hidden && view.v === 'home') return; view = { v: 'home' }; show(true); root.scrollTop = 0; }; homeBtn();
+  // Accueil : depuis une page → la matière et le cours de cette page ; dans une matière → l'étagère (comme le site prof)
+  b.onclick = () => { if (!root.hidden && view.v === 'home') return;
+    if (root.hidden && D && !locked && A.state) { const p = A.state.pages[A.state.current]; if (p && goCourse(p.course, p.chap || '')) return; }
+    view = { v: 'home' }; show(true); root.scrollTop = 0; }; homeBtn();
+  // chemin de la page dans le volet (app.js) : nom de la matière et retour au bon intercalaire
+  A.pathLabel = c => { if (!D) return ''; const f = /^own-/.test(c.id) ? folder(c.id.slice(4)) : D.folders.find(x => x.seqs.includes(c.id)); return !f ? '' : /^own-/.test(c.id) ? f.name : [f.name, c.name || '']; };
+  document.addEventListener('page-path', e => { if (!D || locked) return; e.preventDefault(); goCourse(e.detail.course, e.detail.chap); });
   // langue : seulement la langue active dans le bandeau ; un clic ouvre la liste
   const lb = h(`<div class="chr-lw"><button type="button" class="top-btn chr-lbtn" id="btnLang" aria-haspopup="true" aria-expanded="false"></button><div class="chr-lmenu" id="langMenu" role="menu" hidden></div></div>`);
   if (ta) ta.prepend(lb);
@@ -290,6 +296,11 @@ function mount() {
   setInterval(() => { if (prof && !locked && Date.now() - lastAct > LOCK_MIN * 60000) logout(); }, 30000);
   setInterval(() => { if (prof && K && D && JSON.stringify(snapVault()) !== lastSig) persist(); }, 10000); // pages modifiées : copie chiffrée à jour
   document.addEventListener('visibilitychange', () => { if (document.hidden && prof && K && D) persist(); });
+}
+function goCourse(cid, chap) { // ouvre la matière qui contient ce cours (espace de l'élève ou leçon du prof), sur le bon intercalaire
+  const own = /^own-/.test(cid), f = own ? folder(cid.slice(4)) : D.folders.find(x => x.seqs.includes(cid)); if (!f) return false;
+  if (chap !== null) chOnly(own ? (chap && CH(f).some(c => c.id === chap) ? chap : LOOSE) : 'seq:' + cid);
+  view = { v: 'folder', id: f.id, tab: 'pages' }; show(true); root.scrollTop = 0; return true;
 }
 function show(on) { root.hidden = !on; document.body.classList.toggle('chr-on', on); homeBtn(); if (on) render(); }
 const go = v => { if (v.v !== view.v || v.id !== view.id) { SQ = ''; STAG = ''; } view = v; render(); root.scrollTop = 0; };

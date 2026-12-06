@@ -2324,3 +2324,9 @@ button.tag[aria-pressed="true"] { border-color: var(--d-noir); box-shadow: 0 0 0
   .hcv-h > span[style] { display: none; }
   .hcv-h .btn { flex: 1 1 auto; }
 }
+
+/* v1.75 : chemin de la page dans le volet (Matière › Cours › Page n / N) */
+.side-path { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 13px; color: var(--d-gris4); padding: 0 2px; }
+.side-path button { appearance: none; border: 0; background: none; font: inherit; font-weight: 700; color: var(--d-rot); padding: 2px 0; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.side-path button:hover { text-decoration: underline; }
+.side-path-p { font-weight: 700; color: var(--d-noir); }

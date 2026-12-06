@@ -4651,11 +4651,32 @@ function renderTabs() {
     + (elsewhere.length ? `<h3 class="side-h">${T('otherCourses')}</h3>${elsewhere.map(row).join('')}` : '')
     + (all.length || elsewhere.length ? '' : `<p class="lbl-s side-none">${T('noPageFound')}</p>`);
   $('#sideTitle').textContent = `${T('pagesTitle')} (${mine.length})`;
+  renderPath(curP);
   const ccObj = courseById(cc), stu = ccObj && ccObj.shared && ccObj.shared.from === 'prof';
   $('#sideShare').innerHTML = stu ? `${T('sendBack')} ↩` : `${T('share')} ↗`; $('#sideShare').classList.toggle('btn--ghost', !stu);
   const sc = $('#sideCourse'); sc.setAttribute('aria-label', T('course'));
   sc.innerHTML = S.courses.map(c => `<option value="${c.id}" ${c.id === cc ? 'selected' : ''}>${esc(courseName(c))}</option>`).join('') + `<option value="__new">+ ${T('newCourse')}</option>`;
   const cur = tabs.querySelector('[aria-current=page]'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+}
+// chemin de la page ouverte en haut du volet : Matière › Cours › Page n / N (sans libellé ; chaque mot ramène à l'accueil, au bon endroit)
+function renderPath(p) {
+  let el = $('#sidePath'); if (!el) { el = h('<nav class="side-path" id="sidePath"></nav>'); $('#sideTitle').before(el); }
+  const c = p && courseById(p.course); if (!c || HOME) { el.hidden = true; return; }
+  const L = chapsOf(c), ch = L.find(x => x.id === p.chap), P = S.pages.filter(q => q.course === c.id), Q = ch ? P.filter(q => q.chap === ch.id) : L.length ? P.filter(q => !L.some(x => x.id === q.chap)) : P;
+  // pathLabel (Mon cahier) : nom de la matière, ou [matière, leçon du prof] quand la page vient d'une leçon rangée dans une matière
+  let mat = (typeof window.DidacApp.pathLabel === 'function' && window.DidacApp.pathLabel(c)) || courseName(c), les = '';
+  if (Array.isArray(mat)) [mat, les] = mat;
+  const chL = ch ? ch.name : L.length ? T('chapNone') : '', sep = '<span aria-hidden="true">›</span>';
+  el.hidden = false; el.setAttribute('aria-label', [mat, les, chL].filter(Boolean).join(' › '));
+  el.innerHTML = `<button type="button" data-path="mat">${esc(mat)}</button>${les ? `${sep}<button type="button" data-path="chap">${esc(les)}</button>` : ''}${chL ? `${sep}<button type="button" data-path="chap">${esc(chL)}</button>` : ''}<span aria-hidden="true">›</span><span class="side-path-p">${T('page')} ${Math.max(1, Q.indexOf(p) + 1)} / ${Q.length || 1}</span>`;
+  el.onclick = e => { const b = e.target.closest('[data-path]'); if (!b) return; pathGo(p, b.dataset.path === 'chap'); };
+}
+// ramène à la matière de la page (et à son cours) sur l'accueil ; la page élève (Mon cahier) répond à l'évènement 'page-path'
+function pathGo(p, toChap) {
+  const c = p && courseById(p.course); if (!c) return;
+  const ev = new CustomEvent('page-path', { cancelable: true, detail: { course: c.id, chap: toChap === false ? null : (chapsOf(c).some(x => x.id === p.chap) ? p.chap : '') } });
+  if (!document.dispatchEvent(ev) || STUDENT || STUDENT_PAGE) return;
+  HOME_CRS = c.id; HOME_CH.set(c.id, ev.detail.chap || ''); goHome();
 }
 function applySide() {
   document.body.classList.toggle('side-hidden', !!S.sideHidden);
@@ -5159,7 +5180,7 @@ $('#home').addEventListener('click', e => {
   if (a.dataset.h === 'base') { basePagesDlg(); return; }
   if (a.dataset.h === 'demo') { const d = addDemoCourse(); openCourse(d.course.id); }
 });
-$('#btnHome').onclick = () => { if (HOME) { HOME = false; applyHome(); renderBoard(); renderTabs(); } else goHome(); };
+$('#btnHome').onclick = () => { if (HOME && HOME_CRS) { HOME_CRS = null; renderHome(); return; } if (HOME) { HOME = false; applyHome(); renderBoard(); renderTabs(); } else { const p = S.pages[S.current]; if (p && courseById(p.course) && !courseById(p.course).own) pathGo(p); else goHome(); } };
 $('#btnProf').addEventListener('click', () => { if (HOME) { HOME = false; applyHome(); renderBoard(); renderTabs(); } });
 /* ---------- Premiers pas : guide de mise en place, dans l'ordre (cases cochées auto ou à la main) ---------- */
 function guideState() { S.guide = S.guide && typeof S.guide === 'object' ? S.guide : { done: {}, hidden: false }; S.guide.done = S.guide.done || {}; return S.guide; }
