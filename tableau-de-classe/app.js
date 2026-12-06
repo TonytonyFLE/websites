@@ -5001,6 +5001,12 @@ function addDemoCourse() {
     Object.assign({ type: 'homework', state: {} }, box(.17, .6, .45, .4)),
     Object.assign({ type: 'schedule', state: {} }, box(.62, .6, .38, .4)),
     Object.assign(txt('<b>Admin</b><br>Klassenliste: abhaken, wer die Hausaufgabe abgegeben hat. Modus «Anwesenheit» = Absenzen.'), box(0, .49, .17, .51))]);
+  // v1.78 : pages rangées en cours (Tony : les collègues voient tout de suite Matière › Cours › Page)
+  const DCH = [['start', p => p.name === NWX[0] || /^Klasse ·/.test(p.name)], ['vocab', p => /Vocabulaire/.test(p.name)], ['listen', p => /Compréhension orale/.test(p.name)],
+    ['oral', p => /^FR · Oral/.test(p.name)], ['gram', p => /Grammaire|adjectifs|Gänsespiel|Satzbau|Irregular/.test(p.name)], ['other', () => true]];
+  c.chaps = DCH.map(([k]) => ({ id: uid(), name: T('dch_' + k) }));
+  S.pages.filter(p => p.course === c.id).forEach(p => { p.chap = c.chaps[DCH.findIndex(([, f]) => f(p))].id; });
+  orderChaps(c.id);
   const first = S.pages.findIndex(p => p.course === c.id);
   save(); return { course: c, first };
 }
@@ -5157,7 +5163,7 @@ function courseView(c) {
     return `<div class="bk-div" style="--tab:var(--d-${TAB_COLS[k % TAB_COLS.length]})" data-chdrop="${id}"${x ? ` data-hch="${id}" data-tgt="1"` : ''}>${x ? '<span class="grip" aria-hidden="true">⠿</span>' : ''}<button class="bk-dt" data-hcsel="${id}" role="tab" aria-selected="${id === sel}"><span>${x ? esc(x.name) : T('chapNone')}${x && x.date ? `<small class="bk-date">📅 ${esc(fmtDM(x.date))}</small>` : ''}</span><small>${n}</small></button></div>`; };
   return `<div class="hcv" style="--c:var(--d-${crsCol(c)})">
     <div class="hcv-h"><button class="btn btn--ghost btn--s" data-hback="1">← ${T('myCourses')}</button><span style="flex:1"></span>
-      <button class="btn btn--ghost btn--s" data-hshare="1">${T('share')} ↗</button><button class="btn btn--ghost btn--s" data-hexp="1">${T('expBtn')} ↓</button><label class="btn btn--ghost btn--s" title="${T('importIntoHint').replace('{ext}', SHARE_EXT)}">${T('importInto').replace('{ext}', SHARE_EXT)}<input type="file" accept=".tableau,.didac,.json,application/json" hidden data-h-into="1"></label><button class="btn btn--ghost btn--s" data-edit="${c.id}">✎ ${T('editCourse')}</button><button class="btn" data-open="${c.id}">${T('openBoard')} ›</button></div>
+      <button class="btn btn--ghost btn--s" data-hshare="1">${T('share')} ↗</button><button class="btn btn--ghost btn--s" data-hexp="1">${T('expBtn')} ↓</button><label class="btn btn--ghost btn--s" title="${T('importIntoHint').replace('{ext}', SHARE_EXT)}">${T('importInto').replace('{ext}', SHARE_EXT)}<input type="file" accept=".tableau,.didac,.json,application/json" hidden data-h-into="1"></label><button class="btn btn--ghost btn--s" data-edit="${c.id}">✎ ${T('editCourse')}</button><button class="btn btn--ghost btn--s" data-hstu="1" title="${T('seeStuHint')}">👁 ${T('seeStu')}</button><button class="btn" data-open="${c.id}">${T('openBoard')} ›</button></div>
     <div class="bk">
       <aside class="bk-left"><div class="bk-band"><span class="bk-ico">${ICON(crsIcon(c))}</span><span class="bk-bt"><b>${esc(courseName(c))}</b><small>${cls ? esc(cls.name) + ' · ' : ''}${T('nPages').replace('{n}', P.length)}</small></span></div>
         <div class="bk-divs" role="tablist" aria-label="${T('chapters')}">${L.map(div).join('')}${showLoose ? div(null, L.length) : ''}
@@ -5189,6 +5195,7 @@ $('#home').addEventListener('click', e => {
   const htd = e.target.closest('[data-htodo]'); if (htd) { const li = htd.closest('li'); li.classList.add('is-done'); setTimeout(() => window.DidacProf && window.DidacProf.todoDone(htd.dataset.htodo), 350); return; }
   const htg = e.target.closest('[data-htag]'); if (htg) { HOME_TAG = fold(HOME_TAG) === fold(htg.dataset.htag) ? '' : htg.dataset.htag; $('#home').querySelectorAll('[data-htag]').forEach(b => b.setAttribute('aria-pressed', fold(b.dataset.htag) === fold(HOME_TAG))); homeSearchRefresh(); return; }
   if (e.target.closest('[data-hsclear]')) { HOME_Q = ''; HOME_TAG = ''; renderHome(); const q = $('#homeQ'); if (q) q.focus(); return; }
+  if (e.target.closest('[data-hstu]')) { seeAsStudent(HOME_CRS); return; }
   if (e.target.closest('[data-hshare]')) { const P = S.pages.filter(p => p.course === HOME_CRS); shareDlg(HOME_CRS, { ids: P.map(p => p.id) }); return; }
   if (e.target.closest('[data-hexp]')) { const P = S.pages.filter(p => p.course === HOME_CRS); exportDlg(HOME_CRS, { ids: P.map(p => p.id) }); return; }
   const hcs = e.target.closest('[data-hcsel]'); if (hcs) { HOME_CH.set(HOME_CRS, hcs.dataset.hcsel); renderHome(); return; }
@@ -6417,6 +6424,19 @@ async function receiveFile(file) {
   return studentReceive(pkg, {}) || null;
 }
 /* adresse des liens : prof → page élève (eleve/), élève qui renvoie → page prof */
+/* v1.78 : « Voir comme un élève » : ouvre la page élève dans un nouvel onglet avec le lien qu'un élève recevrait
+   (pages du cours choisi, ou toute la matière), pour voir exactement son écran avant d'expliquer */
+async function seeAsStudent(cid) {
+  const c = courseById(cid); if (!c) return;
+  const sel = HOME_CH.get(cid), h = chapsOf(c).find(x => x.id === sel);
+  let idx = S.pages.map((p, i) => ({ p, i })).filter(({ p }) => p.course === cid && (!h || p.chap === h.id)).map(x => x.i);
+  if (!idx.length) idx = S.pages.map((p, i) => ({ p, i })).filter(({ p }) => p.course === cid).map(x => x.i);
+  if (!idx.length) { toast(T('seeStuEmpty')); return; }
+  const w = window.open('about:blank', '_blank'); // ouvert tout de suite (sinon bloqué comme fenêtre surgissante)
+  try { const code = await packShare(buildShare(idx, { from: 'prof', title: h && idx.every(i => S.pages[i].chap === h.id) ? h.name : courseName(c), ro: false }));
+    const url = shareBase(false) + '#share=' + code; if (w) w.location.href = url; else location.href = url;
+  } catch (e) { if (w) w.close(); alertBox(T('error')); }
+}
 function shareBase(toProf) {
   const u = new URL(STUDENT_PAGE ? '../' : (toProf ? './' : 'eleve/'), location.href); u.search = ''; u.hash = '';
   return u.href;
