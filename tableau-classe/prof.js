@@ -165,9 +165,10 @@ function render() {
     <div class="prof-main"><div class="prof-inner">${body()}</div></div>`;
   if (exlStop) { exlStop(); exlStop = null; }
   const ex = root.querySelector('.exl-host'); if (ex && A.exoLibrary) exlStop = A.exoLibrary(ex, { mode: 'manage', onUse: it => { open = false; render(); A.exoUse(it); } });
+  const ls = root.querySelector('.lsl-host'); if (ls && A.listLibrary) A.listLibrary(ls, { onUse: l => { open = false; render(); A.listUse(l); } });
 }
 let exlStop = null;
-function exercises() { return `<div class="card exl-card-host"><div class="row"><h3 style="flex:1">${T('exlMine')}</h3><span class="lbl-s">${T('exlIntro')}</span></div><div class="exl-host"></div></div>`; }
+function exercises() { return `<div class="card exl-card-host"><div class="row"><h3 style="flex:1">${T('exlMine')}</h3><span class="lbl-s">${T('exlIntro')}</span></div><div class="exl-host"></div></div><div class="card exl-card-host"><div class="row"><h3 style="flex:1">${T('lslMine')}</h3><span class="lbl-s">${T('lslIntro')}</span></div><div class="lsl-host"></div></div>`; }
 function body() {
   switch (tab) {
     case 'agenda': return agenda();

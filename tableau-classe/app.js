@@ -427,6 +427,47 @@ function exoLibrary(el, o) {
   render();
   return () => { if (cleanup) try { cleanup(); } catch (e) { } };
 }
+/* v1.81.1 : Mes listes de flashcards (S.lists) gérées dans l'espace prof, onglet Exercices (Tony 7.12) */
+function listLibrary(el, o) {
+  o = o || {}; const ui = { q: '', edit: null };
+  const fmt = d => d ? new Date(d).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  const nm = l => (l.name || '').trim() || T('flashCards');
+  function list() {
+    const q = ui.q.toLowerCase(), L = S.lists.filter(l => !q || (nm(l) + ' ' + l.text).toLowerCase().includes(q));
+    return `<div class="row exl-bar"><input class="inp" type="search" data-lsl="q" value="${esc(ui.q)}" placeholder="${T('search')}…" aria-label="${T('search')}" style="flex:1;min-width:140px"><button class="btn" data-lsl="new">+ ${T('lslNew')}</button></div>
+      ${L.length ? `<div class="exl-grid">${L.map(l => { const C = listCards(l.text); return `<div class="exl-card"><div class="exl-top"><span class="ex-gl" aria-hidden="true">${ICON('cards')}</span><span class="lbl-s">${T('lslCards').replace('{n}', C.length)}</span><span style="flex:1"></span><span class="lbl-s">${fmt(l.updated || l.created)}</span></div>
+          <b class="exl-t">${esc(nm(l))}</b><span class="lbl-s lsl-pv">${esc(C.slice(0, 4).map(c => c.f + (c.b ? ' → ' + c.b : '')).join(' · '))}${C.length > 4 ? ' …' : ''}</span>
+          <div class="row exl-acts"><button class="btn btn--s" data-lsl="use" data-id="${l.id}">${T('exlUse')}</button><button class="btn btn--s btn--ghost" data-lsl="edit" data-id="${l.id}">${T('edit')}</button><button class="btn btn--s btn--ghost" data-lsl="dup" data-id="${l.id}">${T('lslDup')}</button><button class="btn btn--s btn--ghost" data-lsl="del" data-id="${l.id}">${T('delete')}</button></div></div>`; }).join('')}</div>`
+        : `<p class="lbl-s exl-empty">${S.lists.length ? T('exlNone') : T('lslEmpty')}</p>`}`;
+  }
+  function render() {
+    const l = ui.edit && listById(ui.edit);
+    if (!l) { ui.edit = null; el.innerHTML = list(); return; }
+    el.innerHTML = `<div class="exl-ed"><div class="row"><button class="btn btn--ghost btn--s" data-lsl="back">← ${T('lslMine')}</button><input class="inp" data-lsl="name" value="${esc(l.name || '')}" maxlength="120" placeholder="${T('listNamePh')}" aria-label="${T('listName')}" style="flex:1;min-width:160px"><span class="lbl-s" data-lsl="n">${T('lslCards').replace('{n}', listCards(l.text).length)}</span></div>
+      <textarea class="inp lsl-txt" data-lsl="text" rows="14" placeholder="${esc(T('flashPh'))}" aria-label="${T('flashCards')}">${esc(l.text || '')}</textarea><p class="lbl-s">${T('exlAutoSave')}</p></div>`;
+  }
+  el.addEventListener('input', e => { const k = e.target.dataset.lsl;
+    if (k === 'q') { ui.q = e.target.value; const pos = e.target.selectionStart; el.innerHTML = list(); const f = $('[data-lsl=q]', el); if (f) { f.focus(); f.setSelectionRange(pos, pos); } return; }
+    const l = ui.edit && listById(ui.edit); if (!l) return;
+    if (k === 'name') l.name = e.target.value.slice(0, 120);
+    if (k === 'text') { l.text = e.target.value.slice(0, 50000); const n = $('[data-lsl=n]', el); if (n) n.textContent = T('lslCards').replace('{n}', listCards(l.text).length); }
+    if (k === 'name' || k === 'text') { l.updated = Date.now(); save(); } });
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-lsl]'); if (!b || b.tagName === 'INPUT' || b.tagName === 'TEXTAREA') return; const k = b.dataset.lsl, l = b.dataset.id && listById(b.dataset.id);
+    if (k === 'new') { const n = { id: uid(), name: '', text: '', created: Date.now(), updated: Date.now() }; S.lists.unshift(n); save(); ui.edit = n.id; render(); const i = $('[data-lsl=name]', el); if (i) i.focus(); return; }
+    if (k === 'back') { const cur = listById(ui.edit); if (cur && !cur.text.trim() && !(cur.name || '').trim()) S.lists = S.lists.filter(x => x !== cur); save(); ui.edit = null; render(); return; }
+    if (!l) return;
+    if (k === 'edit') { ui.edit = l.id; render(); return; }
+    if (k === 'use') { save(); if (o.onUse) o.onUse(l); return; }
+    if (k === 'dup') { const c = { id: uid(), name: (nm(l) + ' ' + T('exlCopy')).slice(0, 120), text: l.text, created: Date.now(), updated: Date.now() }; S.lists.splice(S.lists.indexOf(l) + 1, 0, c); if (!save(true)) { S.lists = S.lists.filter(x => x !== c); alertBox(T('storageFull')); } render(); return; }
+    if (k === 'del') confirmBox(T('lslDelQ').replace('{n}', esc(nm(l))), T('delete')).then(ok => { if (!ok) return;
+      S.pages.forEach(p => (p.widgets || []).forEach(w => { const st = w.state; if (st && st.listId === l.id) { if (w.type === 'flash') st.text = l.text; st.listId = ''; } })); // les flashcards gardent une copie
+      S.lists = S.lists.filter(x => x !== l); save(); render(); });
+  });
+  render();
+  return () => { };
+}
+function listUse(l) { if (HOME) { HOME = false; applyHome(); renderBoard(); } addWidget('flash', { listId: l.id, text: '', view: 'play' }); }
 const WIDGETS = {
   /* ----- Horloge ----- */
   clock: {
@@ -6533,7 +6574,7 @@ window.DidacApp = {
   receiveFile, // page élève : importer un fichier .didac du prof
   cleanPages, // Mon cahier : pages d'une sauvegarde importée, nettoyées comme à la réception d'un partage
   openSpace, ownSpaces, leaveSpace, get space() { return SPACE; }, STUDENT_TOOLS, // espace créatif de l'élève (Mon cahier)
-  exoLibrary, exoUse, // Mes exercices (onglet de l'espace prof)
+  exoLibrary, exoUse, listLibrary, listUse, // Mes exercices et Mes listes (onglet Exercices de l'espace prof)
   imgPicker, cleanImgs, // recherche d'images (flashcards), réutilisée par Mon cahier (eleve/cahier.js)
   // addPage(nom) : page vide (non ouverte). addPage(nom, { bg, book, widgets: [{ type, box: [x, y, w, h] en fractions 0-1, state }] }) : modèle de page, créée dans le cours courant et ouverte.
   addPage(name, o) {

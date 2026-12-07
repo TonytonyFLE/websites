@@ -534,3 +534,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.80.5 (6.12.2026)
 - Outil Intégrer (vidéos YouTube/Vimeo, liens) aussi sur la page élève.
+
+## v1.81.1 (7.12.2026)
+- Espace prof › Exercices : nouvelle carte « Mes listes de flashcards » (S.lists) : rechercher, créer, modifier (nom + une carte par ligne), dupliquer, supprimer (les flashcards qui l’utilisent gardent une copie), « Au tableau » = outil Flashcards sur cette liste. Avant, les listes ne se géraient que dans l’outil Flashcards.
