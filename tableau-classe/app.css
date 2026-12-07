@@ -2357,3 +2357,13 @@ button.tag[aria-pressed="true"] { border-color: var(--d-noir); box-shadow: 0 0 0
 @media (max-width: 640px) { .home-rec { grid-template-columns: repeat(2, minmax(0, 1fr)); } .home-nav { flex-wrap: wrap; } }
 /* v1.79 : même fond clair que Mon cahier sur l'accueil prof */
 .home { background: #faf7f2; }
+
+/* v1.81 : volet = pages du cours ouvert seulement, numérotées, avec cours précédent / suivant */
+.ch-unit { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; padding: 6px; background: var(--d-gris1); border-radius: 10px; }
+.ch-un { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.ch-ub { appearance: none; border: 2px solid var(--d-rot); background: var(--d-blanc); color: var(--d-rot); border-radius: 999px; width: 32px; height: 32px; font-family: inherit; font-size: 22px; font-weight: 700; line-height: 1; padding: 0 0 3px; cursor: pointer; flex: none; }
+.ch-ub:disabled { border-color: var(--d-gris2); color: var(--d-gris2); cursor: default; }
+.ch-more { appearance: none; border: 0; background: none; font-weight: 700; cursor: pointer; padding: 4px 6px; }
+.ch-pages--unit { counter-reset: pg; border-left: 0; margin-left: 0; padding-left: 0; }
+.ch-pages--unit .side-row .tab::before { counter-increment: pg; content: counter(pg) ". "; font-weight: 700; }
+.ch-all { display: block; width: 100%; margin-top: 8px; }

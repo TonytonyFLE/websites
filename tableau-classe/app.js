@@ -191,23 +191,36 @@ let HOME = !STUDENT_PAGE; // le site s'ouvre sur l'accueil (jamais sur la page �
 let STUDENT = null; // mode élève : id du cours ouvert seul (voir enterStudent)
 let SPACE = null; // page élève : espace créatif de l'élève (cours own-…, voir openSpace)
 const STUDENT_TOOLS = ['text', 'mind', 'draw', 'image', 'sticker', 'pdf', 'embed', 'flash', 'exo', 'timer', 'stopwatch', 'pomodoro', 'dice', 'calc', 'qr', 'random', 'bac', 'story', 'kanban', 'plan', 'rec', 'jeo', 'guess'];
+/* v1.81 (Tony) : on parcourt les pages d'UN cours à la fois : « Page n / N » compte le cours ouvert,
+   et en fin de cours on propose « Cours suivant » (début de cours : « Cours précédent ») */
+function unitsOf(cid) {
+  const c = courseById(cid); if (!c) return [];
+  const idx = S.pages.map((p, i) => i).filter(i => S.pages[i].course === cid), L = chapsOf(c);
+  if (!L.length) return [{ id: '', name: '', idx }];
+  const U = L.map(h => ({ id: h.id, name: h.name, idx: idx.filter(i => S.pages[i].chap === h.id) }));
+  const loose = idx.filter(i => !L.some(h => h.id === S.pages[i].chap)); if (loose.length) U.push({ id: '', name: T('chapNone'), idx: loose });
+  return U.filter(u => u.idx.length);
+}
+function unitAt(i) { const p = S.pages[i]; if (!p) return { U: [], u: -1 }; const U = unitsOf(p.course); return { U, u: U.findIndex(x => x.idx.includes(i)) }; }
+function goUnit(d) { const { U, u } = unitAt(S.current), t = U[u + d]; if (!t) return; S.current = t.idx[0]; save(); renderBoard(); renderTabs(); }
 /* mode élève : barre « ‹ Précédente · Page 3 / 7 · Suivante › » en bas de l'écran */
 function updStuNav() {
   let n = document.getElementById('stuNav');
-  const crs = STUDENT || (S.pages[S.current] || {}).course;
-  const L = S.pages.map((p, i) => i).filter(i => S.pages[i].course === crs), k = L.indexOf(S.current);
-  if ((!STUDENT && (HOME || L.length < 2)) || k < 0) { if (n) n.remove(); return; } // prof : seulement dans un cours de 2 pages ou plus
+  const { U, u } = unitAt(S.current), L = u >= 0 ? U[u].idx : [], k = L.indexOf(S.current), hasPrev = u > 0, hasNext = u >= 0 && u < U.length - 1;
+  if ((!STUDENT && (HOME || (L.length < 2 && !hasPrev && !hasNext))) || k < 0) { if (n) n.remove(); return; } // prof : seulement s'il y a où aller
   if (!n) {
     n = document.createElement('nav'); n.id = 'stuNav'; document.body.appendChild(n);
-    n.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b || b.disabled) return; const cc = STUDENT || (S.pages[S.current] || {}).course, LL = S.pages.map((p, i) => i).filter(i => S.pages[i].course === cc), kk = LL.indexOf(S.current), j = LL[kk + +b.dataset.go];
-      if (j !== undefined) { S.current = j; save(); renderBoard(); renderTabs(); } });
+    n.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b || b.disabled) return;
+      const { U: UU, u: uu } = unitAt(S.current), LL = uu >= 0 ? UU[uu].idx : [], kk = LL.indexOf(S.current), d = +b.dataset.go, j = LL[kk + d];
+      if (j !== undefined) { S.current = j; save(); renderBoard(); renderTabs(); } else if (UU[uu + d]) { S.current = d > 0 ? UU[uu + d].idx[0] : UU[uu + d].idx[UU[uu + d].idx.length - 1]; save(); renderBoard(); renderTabs(); } });
   }
   const slot = (!STUDENT || SPACE) && !(SPACE && innerWidth <= 640) && !document.body.classList.contains('dock-hidden') && !document.body.classList.contains('dock-away') ? document.getElementById('dockNav') : null;
   if (slot && n.parentElement !== slot) slot.appendChild(n); else if (!slot && n.parentElement !== document.body) document.body.appendChild(n);
   n.className = 'stu-nav' + (STUDENT && !SPACE ? '' : ' stu-nav--prof') + (slot ? ' stu-nav--dock' : ''); n.setAttribute('aria-label', T('pagesTitle'));
-  n.innerHTML = `<button class="btn btn--ghost" data-go="-1" ${k <= 0 ? 'disabled' : ''}>‹ ${T('prevPage')}</button>
+  const first = k <= 0, last = k >= L.length - 1;
+  n.innerHTML = `<button class="btn btn--ghost" data-go="-1" ${first && !hasPrev ? 'disabled' : ''} title="${first && hasPrev ? esc(U[u - 1].name) : ''}">‹ ${first && hasPrev ? T('unitPrev') : T('prevPage')}</button>
     <span class="stu-n">${T('page')} ${k + 1} / ${L.length}</span>
-    <button class="btn" data-go="1" ${k < 0 || k >= L.length - 1 ? 'disabled' : ''}>${T('nextPage')} ›</button>`;
+    <button class="btn" data-go="1" ${last && !hasNext ? 'disabled' : ''} title="${last && hasNext ? esc(U[u + 1].name) : ''}">${last && hasNext ? T('unitNext') : T('nextPage')} ›</button>`;
 }
 let saveT = null, remoteRaw = null;
 let applying = false; // reprise des données d'un autre onglet : on n'écrit rien pendant le réaffichage
@@ -4631,6 +4644,7 @@ function chapMenu(cid, hid) {
     };
   });
 }
+let SIDE_ALL = false; // volet : « Tous les cours » (session) ; par défaut, seulement le cours ouvert
 function renderTabs() {
   const tabs = $('#tabs'), qIn = $('#sideQ');
   const words = fold(qIn.value).split(/\s+/).filter(Boolean);
@@ -4649,13 +4663,21 @@ function renderTabs() {
   // avec des chapitres, les pages sans chapitre gardent l'ordre choisi (glisser) au lieu de « récemment ouvertes »
   const pinR = ccChaps.length ? all.filter(x => !inCh(x)) : pin, otherR = ccChaps.length ? [] : other;
   const looseN = pinR.length + otherR.length, looseOpen = !ccChaps.length || chOpen(cc, '') || (curP && curP.course === cc && !inCh({ p: curP }));
-  tabs.innerHTML = chapHtml + (ccChaps.length && looseN ? `<div class="ch-h ch-h--none" data-chdrop=""><button class="ch-tog" data-chtog="" aria-expanded="${looseOpen}"><span class="ch-car" aria-hidden="true">${looseOpen ? '▾' : '▸'}</span><span class="ch-n">${T('chapNone')}</span><span class="ch-c">${looseN}</span></button></div>` : '')
+  const UN = curP && curP.course === cc && !words.length && !SIDE_ALL ? unitAt(S.current) : null;
+  if (UN && UN.u >= 0) { const { U, u } = UN, cu = U[u], h0 = ccChaps.find(h => h.id === cu.id);
+    tabs.innerHTML = (U.length > 1 || h0 ? `<div class="ch-unit"><button class="ch-ub" data-unit="-1" ${u > 0 ? '' : 'disabled'} aria-label="${T('unitPrev')}" title="${u > 0 ? esc(U[u - 1].name) : ''}">‹</button>
+        <b class="ch-un">${esc(cu.name || courseName(courseById(cc)))}</b>${h0 && canEdit ? `<button class="ch-more" data-chm="${h0.id}" aria-label="${T('chapter')} : ${esc(h0.name)}">⋯</button>` : ''}
+        <button class="ch-ub" data-unit="1" ${u < U.length - 1 ? '' : 'disabled'} aria-label="${T('unitNext')}" title="${u < U.length - 1 ? esc(U[u + 1].name) : ''}">›</button></div>` : '')
+      + `<div class="ch-pages ch-pages--unit" ${h0 ? `data-chdrop="${h0.id}"` : ''}>${cu.idx.map(i => row({ p: S.pages[i], i })).join('')}</div>`
+      + (ccChaps.length ? `<button class="btn btn--ghost btn--s ch-all" data-act="sideAll">${T('unitAll')}</button>` : '')
+      + (canEdit && cc ? `<button class="btn btn--ghost btn--s ch-add" data-act="addChap">+ ${T('chapAdd')}</button>` : '');
+  } else tabs.innerHTML = (SIDE_ALL && ccChaps.length && !words.length ? `<button class="btn btn--ghost btn--s ch-all" data-act="sideUnit">‹ ${T('unitOnly')}</button>` : '') + chapHtml + (ccChaps.length && looseN ? `<div class="ch-h ch-h--none" data-chdrop=""><button class="ch-tog" data-chtog="" aria-expanded="${looseOpen}"><span class="ch-car" aria-hidden="true">${looseOpen ? '▾' : '▸'}</span><span class="ch-n">${T('chapNone')}</span><span class="ch-c">${looseN}</span></button></div>` : '')
     + (looseOpen ? (ccChaps.length ? '<div class="ch-pages">' : '') + (pinR.length ? `${ccChaps.length ? '' : `<h3 class="side-h">${T('pinnedPages')}</h3>`}${pinR.map(row).join('')}` : '')
     + (otherR.length ? `<h3 class="side-h">${T('otherPages')}</h3>${otherR.map(row).join('')}` : '') + (ccChaps.length ? '</div>' : '') : '')
     + (canEdit && !words.length && cc ? `<button class="btn btn--ghost btn--s ch-add" data-act="addChap">+ ${T('chapAdd')}</button>` : '')
     + (elsewhere.length ? `<h3 class="side-h">${T('otherCourses')}</h3>${elsewhere.map(row).join('')}` : '')
     + (all.length || elsewhere.length ? '' : `<p class="lbl-s side-none">${T('noPageFound')}</p>`);
-  $('#sideTitle').textContent = `${T('pagesTitle')} (${mine.length})`;
+  $('#sideTitle').textContent = `${T('pagesTitle')} (${UN && UN.u >= 0 ? UN.U[UN.u].idx.length : mine.length})`;
   renderPath(curP);
   const ccObj = courseById(cc), stu = ccObj && ccObj.shared && ccObj.shared.from === 'prof';
   $('#sideShare').innerHTML = stu ? `${T('sendBack')} ↩` : `${T('share')} ↗`; $('#sideShare').classList.toggle('btn--ghost', !stu);
@@ -5276,6 +5298,9 @@ $('#side').addEventListener('click', e => {
   const pn = e.target.closest('[data-pin]'); if (pn) { const p = S.pages[+pn.dataset.pin]; p.pinned = !isPinned(p); save(); renderTabs(); return; }
   if (e.target.closest('[data-act=catalog]')) { openCatalog(); return; }
   if (e.target.closest('[data-act=share]')) { setSide(true); shareDlg(); return; }
+  const ub = e.target.closest('[data-unit]'); if (ub) { if (!ub.disabled) goUnit(+ub.dataset.unit); return; }
+  if (e.target.closest('[data-act=sideAll]')) { SIDE_ALL = true; renderTabs(); return; }
+  if (e.target.closest('[data-act=sideUnit]')) { SIDE_ALL = false; renderTabs(); return; }
   const ct = e.target.closest('[data-chtog]'); if (ct) { chFlip(curCourse(), ct.dataset.chtog); renderTabs(); return; }
   const cm = e.target.closest('[data-chm]'); if (cm) { chapMenu(curCourse(), cm.dataset.chm); return; }
   if (e.target.closest('[data-act=addChap]')) { const cid = curCourse(), h = addChap(cid); if (h) { save(); renderTabs(); chapMenu(cid, h.id); } return; }
