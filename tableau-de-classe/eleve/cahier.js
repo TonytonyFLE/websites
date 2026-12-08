@@ -1308,14 +1308,12 @@ boot().catch(e => { console.warn('cahier', e); D = null; locked = true; }).then(
 window.addEventListener('beforeunload', () => { if (saveT && D) { clearTimeout(saveT); if (!prof) try { localStorage.setItem(KEY, JSON.stringify({ v: 1, plain: D })); } catch (e) { } } });
 window.addEventListener('storage', e => { if (e.key === KEY && !prof && D) { const r = raw(); if (r && r.plain) { D = clean(r.plain); render(); } } });
 // Mon cahier = page d'accueil. Exceptions : une leçon que le cahier vient d'ouvrir (rechargement demandé par le cahier)
-// et un lien de leçon du prof (?cours= ou #share=) ouvert pour la première fois ; ensuite ce lien ramène aussi au cahier.
+// et un lien de leçon du prof.
 let skip = false; try { skip = sessionStorage.getItem('cahier-skip') === '1'; sessionStorage.removeItem('cahier-skip'); } catch (e) { }
 const E0 = String(window.DIDAC_ENTRY != null ? window.DIDAC_ENTRY : location.search + location.hash);
 const link0 = (E0.match(/[?&]cours=([^&#]{1,80})/) || [])[1] || (/#share=/.test(E0) ? 'share:' + E0.length + ':' + E0.slice(-24) : '');
-let firstLink = false;
-if (link0) { try { const seen = JSON.parse(localStorage.getItem('tdc-cahier-links') || '[]'); firstLink = !seen.includes(link0);
-  if (firstLink) localStorage.setItem('tdc-cahier-links', JSON.stringify(seen.concat(link0).slice(-200))); } catch (e) { firstLink = true; } }
-show(!(skip || firstLink));
+// lien de cours du prof (?cours= ou #share=) : toujours en accès libre, sans connexion (Tony, 8.12.2026) ; le cahier reste derrière « Accueil »
+show(!(skip || link0));
 if (skip) { let pg0 = null; try { pg0 = sessionStorage.getItem('cahier-page'); sessionStorage.removeItem('cahier-page'); } catch (e) { } if (pg0 && A.goPage) setTimeout(() => { try { A.goPage(pg0); } catch (e) { } }, 0); }
 window.addEventListener('hashchange', () => { if (/^#share=/.test(location.hash)) show(false); });
 window.DidacCahier = { show, version: '0.1' };
