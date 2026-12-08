@@ -540,3 +540,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.81.2 (8.12.2026)
 - Outil PDF dans les partages (Tony) : le fichier .didac (Partager › Fichier, Exporter › .didac) contient maintenant les PDF des pages (pkg.media, base64, 25 Mo max) et leurs annotations ; à la réception ils sont rangés dans le navigateur de l’élève. Le lien #share ne peut pas les porter : avertissement dans le dialogue. Fonctionne aussi pour les liens courts ?cours= (le .didac publié contient le PDF).
+
+## v1.81.3 (8.12.2026)
+- Dictaphone (Tony) : choix du format de téléchargement MP3 (défaut, lamejs 1.2.1 dans vendor/lame.min.js, chargé au clic), WAV ou Original (webm/m4a). Conversion dans le navigateur (decodeAudioData, mono).

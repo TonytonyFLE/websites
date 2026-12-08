@@ -181,6 +181,26 @@ async function wikFind(lang, words) {
   V.forEach((vs, w) => { if (vs.some(v => ok.has(norm[v] || v))) found.add(w); });
   return found;
 }
+/* v1.81.3 : dictaphone, téléchargement en MP3 (lamejs, vendor/lame.min.js chargé au clic) ou WAV (Tony 8.12 : le webm ne s'ouvre pas partout) */
+async function audioConvert(blob, fmt) {
+  const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+  let buf; try { buf = await ac.decodeAudioData(await blob.arrayBuffer()); } finally { try { ac.close(); } catch (e) { } }
+  const n = buf.length, ch = buf.numberOfChannels, mono = new Float32Array(n);
+  for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / ch; }
+  const pcm = new Int16Array(n); for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, mono[i])); pcm[i] = v < 0 ? v * 0x8000 : v * 0x7FFF; }
+  const rate = buf.sampleRate;
+  if (fmt === 'wav') {
+    const v = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, pcm[i], true);
+    return new Blob([v.buffer], { type: 'audio/wav' });
+  }
+  const L = await loadVendor('lame.min.js', 'lamejs'), enc = new L.Mp3Encoder(1, rate, 96), out = [];
+  for (let i = 0; i < n; i += 1152) { const m = enc.encodeBuffer(pcm.subarray(i, i + 1152)); if (m.length) out.push(m); }
+  const f = enc.flush(); if (f.length) out.push(f);
+  return new Blob(out, { type: 'audio/mpeg' });
+}
 /* Dictaphone : petite base IndexedDB locale */
 const AudioDB = (() => {
   const db = () => new Promise((res, rej) => { const r = indexedDB.open('didac-audio', 1); r.onupgradeneeded = () => r.result.createObjectStore('clips', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -1350,6 +1370,7 @@ const WIDGETS = {
           return;
         }
         b.innerHTML = `<div class="ctl"><button class="btn rc-go" data-act="go"><span class="rc-dot rc-dot--s"></span>${T('recStart')}</button>
+            <label class="rc-fmt lbl-s">${T('recFmt')} <select class="inp inp--s" data-role="fmt">${[['mp3', 'MP3'], ['wav', 'WAV'], ['orig', T('recFmtOrig')]].map(([k, l]) => `<option value="${k}" ${k === (st.fmt || 'mp3') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
             <span class="lbl-s">${T('recLocal')}</span></div>
           ${err ? `<p class="lbl-s rc-err">${err}</p>` : ''}
           <div class="rc-list">${st.recs.length ? st.recs.map(r => `<div class="rc-item" data-id="${r.id}">
@@ -1379,12 +1400,17 @@ const WIDGETS = {
         mr.start(); t0 = Date.now(); render();
         tick = setInterval(() => { const t = $('.rc-time', b); if (t) t.textContent = fmt((Date.now() - t0) / 1000); }, 250);
       }
+      b.addEventListener('change', e => { if (e.target.dataset.role === 'fmt') { st.fmt = e.target.value; save(); } });
       b.addEventListener('click', async e => {
         const a = e.target.closest('[data-act]');
         if (a && a.dataset.act === 'go') { start(); return; }
         if (a && a.dataset.act === 'stop') { if (mr && mr.state !== 'inactive') mr.stop(); return; }
         const dl = e.target.closest('[data-dl]');
         if (dl) { const r = st.recs.find(x => x.id === dl.dataset.dl), u = await clipURL(dl.dataset.dl); if (!u) return;
+          const fmtK = st.fmt || 'mp3', base = r.n.replace(/[^\p{L}\p{N} _-]/gu, '') || 'audio';
+          if (fmtK !== 'orig') { const old = dl.textContent; dl.disabled = true; dl.textContent = '…';
+            try { const c = await AudioDB.get(r.id); download(`${base}.${fmtK}`, await audioConvert(c.blob, fmtK), fmtK === 'mp3' ? 'audio/mpeg' : 'audio/wav'); }
+            catch (er) { console.warn(er); alertBox(T('recFmtErr')); } dl.disabled = false; dl.textContent = old; return; }
           const ext = /mp4|aac|m4a/.test(r.type || '') ? 'm4a' : /ogg/.test(r.type || '') ? 'ogg' : 'webm';
           const l = document.createElement('a'); l.href = u; l.download = `${r.n.replace(/[^\p{L}\p{N} _-]/gu, '')}.${ext}`; document.body.appendChild(l); l.click(); l.remove(); return; }
         const d = e.target.closest('[data-del]');
