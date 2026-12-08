@@ -2383,6 +2383,18 @@ button.tag[aria-pressed="true"] { border-color: var(--d-noir); box-shadow: 0 0 0
 .grp--won { animation: grpWon .5s ease 2; }
 @keyframes grpWon { 50% { transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { .grp--won { animation: none; } }
+/* v1.81.6 : présence en 3 couleurs (Tony) : présent vert, en retard orange, absent rouge */
+.rs-grid--pres .rs-n { background: var(--d-gruen); border-color: var(--d-noir); color: var(--d-noir); }
+.rs-grid--pres .rs-n.is-late { background: var(--d-orange); }
+.rs-grid--pres .rs-n.is-abs { background: var(--d-pink); color: var(--d-noir); border-style: solid; }
+.rs-pen button::before { content: ""; display: inline-block; width: .8em; height: .8em; border-radius: 50%; border: 1.5px solid var(--d-noir); margin-right: 6px; vertical-align: -.05em; }
+.rs-pen .rs-pen-P::before { background: var(--d-gruen); }
+.rs-pen .rs-pen-L::before { background: var(--d-orange); }
+.rs-pen .rs-pen-A::before { background: var(--d-pink); }
+.rs-pen .rs-pen-P[aria-pressed="true"] { background: var(--d-gruen); color: var(--d-noir); }
+.rs-pen .rs-pen-L[aria-pressed="true"] { background: var(--d-orange); color: var(--d-noir); }
+.rs-pen .rs-pen-A[aria-pressed="true"] { background: var(--d-pink); color: var(--d-noir); }
+.chip.chip--late { background: var(--d-orange); }
 
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 

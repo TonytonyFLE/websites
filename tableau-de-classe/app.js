@@ -274,19 +274,25 @@ function presentStudents(cls) {
   const absent = p && p.date === todayISO() ? p.absent : [];
   return cls.students.filter(s => !absent.includes(s.id));
 }
-function toggleAbsent(classId, sid) {
+function toggleAbsent(classId, sid) { setPresence(classId, sid, isAbsent(classId, sid) ? 'P' : 'A'); }
+function isAbsent(classId, sid) { const p = S.presence[classId]; return !!(p && p.date === todayISO() && p.absent.includes(sid)); }
+// v1.81.6 : retards du jour (S.presence[c].late), les élèves en retard comptent comme présents (groupes, tirage)
+function isLate(classId, sid) { const p = S.presence[classId]; return !!(p && p.date === todayISO() && Array.isArray(p.late) && p.late.includes(sid)); }
+function presStatus(classId, sid) { return isAbsent(classId, sid) ? 'A' : isLate(classId, sid) ? 'L' : 'P'; }
+function setPresence(classId, sid, k) {
   let p = S.presence[classId];
-  if (!p || p.date !== todayISO()) p = S.presence[classId] = { date: todayISO(), absent: [] };
-  const i = p.absent.indexOf(sid); if (i >= 0) p.absent.splice(i, 1); else p.absent.push(sid);
+  if (!p || p.date !== todayISO()) p = S.presence[classId] = { date: todayISO(), absent: [], late: [] };
+  if (!Array.isArray(p.late)) p.late = [];
+  p.absent = p.absent.filter(x => x !== sid); p.late = p.late.filter(x => x !== sid);
+  if (k === 'A') p.absent.push(sid); if (k === 'L') p.late.push(sid);
   save();
 }
-function isAbsent(classId, sid) { const p = S.presence[classId]; return !!(p && p.date === todayISO() && p.absent.includes(sid)); }
 function classSelect(cur) {
   if (!S.classes.length) return `<span class="lbl-s">${T('noClass')}</span> <button class="btn btn--s btn--ghost" data-act="openClasses">${T('createClass')}</button>`;
   return `<select class="inp" data-role="cls" aria-label="${T('class')}">${S.classes.map(c => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
 }
 function presenceChips(cls) {
-  return `<div class="chips">${cls.students.map(s => `<button class="chip" data-sid="${s.id}" aria-pressed="${!isAbsent(cls.id, s.id)}">${esc(s.name)}</button>`).join('')}</div>`;
+  return `<div class="chips">${cls.students.map(s => `<button class="chip${isLate(cls.id, s.id) ? ' chip--late' : ''}" data-sid="${s.id}" aria-pressed="${!isAbsent(cls.id, s.id)}">${esc(s.name)}</button>`).join('')}</div>`;
 }
 
 /* ---------- Son ---------- */
@@ -2783,17 +2789,19 @@ const WIDGETS = {
         const cls = classById(st.classId);
         if (!cls) { b.innerHTML = `<div class="ctl">${classSelect(null)}</div>`; return; }
         const L = [...cls.students].sort((a, c) => a.name.localeCompare(c.name, locale())), ck = st.checked[cls.id] || [];
-        const nAbs = L.filter(s => isAbsent(cls.id, s.id)).length, nCk = L.filter(s => ck.includes(s.id)).length;
+        const nAbs = L.filter(s => isAbsent(cls.id, s.id)).length, nLate = L.filter(s => isLate(cls.id, s.id)).length, pen = ['P', 'L', 'A'].includes(st.pen) ? st.pen : 'A', nCk = L.filter(s => ck.includes(s.id)).length;
         b.innerHTML = `<div class="ctl rs-bar w-set">${classSelect(cls.id)}<div class="seg-s" role="group">${['abs', 'check'].map(m => `<button data-mode="${m}" aria-pressed="${st.mode === m}">${T('rs_' + m)}</button>`).join('')}</div>
+            ${st.mode === 'abs' ? `<div class="seg-s rs-pen" role="group" aria-label="${T('rsPen')}">${['P', 'L', 'A'].map(k => `<button class="rs-pen-${k}" data-pen="${k}" aria-pressed="${pen === k}">${T('rsPen' + k)}</button>`).join('')}</div>` : ''}
             ${st.mode === 'check' ? `<input class="inp rs-lab" data-role="label" value="${esc(st.label)}" placeholder="${T('rsLabelPh')}" aria-label="${T('rsLabelPh')}"><button class="btn btn--ghost btn--s" data-act="clear">${T('rsClear')}</button>` : ''}</div>
-          <div class="rs-sum">${st.mode === 'check' ? `${st.label ? `<b>${esc(st.label)}</b> · ` : ''}${nCk} / ${L.length} ✓` : `${T('presentCount').replace('{n}', L.length - nAbs)} · ${nAbs} ${T('rsAbsent')}`}</div>
-          <div class="rs-grid" style="--n:${L.length}">${L.map(s => { const abs = isAbsent(cls.id, s.id), on = ck.includes(s.id);
-            return `<button class="rs-n ${abs ? 'is-abs' : ''} ${st.mode === 'check' && on ? 'is-on' : ''}" data-s="${s.id}" aria-pressed="${st.mode === 'check' ? on : abs}">${st.mode === 'check' ? `<span class="rs-box">${on ? '✓' : ''}</span>` : ''}${esc(s.name)}</button>`; }).join('')}</div>`;
+          <div class="rs-sum">${st.mode === 'check' ? `${st.label ? `<b>${esc(st.label)}</b> · ` : ''}${nCk} / ${L.length} ✓` : `${T('presentCount').replace('{n}', L.length - nAbs - nLate)} · ${nLate} ${T('rsLate')} · ${nAbs} ${T('rsAbsent')}`}</div>
+          <div class="rs-grid${st.mode === 'abs' ? ' rs-grid--pres' : ''}" style="--n:${L.length}">${L.map(s => { const ps = presStatus(cls.id, s.id), abs = ps === 'A', on = ck.includes(s.id);
+            return `<button class="rs-n ${abs ? 'is-abs' : ''} ${ps === 'L' ? 'is-late' : ''} ${st.mode === 'check' && on ? 'is-on' : ''}" data-s="${s.id}" aria-pressed="${st.mode === 'check' ? on : ps !== 'P'}" ${st.mode === 'abs' ? `title="${T('rsPen' + ps)}"` : ''}>${st.mode === 'check' ? `<span class="rs-box">${on ? '✓' : ''}</span>` : ''}${esc(s.name)}</button>`; }).join('')}</div>`;
       }
       b.addEventListener('click', e => {
         const m = e.target.closest('[data-mode]'); if (m) { st.mode = m.dataset.mode; save(); render(); return; }
+        const pn = e.target.closest('[data-pen]'); if (pn) { st.pen = pn.dataset.pen; save(); render(); return; }
         const s = e.target.closest('[data-s]');
-        if (s) { const id = s.dataset.s; if (st.mode === 'check') { const L = st.checked[st.classId] = st.checked[st.classId] || []; const i = L.indexOf(id); if (i >= 0) L.splice(i, 1); else L.push(id); save(); } else toggleAbsent(st.classId, id); render(); return; }
+        if (s) { const id = s.dataset.s; if (st.mode === 'check') { const L = st.checked[st.classId] = st.checked[st.classId] || []; const i = L.indexOf(id); if (i >= 0) L.splice(i, 1); else L.push(id); save(); } else { const pen = ['P', 'L', 'A'].includes(st.pen) ? st.pen : 'A'; setPresence(st.classId, id, presStatus(st.classId, id) === pen ? 'P' : pen); } render(); return; }
         const a = e.target.closest('[data-act=clear]'); if (a) { st.checked[st.classId] = []; save(); render(); }
       });
       b.addEventListener('change', e => { if (e.target.dataset.role === 'cls') { st.classId = e.target.value; save(); render(); } });

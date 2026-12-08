@@ -1072,7 +1072,7 @@ function bind() {
       // le tableau de classe utilise aussi les absents du jour (nom au hasard, groupes)
       if (ui.absDate === todayISO()) {
         const S = A.state; const ids = Object.keys(d).filter(k => d[k] === 'A' || d[k] === 'E');
-        S.presence[ui.cls] = { date: todayISO(), absent: ids }; A.save();
+        S.presence[ui.cls] = { date: todayISO(), absent: ids, late: Object.keys(d).filter(k => d[k] === 'R') }; A.save();
       }
       saveSoon(); render(); return;
     }
