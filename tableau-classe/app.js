@@ -992,12 +992,12 @@ const WIDGETS = {
         if (!cls) { b.innerHTML = `<div class="big"><div><p>${T('noClassHint')}</p><button class="btn" data-act="openClasses">${T('createClass')}</button></div></div>`; return; }
         const names = id => (cls.students.find(s => s.id === id) || {}).name;
         b.innerHTML = `<div class="ctl"><span class="w-set w-set--in">${classSelect(st.classId)}
-            <select class="inp" data-role="mode"><option value="count" ${st.mode === 'count' ? 'selected' : ''}>${T('nbGroups')}</option><option value="size" ${st.mode === 'size' ? 'selected' : ''}>${T('perGroup')}</option></select>
+            <select class="inp" data-role="mode"><option value="count" ${st.mode === 'count' ? 'selected' : ''}>${T('nbGroups')}</option><option value="size" ${st.mode === 'size' ? 'selected' : ''}>${T('perGroup')}</option><option value="manual" ${st.mode === 'manual' ? 'selected' : ''}>${T('grManual')}</option></select>
             <input class="inp" type="number" min="1" max="40" value="${st.n}" data-role="n" style="width:4.5em" aria-label="n">
             <label class="chk"><input type="checkbox" data-role="roles" ${st.roles ? 'checked' : ''}> ${T('grRoles')}</label>${st.roles ? `<button class="btn btn--s btn--ghost" data-act="rolesEdit">${T('grRolesEdit')}</button><button class="btn btn--s btn--ghost" data-act="rolesTurn" title="${T('grRolesTurnHint')}">↻ ${T('grRolesTurn')}</button>` : ''}</span>
             <button class="btn" data-act="make">${T('makeGroups')}</button>
             <button class="btn btn--s btn--ghost${st.view === 'groups' ? ' w-set' : ''}" data-act="view">${st.view === 'groups' ? T('presence') : T('back')}</button></div>
-          ${st.view === 'groups' ? (st.groups.length ? `<div class="hint" style="padding:0 10px">${T('dragHint')}</div><div class="grp-grid${st.colW ? ' grp-grid--w' : ''}"${st.colW ? ` style="--gcw:${+st.colW}px"` : ''}>${st.groups.map((g, i) => { const L = g.filter(id => names(id)); return `<div class="grp" data-g="${i}"><span class="grp-rz" data-rz="1" title="${T('colWidthHint')}" aria-hidden="true"></span><h4><span>${T('group')} ${i + 1}</span>${L.length > 1 ? `<button type="button" class="gshuf" data-shuf="${i}" title="${T('shuffle')}" aria-label="${T('shuffle')} · ${T('group')} ${i + 1}">⤨</button>` : ''}</h4><ol>${L.map((id, k) => `<li class="gname" data-id="${esc(id)}"><span class="gn-n">${k + 1}.</span><span class="gn-t">${esc(names(id))}</span>${roleTag(k)}<span class="gn-mv"><button type="button" data-mv="-1" title="${T('moveUp')}" aria-label="${T('moveUp')}" ${k ? '' : 'disabled'}>↑</button><button type="button" data-mv="1" title="${T('moveDown')}" aria-label="${T('moveDown')}" ${k < L.length - 1 ? '' : 'disabled'}>↓</button></span></li>`).join('')}</ol></div>`; }).join('')}</div>`
+          ${st.view === 'groups' ? (st.groups.length ? `<div class="hint" style="padding:0 10px">${T('dragHint')}</div>${Array.isArray(st.pool) && st.pool.some(id => names(id)) ? `<div class="grp grp-pool" data-g="-1"><h4><span>${T('grPool')} (${st.pool.filter(id => names(id)).length})</span></h4><ol>${st.pool.filter(id => names(id)).map(id => `<li class="gname" data-id="${esc(id)}"><span class="gn-t">${esc(names(id))}</span></li>`).join('')}</ol></div>` : ''}<div class="grp-grid${st.colW ? ' grp-grid--w' : ''}"${st.colW ? ` style="--gcw:${+st.colW}px"` : ''}>${st.groups.map((g, i) => { const L = g.filter(id => names(id)); const dn = !!(st.done && st.done[i]); return `<div class="grp${dn ? ' grp--done' : ''}" data-g="${i}"><span class="grp-rz" data-rz="1" title="${T('colWidthHint')}" aria-hidden="true"></span><h4><span>${T('group')} ${i + 1}</span><button type="button" class="gdone" data-done="${i}" aria-pressed="${dn}" title="${dn ? T('grUndone') : T('grDone')}">✓</button>${L.length > 1 ? `<button type="button" class="gshuf" data-shuf="${i}" title="${T('shuffle')}" aria-label="${T('shuffle')} · ${T('group')} ${i + 1}">⤨</button>` : ''}</h4><ol>${L.map((id, k) => `<li class="gname" data-id="${esc(id)}"><span class="gn-n">${k + 1}.</span><span class="gn-t">${esc(names(id))}</span>${roleTag(k)}<span class="gn-mv"><button type="button" data-mv="-1" title="${T('moveUp')}" aria-label="${T('moveUp')}" ${k ? '' : 'disabled'}>↑</button><button type="button" data-mv="1" title="${T('moveDown')}" aria-label="${T('moveDown')}" ${k < L.length - 1 ? '' : 'disabled'}>↓</button></span></li>`).join('')}</ol></div>`; }).join('')}</div>`
             : `<div class="big"><p class="lbl-s">${T('groupsHint')}</p></div>`)
           : `<div class="hint" style="padding-top:4px">${T('presenceHint')}</div><div class="panel-sub">${presenceChips(cls)}</div>`}`;
       }
@@ -1019,6 +1019,8 @@ const WIDGETS = {
           if (k < 0 || j < 0 || j >= g.length) return; g.splice(k, 1); g.splice(j, 0, id); save(); render();
           const nb = b.querySelector(`.grp[data-g="${gi}"] .gname[data-id="${CSS.escape(id)}"] [data-mv="${mvb.dataset.mv}"]`); if (nb && !nb.disabled) nb.focus(); return;
         }
+        const dnb = e.target.closest('[data-done]');
+        if (dnb) { const gi = +dnb.dataset.done; st.done = Array.isArray(st.done) ? st.done : []; st.done[gi] = !st.done[gi]; save(); render(); const nb = b.querySelector(`[data-done="${gi}"]`); if (nb) nb.focus(); return; }
         const sh = e.target.closest('[data-shuf]');
         if (sh) { const gi = +sh.dataset.shuf; st.groups[gi] = shuffle(st.groups[gi]); save(); render(); const nb = b.querySelector(`[data-shuf="${gi}"]`); if (nb) nb.focus(); return; }
         const a = e.target.closest('[data-act]'); if (!a) return;
@@ -1035,6 +1037,10 @@ const WIDGETS = {
         if (a.dataset.act === 'make') {
           const cls = classById(st.classId); if (!cls) return;
           const nInput = $('[data-role=n]', b); if (nInput) st.n = Math.max(1, parseInt(nInput.value, 10) || 1);
+          st.done = []; st.pool = [];
+          if (st.mode === 'manual') { // former les groupes à la main : groupes vides + élèves présents « À répartir », à glisser
+            st.groups = Array.from({ length: Math.max(1, Math.min(40, st.n)) }, () => []);
+            st.pool = presentStudents(cls).map(s => s.id); st.view = 'groups'; save(); render(); return; }
           const list = shuffle(presentStudents(cls).map(s => s.id));
           const k = st.mode === 'count' ? Math.min(st.n, list.length) : Math.max(1, Math.round(list.length / st.n));
           const g = Array.from({ length: Math.max(1, k) }, () => []);
@@ -1086,8 +1092,9 @@ const WIDGETS = {
           document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
           ghost.remove(); li.classList.remove('is-drag'); clearAt();
           if (over) { // déposer dans un autre groupe ou à une autre place du même groupe
-            const to = +over.dataset.g; st.groups[from] = st.groups[from].filter(x => x !== id);
-            const dst = st.groups[to]; let k = at ? dst.indexOf(at.el.dataset.id) + (at.after ? 1 : 0) : dst.length; if (k < 0) k = dst.length;
+            const to = +over.dataset.g; if (!Array.isArray(st.pool)) st.pool = [];
+            if (from < 0) st.pool = st.pool.filter(x => x !== id); else st.groups[from] = st.groups[from].filter(x => x !== id);
+            const dst = to < 0 ? st.pool : st.groups[to]; let k = at ? dst.indexOf(at.el.dataset.id) + (at.after ? 1 : 0) : dst.length; if (k < 0) k = dst.length;
             dst.splice(k, 0, id); save();
           }
           render();

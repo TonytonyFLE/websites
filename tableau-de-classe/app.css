@@ -2369,6 +2369,16 @@ button.tag[aria-pressed="true"] { border-color: var(--d-noir); box-shadow: 0 0 0
 /* v1.81.3 : format du dictaphone */
 .rc-fmt { display: inline-flex; align-items: center; gap: 6px; }
 .rc-fmt select { width: auto; padding: 4px 8px; }
+/* v1.81.4 : Groupes, à répartir (former à la main) + groupe passé */
+.grp.grp-pool { background: var(--d-blanc); border: 2px dashed var(--d-gris2, #B2B2B2); margin: 4px 10px 0; flex: none; max-height: 40%; overflow: auto; }
+.grp.grp-pool ol { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.grp.grp-pool .gname { margin: 0 6px 6px 0; background: var(--d-gris1, #E6E6E6); border-radius: 999px; padding: 2px 10px; cursor: grab; }
+.grp-pool.is-over { border-color: var(--d-noir); }
+.gdone { border: 0; background: rgba(255,255,255,.7); color: var(--d-noir); border-radius: 6px; font: inherit; font-weight: 700; font-size: 14px; line-height: 1; min-width: 26px; height: 24px; padding: 0 6px; cursor: pointer; }
+.gdone:hover { background: var(--d-blanc); }
+.grp--done { opacity: .55; }
+.grp--done .gn-t, .grp--done h4 > span { text-decoration: line-through; text-decoration-thickness: 2px; }
+.grp--done .gdone { background: var(--d-noir); color: var(--d-blanc); opacity: 1; }
 
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 

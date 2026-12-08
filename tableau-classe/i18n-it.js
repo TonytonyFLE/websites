@@ -346,6 +346,7 @@ window.DIDAC_I18N.it = {
   lslMine: 'Le mie liste di flashcard', lslIntro: 'Una carta per riga «fronte ; retro». Usate anche dal gioco dell’oca e dai giochi.', lslNew: 'Nuova lista', lslCards: '{n} carte', lslDup: 'Duplica', lslEmpty: 'Ancora nessuna lista. Creane una qui o nello strumento Flashcard con «Salva in Le mie liste».', lslDelQ: 'Eliminare la lista «{n}»? Le flashcard che la usano ne conservano una copia.',
   sharePdfFile: 'Il PDF dello strumento PDF non passa dal link: dai piuttosto il file {ext} (contiene il PDF).',
   recFmt: 'Formato', recFmtOrig: 'Originale', recFmtErr: 'Conversione impossibile in questo browser. Scegli il formato «Originale».',
+  grManual: 'Formare a mano', grPool: 'Da distribuire', grDone: 'Segna il gruppo come fatto', grUndone: 'Il gruppo non è ancora passato', grDoneLbl: 'Fatto',
   pagesTitle: 'Pagine', pinnedPages: '★ Fissate', otherPages: 'Altre pagine', filterPages: 'Filtra le pagine…', toggleSide: 'Mostra / nascondi il pannello delle pagine', hideSide: 'Nascondi il pannello delle pagine',
   allPages: 'Tutte le pagine', pinTab: 'Fissa in cima al pannello', unpinTab: 'Non fissare più', nTools: '{n} strumento/i', openedOn: 'aperta il', noPageFound: 'Nessuna pagina trovata.',
   pageSearchPh: 'Cerca una pagina (nome, data, contenuto)…', sortBy: 'Ordina', sort_recent: 'Aperte di recente', sort_name: 'Nome A → Z', sort_nameDesc: 'Nome Z → A', sort_order: 'Ordine delle schede',

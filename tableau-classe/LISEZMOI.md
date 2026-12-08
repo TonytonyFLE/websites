@@ -543,3 +543,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.81.3 (8.12.2026)
 - Dictaphone (Tony) : choix du format de téléchargement MP3 (défaut, lamejs 1.2.1 dans vendor/lame.min.js, chargé au clic), WAV ou Original (webm/m4a). Conversion dans le navigateur (decodeAudioData, mono).
+
+## v1.81.4 (8.12.2026)
+- Groupes (Tony) : mode « Former à la main » (N groupes vides + zone « À répartir » avec les élèves présents, à glisser ; on peut aussi les y remettre). Bouton ✓ par groupe = groupe passé (barré et grisé, toujours visible ; st.done, remis à zéro quand on reforme).
