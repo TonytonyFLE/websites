@@ -4600,7 +4600,7 @@ function exportDlg(courseId, pre) {
     body.onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return;
       const ids = [...body.querySelectorAll('[data-pid]:checked')].map(x => x.dataset.pid); if (!ids.length) return;
       if (b.dataset.x === 'file') { const title = pre.title || (c ? courseName(c) : T('sharedActivity')), idx = ids.map(id => S.pages.findIndex(p => p.id === id)).filter(i => i >= 0);
-        const pkg = buildShare(idx, { from: 'prof', title, ro: false }); download(`${title.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'cours'}${SHARE_EXT}`, JSON.stringify(pkg), 'application/json'); closeDlg(); toast(T('expFileDone').replace('{ext}', SHARE_EXT)); return; }
+        const pkg = buildShare(idx, { from: 'prof', title, ro: false }); closeDlg(); addMedia(pkg).then(pk => download(`${title.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'cours'}${SHARE_EXT}`, JSON.stringify(pk), 'application/json')); toast(T('expFileDone').replace('{ext}', SHARE_EXT)); return; }
       const name = ids.length > 1 && c ? courseName(c) : ''; closeDlg();
       (b.dataset.x === 'pptx' ? exportPptx : exportPdfPages)(ids, { name }); };
   });
@@ -6297,7 +6297,7 @@ function cleanState(type, st) {
   const out = Object.assign(base, walk(st || {}, '', 0) || {});
   if (type === 'text') out.html = cleanRich(st && st.html);
   if (type === 'image') out.src = st && DATA_IMG.test(st.src || '') ? st.src : '';
-  if (type === 'pdf') return { id: '', name: String((st && st.name) || '').slice(0, 120) }; // le fichier n'est pas partagé
+  if (type === 'pdf') return { id: st && typeof st.id === 'string' && /^[\w-]{1,40}$/.test(st.id) ? st.id : '', name: String((st && st.name) || '').slice(0, 120), ann: pvClean(st && st.ann) }; // le fichier vient de pkg.media (acceptShare → takeMedia), sinon id inconnu ici = « Choisis le fichier »
   if (type === 'draw') { out.img = st && DATA_IMG.test(st.img || '') ? st.img : ''; out.base = st && DATA_IMG.test(st.base || '') ? st.base : '';
     const num = v => typeof v === 'number' && isFinite(v) ? Math.max(-1e5, Math.min(1e5, v)) : 0;
     out.objs = (st && Array.isArray(st.objs) ? st.objs : []).slice(0, 2000).filter(o => o && Array.isArray(o.p) && (o.t === 's' ? DR_BRUSHES.includes(o.b) : o.t === 'sh' && DR_SHAPES.includes(o.k))).map(o => {
@@ -6353,6 +6353,17 @@ function buildShare(pageIdx, meta) {
   const c0 = meta.from === 'prof' && pageIdx.length && S.pages[pageIdx[0]] && courseById(S.pages[pageIdx[0]].course); // matière du prof : Mon cahier range la leçon dans la matière du même nom
   return Object.assign({ app: 'didac-share', v: 1, at: Date.now(), pages, lists }, c0 && !c0.own && !c0.shared ? { subj: courseName(c0).slice(0, 80) } : {}, meta);
 }
+/* v1.81.2 : les PDF (outil PDF, IndexedDB) voyagent dans le fichier partagé (pkg.media, base64), jamais dans le lien (Tony 8.12) */
+const MEDIA_MAX = 25e6;
+const hasPdf = pkg => (pkg.pages || []).some(p => (p.widgets || []).some(w => w.type === 'pdf' && w.state && w.state.id));
+const blobB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+async function addMedia(pkg) {
+  const ids = new Set(); (pkg.pages || []).forEach(p => (p.widgets || []).forEach(w => { if (w.type === 'pdf' && w.state && w.state.id) ids.add(String(w.state.id)); }));
+  const media = {}; let tot = 0;
+  for (const id of ids) { const r = await AudioDB.get(id).catch(() => null); if (!r || !r.blob || tot + r.blob.size > MEDIA_MAX) continue; tot += r.blob.size; try { media[id] = { type: 'application/pdf', data: await blobB64(r.blob) }; } catch (e) { } }
+  if (Object.keys(media).length) pkg.media = media; return pkg;
+}
+function b64Blob(d, type) { const bin = atob(d), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type }); }
 // réception : crée un cours avec sa propre copie des pages
 function acceptShare(pkg, group, into) { // into = id d'une matière existante : les pages y sont ajoutées (un cours par chapitre reçu, sinon un cours au nom du partage)
   if (!pkg || pkg.app !== 'didac-share' || !Array.isArray(pkg.pages) || !pkg.pages.length) throw new Error('format');
@@ -6362,6 +6373,10 @@ function acceptShare(pkg, group, into) { // into = id d'une matière existante :
   let c = { id: uid(), name: fromStudent ? `${title} · ${String(pkg.group || '?').slice(0, 60)}` : group ? `${title} · ${group}` : title, color: fromStudent ? 'orange' : 'blau', created: Date.now(),
     shared: { title, group: fromStudent ? String(pkg.group || '').slice(0, 60) : group, ro: !fromStudent && !!pkg.ro, from: fromStudent ? 'eleve' : 'prof', subj: fromStudent ? '' : String(pkg.subj || '').slice(0, 80), at: Date.now() } };
   const host = into && !fromStudent && courseById(into);
+  const MD = pkg.media && typeof pkg.media === 'object' ? pkg.media : {}, mediaNew = {}, mediaPut = [];
+  const takeMedia = st => { const old = String(st.id || ''), m = MD[old]; if (!m || typeof m.data !== 'string' || m.data.length > MEDIA_MAX * 1.4 || !/^[A-Za-z0-9+/=]+$/.test(m.data.slice(0, 200))) return;
+    if (!mediaNew[old]) { mediaNew[old] = uid(); try { mediaPut.push(AudioDB.put({ id: mediaNew[old], blob: b64Blob(m.data, 'application/pdf') }).catch(() => { })); } catch (e) { delete mediaNew[old]; return; } }
+    st.id = mediaNew[old]; };
   if (host) c = host; else S.courses.push(c);
   let first = -1; const newCh = {}; // matière existante : des cours neufs pour cet import (jamais mélangés avec les cours déjà là)
   pkg.pages.slice(0, 40).forEach(pg => {
@@ -6373,7 +6388,7 @@ function acceptShare(pkg, group, into) { // into = id d'une matière existante :
     if (Array.isArray(pg.tags)) { const tg = parseTags(pg.tags.filter(x => typeof x === 'string').join(',')); if (tg.length) { p.tags = tg.map(t => tagReg(t).n); } }
     p.bg = SHARE_BGS.includes(pg.bg) ? (OLD_BG[pg.bg] || pg.bg) : 'blanc'; if (p.bg === 'image') { if (DATA_IMG.test(pg.bgImg || '')) p.bgImg = pg.bgImg; else p.bg = 'blanc'; }
     p.widgets = (Array.isArray(pg.widgets) ? pg.widgets : []).slice(0, 60).filter(w => w && WIDGETS[w.type]).map(w => {
-      const st = cleanState(w.type, w.state); if (st.listId) st.listId = listMap[st.listId] || ''; if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) t.listId = listMap[t.listId] || ''; });
+      const st = cleanState(w.type, w.state); if (w.type === 'pdf') takeMedia(st); if (st.listId) st.listId = listMap[st.listId] || ''; if (Array.isArray(st.types)) st.types.forEach(t => { if (t && t.listId) t.listId = listMap[t.listId] || ''; });
       if (fromStudent && w.type === 'exo') { st.locked = false; st.noCorr = false; }
       const n = v => Number.isFinite(+v) ? Math.round(+v) : 0;
       const m = w.m && typeof w.m === 'object' ? { x: n(w.m.x), y: n(w.m.y), w: n(w.m.w), h: n(w.m.h) } : null; if (m) phClamp(m);
@@ -6382,6 +6397,7 @@ function acceptShare(pkg, group, into) { // into = id d'une matière existante :
     if (first < 0) first = S.pages.length - 1;
   });
   save(true);
+  if (mediaPut.length) Promise.all(mediaPut).then(() => { if (!HOME) renderBoard(); else if (typeof renderHome === 'function') renderHome(); });
   return c.id;
 }
 /* Mon cahier : pages venues d'une sauvegarde (fichier importé) → copies nettoyées comme dans acceptShare.
@@ -6434,11 +6450,11 @@ function shareDlg(courseId, pre) { // pre = { ids: [ids de pages cochées], titl
       const code = await packShare(pkg), link = shareBase(isStudent) + '#share=' + code, long = link.length > SHARE_LINK_MAX;
       const safe = fname.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'activite';
       $('#shOut', body).innerHTML = `<label class="field"><span>${T('shareLink')} (${Math.ceil(link.length / 1000)} k)</span><textarea class="inp sh-link" readonly rows="3">${esc(link)}</textarea></label>
-        ${long ? `<p class="lbl-s sh-warn">${T('shareTooLong')}</p>` : ''}
+        ${long ? `<p class="lbl-s sh-warn">${T('shareTooLong')}</p>` : ''}${hasPdf(pkg) ? `<p class="lbl-s sh-warn">${T('sharePdfFile').replace('{ext}', SHARE_EXT)}</p>` : ''}
         <div class="row"><button class="btn ${long ? 'btn--ghost' : ''}" data-sh="copy">${T('shareCopy')}</button><button class="btn ${long ? '' : 'btn--ghost'}" data-sh="file">${T('shareFile')}</button></div>
         <p class="lbl-s" style="margin:0">${isStudent ? T('sendBackHow') : T('shareHow')}</p>`;
       $('[data-sh=copy]', body).onclick = async e => { try { await navigator.clipboard.writeText(link); e.target.textContent = '✓ ' + T('shareCopied'); } catch (err) { const ta = $('.sh-link', body); ta.focus(); ta.select(); } };
-      $('[data-sh=file]', body).onclick = () => download(`${safe}.tableau`, JSON.stringify(pkg), 'application/json');
+      $('[data-sh=file]', body).onclick = async () => download(`${safe}${SHARE_EXT}`, JSON.stringify(await addMedia(pkg)), 'application/json');
     };
   }, true);
 }
