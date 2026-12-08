@@ -2385,3 +2385,7 @@ button.tag[aria-pressed="true"] { border-color: var(--d-noir); box-shadow: 0 0 0
 .grp--done { opacity: .55; }
 .grp--done .gn-t, .grp--done h4 > span { text-decoration: line-through; text-decoration-thickness: 2px; }
 .grp--done .gdone { background: var(--d-noir); color: var(--d-blanc); opacity: 1; }
+.grp--pick { outline: 5px solid var(--d-noir); outline-offset: 3px; }
+.grp--won { animation: grpWon .5s ease 2; }
+@keyframes grpWon { 50% { transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .grp--won { animation: none; } }

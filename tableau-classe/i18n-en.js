@@ -347,6 +347,8 @@ window.DIDAC_I18N.en = {
   sharePdfFile: 'The PDF of the PDF tool does not travel in the link: give the {ext} file instead (it contains the PDF).',
   recFmt: 'Format', recFmtOrig: 'Original', recFmtErr: 'Conversion is not possible in this browser. Choose the “Original” format.',
   grManual: 'Build by hand', grPool: 'To assign', grDone: 'Mark the group as done', grUndone: 'The group has not gone yet', grDoneLbl: 'Done',
+  grPick: 'Pick a group', grPickHint: 'Picks a random group among those that have not gone yet',
+  grAllDone: 'All groups have already gone.',
   pagesTitle: 'Pages', pinnedPages: '★ Pinned', otherPages: 'Other pages', filterPages: 'Filter pages…', toggleSide: 'Show / hide the pages panel', hideSide: 'Hide the pages panel',
   allPages: 'All pages', pinTab: 'Pin to the top of the panel', unpinTab: 'Unpin', nTools: '{n} tool(s)', openedOn: 'opened on', noPageFound: 'No page found.',
   pageSearchPh: 'Search for a page (name, date, content)…', sortBy: 'Sort', sort_recent: 'Recently opened', sort_name: 'Name A → Z', sort_nameDesc: 'Name Z → A', sort_order: 'Tab order',

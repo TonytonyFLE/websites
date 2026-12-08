@@ -995,9 +995,9 @@ const WIDGETS = {
             <select class="inp" data-role="mode"><option value="count" ${st.mode === 'count' ? 'selected' : ''}>${T('nbGroups')}</option><option value="size" ${st.mode === 'size' ? 'selected' : ''}>${T('perGroup')}</option><option value="manual" ${st.mode === 'manual' ? 'selected' : ''}>${T('grManual')}</option></select>
             <input class="inp" type="number" min="1" max="40" value="${st.n}" data-role="n" style="width:4.5em" aria-label="n">
             <label class="chk"><input type="checkbox" data-role="roles" ${st.roles ? 'checked' : ''}> ${T('grRoles')}</label>${st.roles ? `<button class="btn btn--s btn--ghost" data-act="rolesEdit">${T('grRolesEdit')}</button><button class="btn btn--s btn--ghost" data-act="rolesTurn" title="${T('grRolesTurnHint')}">↻ ${T('grRolesTurn')}</button>` : ''}</span>
-            <button class="btn" data-act="make">${T('makeGroups')}</button>
+            <button class="btn" data-act="make">${T('makeGroups')}</button>${st.view === 'groups' && st.groups.length > 1 ? `<button class="btn btn--ghost" data-act="pickGrp" title="${T('grPickHint')}">🎲 ${T('grPick')}</button>` : ''}
             <button class="btn btn--s btn--ghost${st.view === 'groups' ? ' w-set' : ''}" data-act="view">${st.view === 'groups' ? T('presence') : T('back')}</button></div>
-          ${st.view === 'groups' ? (st.groups.length ? `<div class="hint" style="padding:0 10px">${T('dragHint')}</div>${Array.isArray(st.pool) && st.pool.some(id => names(id)) ? `<div class="grp grp-pool" data-g="-1"><h4><span>${T('grPool')} (${st.pool.filter(id => names(id)).length})</span></h4><ol>${st.pool.filter(id => names(id)).map(id => `<li class="gname" data-id="${esc(id)}"><span class="gn-t">${esc(names(id))}</span></li>`).join('')}</ol></div>` : ''}<div class="grp-grid${st.colW ? ' grp-grid--w' : ''}"${st.colW ? ` style="--gcw:${+st.colW}px"` : ''}>${st.groups.map((g, i) => { const L = g.filter(id => names(id)); const dn = !!(st.done && st.done[i]); return `<div class="grp${dn ? ' grp--done' : ''}" data-g="${i}"><span class="grp-rz" data-rz="1" title="${T('colWidthHint')}" aria-hidden="true"></span><h4><span>${T('group')} ${i + 1}</span><button type="button" class="gdone" data-done="${i}" aria-pressed="${dn}" title="${dn ? T('grUndone') : T('grDone')}">✓</button>${L.length > 1 ? `<button type="button" class="gshuf" data-shuf="${i}" title="${T('shuffle')}" aria-label="${T('shuffle')} · ${T('group')} ${i + 1}">⤨</button>` : ''}</h4><ol>${L.map((id, k) => `<li class="gname" data-id="${esc(id)}"><span class="gn-n">${k + 1}.</span><span class="gn-t">${esc(names(id))}</span>${roleTag(k)}<span class="gn-mv"><button type="button" data-mv="-1" title="${T('moveUp')}" aria-label="${T('moveUp')}" ${k ? '' : 'disabled'}>↑</button><button type="button" data-mv="1" title="${T('moveDown')}" aria-label="${T('moveDown')}" ${k < L.length - 1 ? '' : 'disabled'}>↓</button></span></li>`).join('')}</ol></div>`; }).join('')}</div>`
+          ${st.view === 'groups' ? (st.groups.length ? `<div class="hint" style="padding:0 10px">${T('dragHint')}</div>${Array.isArray(st.pool) && st.pool.some(id => names(id)) ? `<div class="grp grp-pool" data-g="-1"><h4><span>${T('grPool')} (${st.pool.filter(id => names(id)).length})</span></h4><ol>${st.pool.filter(id => names(id)).map(id => `<li class="gname" data-id="${esc(id)}"><span class="gn-t">${esc(names(id))}</span></li>`).join('')}</ol></div>` : ''}<div class="grp-grid${st.colW ? ' grp-grid--w' : ''}"${st.colW ? ` style="--gcw:${+st.colW}px"` : ''}>${st.groups.map((g, i) => { const L = g.filter(id => names(id)); const dn = !!(st.done && st.done[i]); return `<div class="grp${dn ? ' grp--done' : ''}${st.pick === i ? ' grp--pick' : ''}" data-g="${i}"><span class="grp-rz" data-rz="1" title="${T('colWidthHint')}" aria-hidden="true"></span><h4><span>${T('group')} ${i + 1}</span><button type="button" class="gdone" data-done="${i}" aria-pressed="${dn}" title="${dn ? T('grUndone') : T('grDone')}">✓</button>${L.length > 1 ? `<button type="button" class="gshuf" data-shuf="${i}" title="${T('shuffle')}" aria-label="${T('shuffle')} · ${T('group')} ${i + 1}">⤨</button>` : ''}</h4><ol>${L.map((id, k) => `<li class="gname" data-id="${esc(id)}"><span class="gn-n">${k + 1}.</span><span class="gn-t">${esc(names(id))}</span>${roleTag(k)}<span class="gn-mv"><button type="button" data-mv="-1" title="${T('moveUp')}" aria-label="${T('moveUp')}" ${k ? '' : 'disabled'}>↑</button><button type="button" data-mv="1" title="${T('moveDown')}" aria-label="${T('moveDown')}" ${k < L.length - 1 ? '' : 'disabled'}>↓</button></span></li>`).join('')}</ol></div>`; }).join('')}</div>`
             : `<div class="big"><p class="lbl-s">${T('groupsHint')}</p></div>`)
           : `<div class="hint" style="padding-top:4px">${T('presenceHint')}</div><div class="panel-sub">${presenceChips(cls)}</div>`}`;
       }
@@ -1020,11 +1020,19 @@ const WIDGETS = {
           const nb = b.querySelector(`.grp[data-g="${gi}"] .gname[data-id="${CSS.escape(id)}"] [data-mv="${mvb.dataset.mv}"]`); if (nb && !nb.disabled) nb.focus(); return;
         }
         const dnb = e.target.closest('[data-done]');
-        if (dnb) { const gi = +dnb.dataset.done; st.done = Array.isArray(st.done) ? st.done : []; st.done[gi] = !st.done[gi]; save(); render(); const nb = b.querySelector(`[data-done="${gi}"]`); if (nb) nb.focus(); return; }
+        if (dnb) { const gi = +dnb.dataset.done; st.done = Array.isArray(st.done) ? st.done : []; st.done[gi] = !st.done[gi]; if (st.done[gi] && st.pick === gi) st.pick = null; save(); render(); const nb = b.querySelector(`[data-done="${gi}"]`); if (nb) nb.focus(); return; }
         const sh = e.target.closest('[data-shuf]');
         if (sh) { const gi = +sh.dataset.shuf; st.groups[gi] = shuffle(st.groups[gi]); save(); render(); const nb = b.querySelector(`[data-shuf="${gi}"]`); if (nb) nb.focus(); return; }
         const a = e.target.closest('[data-act]'); if (!a) return;
         if (a.dataset.act === 'view') { st.view = st.view === 'groups' ? 'presence' : 'groups'; save(); render(); }
+        if (a.dataset.act === 'pickGrp') { // tirage au sort d'un groupe (parmi ceux pas encore passés), cadre qui saute puis ralentit
+          const C = st.groups.map((g, i) => i).filter(i => !(st.done && st.done[i]) && st.groups[i].length); if (!C.length) { toast(T('grAllDone')); return; } const P = C;
+          if (b.dataset.picking) return; b.dataset.picking = '1'; const win = P[Math.floor(Math.random() * P.length)];
+          const steps = 14 + Math.floor(Math.random() * P.length); let k = Math.floor(Math.random() * P.length), n = 0;
+          const hop = () => { const cur = n >= steps ? win : P[k++ % P.length];
+            b.querySelectorAll('.grp-grid .grp').forEach(x => x.classList.toggle('grp--pick', +x.dataset.g === cur));
+            if (n++ < steps) setTimeout(hop, 60 + n * n * 1.6); else { st.pick = win; save(); delete b.dataset.picking; render(); const g = b.querySelector('.grp--pick'); if (g) g.classList.add('grp--won'); } };
+          st.pick = null; hop(); return; }
         if (a.dataset.act === 'rolesTurn') { st.roleOff = ((st.roleOff || 0) + 1) % Math.max(1, roleList().length); save(); render(); }
         if (a.dataset.act === 'rolesEdit') {
           const L = roleList();
@@ -1037,7 +1045,7 @@ const WIDGETS = {
         if (a.dataset.act === 'make') {
           const cls = classById(st.classId); if (!cls) return;
           const nInput = $('[data-role=n]', b); if (nInput) st.n = Math.max(1, parseInt(nInput.value, 10) || 1);
-          st.done = []; st.pool = [];
+          st.done = []; st.pool = []; st.pick = null;
           if (st.mode === 'manual') { // former les groupes à la main : groupes vides + élèves présents « À répartir », à glisser
             st.groups = Array.from({ length: Math.max(1, Math.min(40, st.n)) }, () => []);
             st.pool = presentStudents(cls).map(s => s.id); st.view = 'groups'; save(); render(); return; }

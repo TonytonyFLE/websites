@@ -546,3 +546,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.81.4 (8.12.2026)
 - Groupes (Tony) : mode « Former à la main » (N groupes vides + zone « À répartir » avec les élèves présents, à glisser ; on peut aussi les y remettre). Bouton ✓ par groupe = groupe passé (barré et grisé, toujours visible ; st.done, remis à zéro quand on reforme).
+
+## v1.81.5 (8.12.2026)
+- Groupes (Tony) : bouton « 🎲 Tirer un groupe » : un cadre noir saute de groupe en groupe et s’arrête sur un groupe au hasard (st.pick), jamais un groupe marqué passé ; si tous sont passés, message.
