@@ -3,7 +3,21 @@
   'use strict';
   var D = window.FQ_DATA, C = window.Conj, CFG = window.FQ_CONFIG || {};
   var PROF = !!window.FQ_PROF;
-  var VERSION = '1.3';
+  var VERSION = '1.3.1';
+  /* Mise à jour automatique : le navigateur garde l'ancienne page jusqu'à 10 min. On lit version.txt sans cache ;
+     si une version plus récente existe, on recharge une fois avec ?v=… (nouvelle adresse = fichiers frais). */
+  (function () {
+    try {
+      fetch((window.FQ_PROF ? '../' : '') + 'version.txt?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (v) {
+          v = (v || '').trim();
+          if (!v || v === VERSION || sessionStorage.getItem('fq-upd') === v) return;
+          sessionStorage.setItem('fq-upd', v);
+          var u = new URL(location.href); u.searchParams.set('v', v); location.replace(u.toString());
+        }).catch(function () {});
+    } catch (e) {}
+  })();
   var app = document.getElementById('app');
   var LANG = localStorage.getItem('fq-lang') || 'fr';
   function L(fr, de) { return LANG === 'de' && de != null ? de : fr; }
