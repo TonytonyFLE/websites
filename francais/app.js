@@ -3,7 +3,7 @@
   'use strict';
   var D = window.FQ_DATA, C = window.Conj, CFG = window.FQ_CONFIG || {};
   var PROF = !!window.FQ_PROF;
-  var VERSION = '1.1';
+  var VERSION = '1.2';
   var app = document.getElementById('app');
   var LANG = localStorage.getItem('fq-lang') || 'fr';
   function L(fr, de) { return LANG === 'de' && de != null ? de : fr; }
@@ -177,7 +177,8 @@
   }
   /* Grammaire : chaque item a sa boîte (comme le vocabulaire). Ratés et jamais vus d'abord, réussis seulement quand ils sont dus. */
   var GINT = [0, 1, 3, 7, 14, 30];
-  function gkey(id, i) { return id + ':' + i; }
+  /* Clé de l'item : les nouvelles banques (bank:2) ont leurs propres clés, pour ne pas mélanger avec l'ancienne numérotation. */
+  function gkey(id, i) { var g = D.GRAM[id]; return id + (g && g.bank ? '@' + g.bank : '') + ':' + i; }
   function gAnswer(k, ok) {
     S.gsrs = S.gsrs || {};
     var s = S.gsrs[k] || [0, today()], b = ok ? Math.min(s[0] + 1, GINT.length - 1) : 0;
@@ -187,14 +188,29 @@
     var g = D.GRAM[id]; S.gsrs = S.gsrs || {};
     return g.items.filter(function (it, i) { var s = S.gsrs[gkey(id, i)]; return s && s[0] >= 2; }).length;
   }
+  /* Niveaux : 1 reconnaître (choix), 2 compléter (trou), 3 écrire la phrase.
+     Le niveau suivant s'ouvre quand la moitié des items du niveau d'avant a été réussie au moins une fois. */
+  function lvOf(it) { return it.lv || 1; }
+  function gLevel(id) {
+    var g = D.GRAM[id], lv = 1; S.gsrs = S.gsrs || {};
+    for (var L2 = 2; L2 <= 3; L2++) {
+      var prev = [], has = false;
+      g.items.forEach(function (it, i) { if (lvOf(it) === L2 - 1) prev.push(i); if (lvOf(it) === L2) has = true; });
+      if (!has) break;
+      var okN = prev.filter(function (i) { var s = S.gsrs[gkey(id, i)]; return s && s[0] >= 1; }).length;
+      if (prev.length && okN * 2 >= prev.length) lv = L2; else break;
+    }
+    return lv;
+  }
   function gramQs(id, n) {
     var g = D.GRAM[id], t = today(); S.gsrs = S.gsrs || {};
+    var open = gLevel(id);
     var idx = g.items.map(function (it, i) { return i; });
     var rank = function (i) {
-      var s = S.gsrs[gkey(id, i)];
-      if (!s) return 1;                       // jamais vu
-      if (s[1] <= t) return s[0] === 0 ? 0 : 2; // raté (0) ou dû (2)
-      return 3;                               // pas encore dû
+      var s = S.gsrs[gkey(id, i)], lv = lvOf(g.items[i]);
+      if (!s) return lv <= open ? 1 + lv / 10 : 9;   // jamais vu : niveau ouvert le plus bas d'abord ; niveaux fermés à la fin
+      if (s[1] <= t) return s[0] === 0 ? 0 : 2;      // raté (0) ou dû (2)
+      return 3;                                      // pas encore dû
     };
     var order = shuffle(idx).sort(function (a, b) {
       var ra = rank(a), rb = rank(b);
@@ -202,13 +218,16 @@
       if (ra === 3) return S.gsrs[gkey(id, a)][1] < S.gsrs[gkey(id, b)][1] ? -1 : 1;
       return 0;
     });
-    return shuffle(order.slice(0, n)).map(function (i) {
+    return order.slice(0, n).map(function (i) {
       var it = g.items[i];
       var o = it.o ? it.o.map(function (x, j) { return { t: x, ok: j === it.a }; }) : null;
-      return { k: it.w ? 'write' : 'mc', gid: gkey(id, i), ref: id, tag: g.letter + '. ' + g.fr, q: esc(it.q).replace('___', '<span class="gap">___</span>'),
-        sub: it.w ? L('Écris la phrase.', 'Schreib den Satz.') : '', a: it.a, o: o ? shuffle(o) : null, ex: it.ex, exde: it.exde,
-        say: it.w ? it.a[0] : it.o[it.a] };
-    });
+      var full = it.g ? it.q.replace('___', it.a[0].split(/\s+\/\s+/)[0]).replace(/\s*\([^)]*\)\s*$/, '') : '';
+      return { k: it.o ? 'mc' : 'write', gid: gkey(id, i), ref: id, tag: g.letter + '. ' + g.fr, lv: lvOf(it),
+        q: esc(it.q).replace('___', '<span class="gap">___</span>'),
+        sub: it.w ? L('Écris la phrase.', 'Schreib den Satz.') : it.g ? L('Complète le trou.', 'Ergänze die Lücke.') : '',
+        a: it.a, o: o ? shuffle(o) : null, ex: it.ex, exde: it.exde,
+        say: it.w ? it.a[0].split(/\s+\/\s+/)[0] : it.g ? full : /___/.test(it.q) ? it.q.replace('___', it.o[it.a]).replace(/\s*\([^)]*\)\s*$/, '') : it.o[it.a] };
+    }).sort(function (a, b) { return a.lv - b.lv; });
   }
   function conjQs(id, n) {
     var g = D.CONJ[id], out = [], tries = 0, tn = C.TENSES.filter(function (t) { return t.id === id; })[0];
@@ -556,11 +575,11 @@
   function gramView() {
     window.scrollTo(0, 0);
     var h = '<div class="wrap"><button class="linkbtn" data-act="home">← ' + L('Accueil', 'Start') + '</button><h2>' + L('Grammaire', 'Grammatik') + '</h2>' +
-      '<p class="muted">' + L('Les questions ratées reviennent le lendemain, les nouvelles passent d’abord. Une question est « maîtrisée » quand tu l’as réussie 2 fois, à des jours différents.', 'Falsche Fragen kommen am nächsten Tag zurück, neue kommen zuerst. Eine Frage ist « sicher », wenn du sie zweimal an verschiedenen Tagen richtig hattest.') + '</p><div class="tiles">';
+      '<p class="muted">' + L('Les questions ratées reviennent le lendemain, les nouvelles passent d’abord. Une question est « maîtrisée » quand tu l’as réussie 2 fois, à des jours différents. 3 niveaux : 1 choisir, 2 compléter, 3 écrire la phrase. Le niveau suivant s’ouvre quand tu as réussi la moitié du niveau d’avant.', 'Falsche Fragen kommen am nächsten Tag zurück, neue kommen zuerst. Eine Frage ist « sicher », wenn du sie zweimal an verschiedenen Tagen richtig hattest. 3 Stufen: 1 wählen, 2 ergänzen, 3 den Satz schreiben. Die nächste Stufe öffnet sich, wenn du die Hälfte der Stufe davor richtig hattest.') + '</p><div class="tiles">';
     D.THEMES.forEach(function (t) {
       var g = D.GRAM[t.id] || D.CONJ[t.id], s = S.stat[t.id];
       h += '<div class="box" style="margin:0"><div class="li" style="padding:0;border:0"><div><b>' + g.letter + '. ' + esc(L(g.fr, g.de)) + '</b><small>' +
-        (D.GRAM[t.id] ? gMastered(t.id) + ' / ' + D.GRAM[t.id].items.length + ' ' + L('maîtrisés', 'sicher') + (s ? ' · ' : '') : '') +
+        (D.GRAM[t.id] ? L('niveau ', 'Stufe ') + gLevel(t.id) + ' / 3 · ' + gMastered(t.id) + ' / ' + D.GRAM[t.id].items.length + ' ' + L('maîtrisés', 'sicher') + (s ? ' · ' : '') : '') +
         (s ? L('réussite : ', 'Erfolg: ') + pct(s[0], s[1]) + ' %' : D.GRAM[t.id] ? '' : L('Pas encore fait', 'Noch nicht geübt')) + '</small>' +
         '<span class="mbar"><i style="width:' + (D.GRAM[t.id] ? Math.round(100 * gMastered(t.id) / D.GRAM[t.id].items.length) : s ? pct(s[0], s[1]) : 0) + '%"></i></span></div>' +
         '<div class="btns"><button class="btn sm ghost" data-act="rappel" data-t="' + t.id + '">' + L('Rappel', 'Regel') + '</button><button class="btn sm" data-act="ggo" data-t="' + t.id + '">' + L('S’entraîner', 'Üben') + '</button></div></div>' +
