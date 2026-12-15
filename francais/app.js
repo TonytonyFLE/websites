@@ -3,7 +3,7 @@
   'use strict';
   var D = window.FQ_DATA, C = window.Conj, CFG = window.FQ_CONFIG || {};
   var PROF = !!window.FQ_PROF;
-  var VERSION = '1.0.1';
+  var VERSION = '1.1';
   var app = document.getElementById('app');
   var LANG = localStorage.getItem('fq-lang') || 'fr';
   function L(fr, de) { return LANG === 'de' && de != null ? de : fr; }
@@ -175,11 +175,37 @@
     });
     return qs;
   }
+  /* Grammaire : chaque item a sa boîte (comme le vocabulaire). Ratés et jamais vus d'abord, réussis seulement quand ils sont dus. */
+  var GINT = [0, 1, 3, 7, 14, 30];
+  function gkey(id, i) { return id + ':' + i; }
+  function gAnswer(k, ok) {
+    S.gsrs = S.gsrs || {};
+    var s = S.gsrs[k] || [0, today()], b = ok ? Math.min(s[0] + 1, GINT.length - 1) : 0;
+    S.gsrs[k] = [b, addDays(today(), ok ? GINT[b] : 1)];
+  }
+  function gMastered(id) {
+    var g = D.GRAM[id]; S.gsrs = S.gsrs || {};
+    return g.items.filter(function (it, i) { var s = S.gsrs[gkey(id, i)]; return s && s[0] >= 2; }).length;
+  }
   function gramQs(id, n) {
-    var g = D.GRAM[id];
-    return shuffle(g.items).slice(0, n).map(function (it) {
-      var o = it.o ? it.o.map(function (x, i) { return { t: x, ok: i === it.a }; }) : null;
-      return { k: it.w ? 'write' : 'mc', ref: id, tag: g.letter + '. ' + g.fr, q: esc(it.q).replace('___', '<span class="gap">___</span>'),
+    var g = D.GRAM[id], t = today(); S.gsrs = S.gsrs || {};
+    var idx = g.items.map(function (it, i) { return i; });
+    var rank = function (i) {
+      var s = S.gsrs[gkey(id, i)];
+      if (!s) return 1;                       // jamais vu
+      if (s[1] <= t) return s[0] === 0 ? 0 : 2; // raté (0) ou dû (2)
+      return 3;                               // pas encore dû
+    };
+    var order = shuffle(idx).sort(function (a, b) {
+      var ra = rank(a), rb = rank(b);
+      if (ra !== rb) return ra - rb;
+      if (ra === 3) return S.gsrs[gkey(id, a)][1] < S.gsrs[gkey(id, b)][1] ? -1 : 1;
+      return 0;
+    });
+    return shuffle(order.slice(0, n)).map(function (i) {
+      var it = g.items[i];
+      var o = it.o ? it.o.map(function (x, j) { return { t: x, ok: j === it.a }; }) : null;
+      return { k: it.w ? 'write' : 'mc', gid: gkey(id, i), ref: id, tag: g.letter + '. ' + g.fr, q: esc(it.q).replace('___', '<span class="gap">___</span>'),
         sub: it.w ? L('Écris la phrase.', 'Schreib den Satz.') : '', a: it.a, o: o ? shuffle(o) : null, ex: it.ex, exde: it.exde,
         say: it.w ? it.a[0] : it.o[it.a] };
     });
@@ -278,6 +304,7 @@
       countAnswer();
       stat(q.ref, ok);
       if (q.w) srsAnswer(q.w, ok);
+      if (q.gid) gAnswer(q.gid, ok);
       if (!ok) {
         q.given = given;
         R.errs.push(q);
@@ -528,12 +555,14 @@
   var openRappel = {};
   function gramView() {
     window.scrollTo(0, 0);
-    var h = '<div class="wrap"><button class="linkbtn" data-act="home">← ' + L('Accueil', 'Start') + '</button><h2>' + L('Grammaire', 'Grammatik') + '</h2><div class="tiles">';
+    var h = '<div class="wrap"><button class="linkbtn" data-act="home">← ' + L('Accueil', 'Start') + '</button><h2>' + L('Grammaire', 'Grammatik') + '</h2>' +
+      '<p class="muted">' + L('Les questions ratées reviennent le lendemain, les nouvelles passent d’abord. Une question est « maîtrisée » quand tu l’as réussie 2 fois, à des jours différents.', 'Falsche Fragen kommen am nächsten Tag zurück, neue kommen zuerst. Eine Frage ist « sicher », wenn du sie zweimal an verschiedenen Tagen richtig hattest.') + '</p><div class="tiles">';
     D.THEMES.forEach(function (t) {
       var g = D.GRAM[t.id] || D.CONJ[t.id], s = S.stat[t.id];
       h += '<div class="box" style="margin:0"><div class="li" style="padding:0;border:0"><div><b>' + g.letter + '. ' + esc(L(g.fr, g.de)) + '</b><small>' +
-        (s ? L('Réussite : ', 'Erfolg: ') + pct(s[0], s[1]) + ' % (' + s[1] + ' ' + L('réponses', 'Antworten') + ')' : L('Pas encore fait', 'Noch nicht geübt')) + '</small>' +
-        (s ? '<span class="mbar"><i style="width:' + pct(s[0], s[1]) + '%"></i></span>' : '') + '</div>' +
+        (D.GRAM[t.id] ? gMastered(t.id) + ' / ' + D.GRAM[t.id].items.length + ' ' + L('maîtrisés', 'sicher') + (s ? ' · ' : '') : '') +
+        (s ? L('réussite : ', 'Erfolg: ') + pct(s[0], s[1]) + ' %' : D.GRAM[t.id] ? '' : L('Pas encore fait', 'Noch nicht geübt')) + '</small>' +
+        '<span class="mbar"><i style="width:' + (D.GRAM[t.id] ? Math.round(100 * gMastered(t.id) / D.GRAM[t.id].items.length) : s ? pct(s[0], s[1]) : 0) + '%"></i></span></div>' +
         '<div class="btns"><button class="btn sm ghost" data-act="rappel" data-t="' + t.id + '">' + L('Rappel', 'Regel') + '</button><button class="btn sm" data-act="ggo" data-t="' + t.id + '">' + L('S’entraîner', 'Üben') + '</button></div></div>' +
         (openRappel[t.id] ? '<div class="rappel">' + RAPPEL[t.id][LANG === 'de' ? 1 : 0] + '</div>' : '') + '</div>';
     });
@@ -773,6 +802,7 @@
       var q = R.queue[R.i]; R.ok++; R.errs.pop(); S.mist.shift();
       var s = S.stat[q.ref]; if (s) s[0]++;
       if (q.w) { var c = S.srs[cid(q.w)]; c[0] = 1; c[1] = addDays(today(), 1); }
+      if (q.gid) { S.gsrs[q.gid] = [1, addDays(today(), 1)]; }
       R.queue.pop();
       save(); toast(L('D’accord, compté juste.', 'Okay, als richtig gezählt.'));
       var b = app.querySelector('[data-act="override"]'); if (b) b.remove();
