@@ -51,11 +51,25 @@
   ];
 
 
-  /* 1er quartal : pas de numéros ni de traduction allemande dans les dossiers → on s'entraîne avec la définition française. */
+  /* 1er quartal : pas de numéros dans les dossiers ; définition française + traduction allemande (DE_Q). */
   function dpack(id, fr, de, src, rows) {
     return { id: id, fr: fr, de: de, src: src, def: true,
-      words: rows.map(function (r, i) { return { n: id + '-' + (i + 1), fr: r[0], def: r[1] }; }) };
+      words: rows.map(function (r, i) { var n = id + '-' + (i + 1); return { n: n, fr: r[0], def: r[1], de: DE_Q[n] }; }) };
   }
+  /* Traductions allemandes du 1er quartal (ajoutées 15.12.2026, à la demande de Tony) */
+  var DE_Q = {
+    'q1-1': 'stammen aus', 'q1-2': 'umziehen', 'q1-3': 'anspruchsvoll', 'q1-4': 'sich begeistern für', 'q1-5': 'trainieren',
+    'q1-6': 'ehrenamtlich', 'q1-7': 'ein Workshop, ein Kurs', 'q1-8': 'wieder anfangen mit', 'q1-9': 'zugänglich, für alle offen',
+    'q1-10': 'eine Schnupperstunde', 'q1-11': 'verlockend', 'q1-12': 'beherrschen', 'q1-13': 'gegenseitig', 'q1-14': 'abgemacht!',
+    'q1-15': '(ein Niveau) erreichen',
+    'q2-1': 'kompetent', 'q2-2': 'organisiert', 'q2-3': 'gewissenhaft, seriös', 'q2-4': 'gepflegt', 'q2-5': 'eingebildet, arrogant',
+    'q2-6': 'empfindlich, schnell beleidigt', 'q2-7': 'zugänglich, offen', 'q2-8': 'zuverlässig', 'q2-9': 'selbstständig',
+    'q2-10': 'solidarisch, hilfsbereit', 'q2-11': 'offen für Kritik', 'q2-12': 'Humor haben', 'q2-13': 'ehrgeizig',
+    'q2-14': 'zurückhaltend, diskret', 'q2-15': 'aufmerksam, fürsorglich',
+    'q8-1': 'eine Landschaft', 'q8-2': 'ein Hügel', 'q8-3': 'ein (grosser) Fluss, ein Strom', 'q8-4': 'ein Wald', 'q8-5': 'ein bewölkter Himmel',
+    'q8-6': 'ein Gewitter', 'q8-7': 'der Nebel', 'q8-8': 'die Hitze', 'q8-9': 'die Kühle, die Frische', 'q8-10': 'ein Sonnenuntergang',
+    'q8-11': 'eine Stimmung, eine Atmosphäre', 'q8-12': 'friedlich, ruhig', 'q8-13': 'belebt', 'q8-14': 'überfüllt', 'q8-15': 'dunkel'
+  };
   var VOCAB_Q1 = [
     dpack('q1', 'Se présenter', 'Sich vorstellen', 'Dossier 1', [
       ['être originaire de', 'venir de, avoir ses racines dans'], ['déménager', 'changer de logement, de ville'],

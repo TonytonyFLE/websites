@@ -3,7 +3,7 @@
   'use strict';
   var D = window.FQ_DATA, C = window.Conj, CFG = window.FQ_CONFIG || {};
   var PROF = !!window.FQ_PROF;
-  var VERSION = '1.2.1';
+  var VERSION = '1.3';
   var app = document.getElementById('app');
   var LANG = localStorage.getItem('fq-lang') || 'fr';
   function L(fr, de) { return LANG === 'de' && de != null ? de : fr; }
@@ -163,17 +163,35 @@
   function newLeft() { return Math.max(0, S.newPer - (S.newDay[today()] || 0)); }
 
   /* ---------- Fabrique de questions ---------- */
+  /* Mélange : la carte d'un mot nouveau vient d'abord, mais sa question arrive au moins 2 étapes plus tard,
+     entre des mots à réviser (avant : carte puis question tout de suite, dans l'ordre de la liste). */
   function vocabQs(words, opts) {
-    var qs = [];
-    words.forEach(function (w) {
+    var cards = [], newW = [], rev = [];
+    shuffle(words).forEach(function (w) {
       var p = D.VOCAB.filter(function (x) { return x.id === w.pack; })[0];
-      if (!seen(w)) { qs.push({ k: 'card', w: w, tag: p.fr }); S.newDay[today()] = (S.newDay[today()] || 0) + 1; }
-      qs.push({ k: 'write', w: w, ref: w.pack, tag: p.fr + (p.def ? '' : ' · n° ' + w.n),
-        q: p.def ? '<span class="mid">' + esc(w.def) + '</span>' : '<span class="big">' + esc(w.de) + '</span>',
-        sub: p.def ? L('Quel est le mot ? Écris-le.', 'Welches Wort ist das? Schreib es.') : L('Écris le mot en français.', 'Schreib das Wort auf Französisch.'),
+      var isNew = !seen(w);
+      if (isNew) { cards.push({ k: 'card', w: w, tag: p.fr }); S.newDay[today()] = (S.newDay[today()] || 0) + 1; }
+      (isNew ? newW : rev).push({ k: 'write', w: w, ref: w.pack, tag: p.fr + (p.def ? '' : ' · n° ' + w.n),
+        q: '<span class="big">' + esc(w.de || w.def) + '</span>' + (w.def && w.de ? '<span class="def">' + esc(w.def) + '</span>' : ''),
+        sub: L('Écris le mot en français.', 'Schreib das Wort auf Französisch.'),
         a: [w.fr], say: w.fr });
     });
-    return qs;
+    var seq = [], pend = [];
+    cards.forEach(function (c, i) {
+      seq.push(c); pend.push(newW[i]);
+      if (pend.length > 2) seq.push(pend.shift());
+      else if (rev.length) seq.push(rev.shift());
+    });
+    var rest = shuffle(pend.concat(rev));
+    var last = cards.length ? newW[cards.length - 1] : null;   // pas la question du dernier mot juste après sa carte
+    if (last && rest[0] === last && rest.length > 1) rest.push(rest.shift());
+    return seq.concat(rest);
+  }
+  /* Insère b au hasard dans a, sans changer l'ordre de a. */
+  function interleave(a, b) {
+    var out = a.slice();
+    b.forEach(function (q) { var pos = Math.floor(Math.random() * (out.length + 1)); out.splice(pos, 0, q); });
+    return out;
   }
   /* Grammaire : chaque item a sa boîte (comme le vocabulaire). Ratés et jamais vus d'abord, réussis seulement quand ils sont dus. */
   var GINT = [0, 1, 3, 7, 14, 30];
@@ -260,7 +278,7 @@
       .sort(function (a, b) { return a.p - b.p; });
     var g1 = th[0].id, g2 = pick(th.slice(1)).id;
     var nG = qs.filter(function (q) { return q.k !== 'card'; }).length < 8 ? 6 : 4;
-    return qs.concat(themeQs(g1, nG), themeQs(g2, 3));
+    return interleave(qs, themeQs(g1, nG).concat(themeQs(g2, 3)));
   }
   function packQs(id) {
     var p = packOf(id);
@@ -294,7 +312,7 @@
     h += '<span class="tag c-' + tagColor(q.ref) + '">' + esc(q.tag || '') + '</span>' + (q.retry ? ' <span class="tag c-grau">↻ ' + L('Encore une fois', 'Noch einmal') + '</span>' : '');
     if (q.k === 'card') {
       h += '<div class="card"><p class="hint">' + L('Nouveau mot', 'Neues Wort') + '</p><p class="big">' + esc(q.w.fr) + '</p>' +
-        '<p class="mid">' + esc(q.w.de || q.w.def) + '</p><button class="spk" data-act="say" data-t="' + esc(q.w.fr) + '">🔊 ' + L('Écouter', 'Anhören') + '</button></div>' +
+        '<p class="mid">' + esc(q.w.de || q.w.def) + '</p>' + (q.w.def && q.w.de ? '<p class="def">' + esc(q.w.def) + '</p>' : '') + '<button class="spk" data-act="say" data-t="' + esc(q.w.fr) + '">🔊 ' + L('Écouter', 'Anhören') + '</button></div>' +
         '<button class="btn full" style="margin-top:16px" data-act="next" id="nextBtn">' + L('Je l’ai noté, continuer', 'Gemerkt, weiter') + '</button>';
       app.innerHTML = h + '</div>';
       say(q.w.fr);
@@ -534,7 +552,7 @@
     window.scrollTo(0, 0);
     var h = '<div class="wrap"><button class="linkbtn" data-act="home">← ' + L('Accueil', 'Start') + '</button><h2>' + L('Vocabulaire', 'Wortschatz') + '</h2>' +
       '<p class="muted">' + L('Les nouveaux mots apparaissent d’abord en carte, ensuite tu les écris. Ils reviennent au bon moment (après 1, 3, 7, 14 et 30 jours).', 'Neue Wörter siehst du zuerst als Karte, dann schreibst du sie. Sie kommen im richtigen Moment zurück (nach 1, 3, 7, 14 und 30 Tagen).') + '</p>';
-    var groups = [[L('1er quartal (avec la définition)', '1. Quartal (mit Definition)'), D.VOCAB.filter(function (p) { return p.def; })],
+    var groups = [[L('1er quartal', '1. Quartal'), D.VOCAB.filter(function (p) { return p.def; })],
       [L('Vocabulaire numéroté 1 à 100', 'Nummerierter Wortschatz 1–100'), D.VOCAB.filter(function (p) { return !p.def; })]];
     groups.forEach(function (g) {
       h += '<h3>' + g[0] + '</h3><div class="list">';
@@ -553,8 +571,8 @@
     window.scrollTo(0, 0);
     var p = packOf(id);
     app.innerHTML = '<div class="wrap"><button class="linkbtn" data-act="vocab">← ' + L('Vocabulaire', 'Wortschatz') + '</button><h2>' + esc(L(p.fr, p.de)) + '</h2><p class="muted">' + esc(p.src) + '</p>' +
-      '<table class="vt"><tr><th>#</th><th>' + L('Français', 'Französisch') + '</th><th>' + (p.def ? L('Définition', 'Definition') : L('Allemand', 'Deutsch')) + '</th><th></th></tr>' +
-      p.words.map(function (w, i) { return '<tr><td class="n">' + (p.def ? i + 1 : w.n) + '</td><td><b>' + esc(w.fr) + '</b></td><td>' + esc(w.de || w.def) + '</td><td><button class="spk" style="margin:0" data-act="say" data-t="' + esc(w.fr) + '" aria-label="' + L('Écouter', 'Anhören') + '">🔊</button></td></tr>'; }).join('') +
+      '<table class="vt"><tr><th>#</th><th>' + L('Français', 'Französisch') + '</th><th>' + L('Allemand', 'Deutsch') + '</th><th></th></tr>' +
+      p.words.map(function (w, i) { return '<tr><td class="n">' + (p.def ? i + 1 : w.n) + '</td><td><b>' + esc(w.fr) + '</b></td><td>' + esc(w.de || w.def) + (w.def && w.de ? '<br><small class="muted">' + esc(w.def) + '</small>' : '') + '</td><td><button class="spk" style="margin:0" data-act="say" data-t="' + esc(w.fr) + '" aria-label="' + L('Écouter', 'Anhören') + '">🔊</button></td></tr>'; }).join('') +
       '</table><button class="btn full" style="margin-top:16px" data-act="vgo" data-p="' + p.id + '">' + L('S’entraîner', 'Üben') + '</button></div>';
   }
   var RAPPEL = {
