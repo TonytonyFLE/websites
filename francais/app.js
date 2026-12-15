@@ -3,7 +3,7 @@
   'use strict';
   var D = window.FQ_DATA, C = window.Conj, CFG = window.FQ_CONFIG || {};
   var PROF = !!window.FQ_PROF;
-  var VERSION = '1.2';
+  var VERSION = '1.2.1';
   var app = document.getElementById('app');
   var LANG = localStorage.getItem('fq-lang') || 'fr';
   function L(fr, de) { return LANG === 'de' && de != null ? de : fr; }
@@ -202,6 +202,8 @@
     }
     return lv;
   }
+  /* « j’___ » ou « je ___ » trahit la réponse (voyelle ou pas) : on affiche toujours « je / j’ ___ ». */
+  function jeJ(q) { return q.replace(/(^|[^A-Za-zÀ-ÿ])([Jj])(?:’|'|e )___/g, function (m, b, j) { return b + (j === 'J' ? 'Je / J’ ' : 'je / j’ ') + '___'; }); }
   function gramQs(id, n) {
     var g = D.GRAM[id], t = today(); S.gsrs = S.gsrs || {};
     var open = gLevel(id);
@@ -223,7 +225,7 @@
       var o = it.o ? it.o.map(function (x, j) { return { t: x, ok: j === it.a }; }) : null;
       var full = it.g ? it.q.replace('___', it.a[0].split(/\s+\/\s+/)[0]).replace(/\s*\([^)]*\)\s*$/, '') : '';
       return { k: it.o ? 'mc' : 'write', gid: gkey(id, i), ref: id, tag: g.letter + '. ' + g.fr, lv: lvOf(it),
-        q: esc(it.q).replace('___', '<span class="gap">___</span>'),
+        q: jeJ(esc(it.q)).replace('___', '<span class="gap">___</span>'),
         sub: it.w ? L('Écris la phrase.', 'Schreib den Satz.') : it.g ? L('Complète le trou.', 'Ergänze die Lücke.') : '',
         a: it.a, o: o ? shuffle(o) : null, ex: it.ex, exde: it.exde,
         say: it.w ? it.a[0].split(/\s+\/\s+/)[0] : it.g ? full : /___/.test(it.q) ? it.q.replace('___', it.o[it.a]).replace(/\s*\([^)]*\)\s*$/, '') : it.o[it.a] };
@@ -240,7 +242,7 @@
       var key = v + k + fem;
       if (out.some(function (q) { return q.key === key; })) continue;
       out.push({ k: 'conj', key: key, ref: id, tag: g.letter + '. ' + g.fr,
-        q: '<span class="big">' + esc(subj) + ' … </span><span class="mid">(' + esc(v) + ')</span>',
+        q: '<span class="big">' + esc(k === 0 ? 'je / j’' : subj) + ' … </span><span class="mid">(' + esc(v) + ')</span>',
         sub: tn.fr + (LANG === 'de' ? ' – ' + tn.de : ''), a: ans, subj: subj, say: C.subject(k, ans[0], { fem: fem }).replace(/'$/, "'") + (/'$/.test(subj) ? '' : ' ') + ans[0] });
     }
     return out;
