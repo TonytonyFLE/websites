@@ -3,7 +3,7 @@
   'use strict';
   var D = window.FQ_DATA, C = window.Conj, CFG = window.FQ_CONFIG || {};
   var PROF = !!window.FQ_PROF;
-  var VERSION = '1.0';
+  var VERSION = '1.0.1';
   var app = document.getElementById('app');
   var LANG = localStorage.getItem('fq-lang') || 'fr';
   function L(fr, de) { return LANG === 'de' && de != null ? de : fr; }
@@ -65,12 +65,24 @@
     voice = vs[0] || null;
   }
   if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  var lastU = null, unlocked = false;
+  /* iPhone : la voix doit être « débloquée » par un premier toucher, et cancel() juste avant speak() avale la phrase. */
+  function unlock() {
+    if (unlocked || !window.speechSynthesis) return;
+    unlocked = true;
+    try { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'fr-FR'; speechSynthesis.speak(u); } catch (e) {}
+  }
+  document.addEventListener('touchend', unlock, { once: true, passive: true });
+  document.addEventListener('click', unlock, { once: true });
   function say(txt) {
     if (!window.speechSynthesis || !txt) return;
-    speechSynthesis.cancel();
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    if (!voice) pickVoice();
     var u = new SpeechSynthesisUtterance(String(txt).replace(/\(.*?\)/g, '').replace(/\bqn\b/g, 'quelqu’un').replace(/\bqc\b/g, 'quelque chose'));
     u.lang = 'fr-FR'; if (voice) u.voice = voice; u.rate = .95;
+    lastU = u;   // garder une référence (sinon Safari peut l'oublier)
     speechSynthesis.speak(u);
+    if (speechSynthesis.paused) speechSynthesis.resume();
   }
 
   /* ---------- Correction des réponses écrites ---------- */
