@@ -555,3 +555,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.81.7 (16.12.2026)
 - Groupes (Tony) : clic sur le nom d’un groupe = dialogue Nom + Couleur (7 couleurs Didac ou Automatique). st.gname / st.gcol par position, gardés quand on reforme les groupes (commissions fixes).
+
+## v1.81.8 (16.12.2026)
+- Groupes (Tony) : « Supprimer ce groupe » dans le dialogue du nom ; ses membres passent dans « À répartir » (à glisser dans les autres groupes).

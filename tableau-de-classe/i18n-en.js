@@ -351,6 +351,7 @@ window.DIDAC_I18N.en = {
   grAllDone: 'All groups have already gone.',
   rsPen: 'Status to set', rsPenP: 'Present', rsPenL: 'Late', rsPenA: 'Absent', rsLate: 'late',
   grEdit: 'Group name and colour', grName: 'Name', grColor: 'Colour', grColAuto: 'Automatic',
+  grDel: 'Delete this group',
   pagesTitle: 'Pages', pinnedPages: '★ Pinned', otherPages: 'Other pages', filterPages: 'Filter pages…', toggleSide: 'Show / hide the pages panel', hideSide: 'Hide the pages panel',
   allPages: 'All pages', pinTab: 'Pin to the top of the panel', unpinTab: 'Unpin', nTools: '{n} tool(s)', openedOn: 'opened on', noPageFound: 'No page found.',
   pageSearchPh: 'Search for a page (name, date, content)…', sortBy: 'Sort', sort_recent: 'Recently opened', sort_name: 'Name A → Z', sort_nameDesc: 'Name Z → A', sort_order: 'Tab order',

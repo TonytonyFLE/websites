@@ -1031,8 +1031,14 @@ const WIDGETS = {
           let col = st.gcol[gi] || '';
           openDlg(`<h2>${T('grEdit')}</h2><label class="field"><span>${T('grName')}</span><input class="inp" id="grNm" maxlength="40" value="${esc(st.gname[gi] || '')}" placeholder="${esc(T('group') + ' ' + (gi + 1))}" enterkeyhint="done"></label>
             <div class="field"><span>${T('grColor')}</span><div class="row gcol-row">${['', ...GRP_COLS].map(c => `<button type="button" class="gcol-sw" data-gc="${c}" aria-pressed="${c === col}" title="${c ? T('bg_' + c) || c : T('grColAuto')}" style="${c ? `background:var(--d-${c})` : ''}">${c ? '' : 'A'}</button>`).join('')}</div></div>
-            <div class="row row--end"><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn" id="grOk">OK</button></div>`, body => {
-            const inp = $('#grNm', body); inp.focus(); inp.select();
+            <div class="row row--end"><button class="btn btn--ghost" id="grDel">${T('grDel')}</button><span style="flex:1"></span><button class="btn btn--ghost" data-act="closeDlg">${T('cancel')}</button><button class="btn" id="grOk">OK</button></div>`, body => {
+            const inp = $('#grNm', body);
+            $('#grDel', body).onclick = () => { // supprimer ce groupe : ses membres vont dans « À répartir »
+              const mem = st.groups[gi] || []; st.pool = (Array.isArray(st.pool) ? st.pool : []).concat(mem.filter(id => !(st.pool || []).includes(id)));
+              st.groups.splice(gi, 1); st.gname.splice(gi, 1); st.gcol.splice(gi, 1); if (Array.isArray(st.done)) st.done.splice(gi, 1);
+              if (st.pick === gi) st.pick = null; else if (st.pick > gi) st.pick--;
+              if (!st.groups.length) st.groups = [[]];
+              save(); closeDlg(); render(); }; inp.focus(); inp.select();
             body.querySelectorAll('[data-gc]').forEach(x => x.onclick = () => { col = x.dataset.gc; body.querySelectorAll('[data-gc]').forEach(y => y.setAttribute('aria-pressed', y === x)); });
             const ok = () => { st.gname[gi] = inp.value.trim().slice(0, 40); st.gcol[gi] = col; save(); closeDlg(); render(); };
             $('#grOk', body).onclick = ok; inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); ok(); } };
