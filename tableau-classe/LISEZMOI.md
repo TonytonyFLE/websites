@@ -552,3 +552,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.81.6 (8.12.2026)
 - Liste de classe › Présences (Tony) : 3 boutons Présent (vert) / En retard (orange) / Absent (rouge-rose) ; on choisit le statut puis on touche les noms (re-toucher = présent). Noms colorés selon le statut. Retards du jour = S.presence[c].late (comptés présents pour groupes et tirage). L’espace prof (Absences, statut R) les reporte aussi.
+
+## v1.81.7 (16.12.2026)
+- Groupes (Tony) : clic sur le nom d’un groupe = dialogue Nom + Couleur (7 couleurs Didac ou Automatique). st.gname / st.gcol par position, gardés quand on reforme les groupes (commissions fixes).
