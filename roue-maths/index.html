@@ -805,7 +805,7 @@ function initProf(){ if(profInit) return; profInit=true; load(); drawWheel(); re
   $('#teamPlus').onclick=()=>{ if(S.teams.length<8){ S.teams.push({name:t('team',S.teams.length+1),score:0}); save(); renderTeams(); } };
   $('#teamMinus').onclick=()=>{ if(S.teams.length>2){ S.teams.pop(); save(); renderTeams(); } };
   let resetArm=0; $('#resetBtn').onclick=()=>{ if(Date.now()-resetArm<3000){ S.teams.forEach(t=>t.score=0); S.hist=[]; S.played=[]; S.round=null; save(); renderTeams(); renderPanel(); renderHist(); drawWheel(); $('#resetBtn').textContent=t('reset'); toast(t('newGame')); } else { resetArm=Date.now(); $('#resetBtn').textContent=t('sure'); setTimeout(()=>$('#resetBtn').textContent=t('reset'),3000); } };
-  let wArm=0; $('#wheelReset').onclick=()=>{ if(spinning) return; if(Date.now()-wArm<3000){ S.played=[]; S.round=null; save(); drawWheel(); renderPanel(); renderTeams(); $('#wheelReset').innerHTML=t('wheelReset'); toast(t('wheelDone')); } else { wArm=Date.now(); $('#wheelReset').innerHTML=t('sure'); setTimeout(()=>{ $('#wheelReset').innerHTML=t('wheelReset'); },3000); } };
+  $('#wheelReset').onclick=()=>{ if(spinning) return; S.played=[]; S.round=null; save(); drawWheel(); renderPanel(); renderTeams(); toast(t('wheelDone')); };
   $('#rankBtn').onclick=showRank; $('#rankOv').onclick=()=>$('#rankOv').hidden=true;
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ $('#rankOv').hidden=true; $('#guideOv').hidden=true; } });
   tick=setInterval(updTimer,250);
