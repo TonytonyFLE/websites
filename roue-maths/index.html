@@ -87,6 +87,27 @@ button,input,select{font:inherit;color:inherit}
 .secret{font-size:.9rem}
 .secret summary{cursor:pointer;color:var(--g4);font-weight:400}
 
+/* Guide */
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:20px;counter-reset:st}
+@media (max-width:900px){.steps{grid-template-columns:1fr 1fr}}
+.step{border:2px solid var(--g1);border-radius:12px;padding:10px 12px 10px 46px;position:relative;font-size:.98rem;line-height:1.25;min-height:58px;display:flex;align-items:center}
+.step::before{counter-increment:st;content:counter(st);position:absolute;left:10px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;background:var(--g1);display:grid;place-items:center;font-weight:700}
+.step b{font-weight:700}
+.step.now{border-color:var(--rot);background:var(--rot);color:#fff}
+.step.now::before{background:#fff;color:var(--rot)}
+.step.done{color:var(--g4)}
+.step.done::before{content:"✓";background:var(--gruen);color:#000}
+.next{background:#F3F3F3;border-left:6px solid var(--rot);border-radius:10px;padding:12px 16px;font-size:1.1rem}
+.next b{font-weight:700}
+.guide{display:grid;gap:18px;width:min(1000px,100%);background:#fff}
+.guide h2{font-size:clamp(1.8rem,1.2rem + 2vw,2.8rem);color:var(--rot)}
+.guide .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.guide ol{margin:0;padding-left:1.3em;display:grid;gap:8px;font-size:1.08rem}
+.guide h3{font-size:1.25rem;margin-bottom:8px}
+.biglink{font-weight:700;font-size:clamp(1.3rem,1rem + 1.6vw,2.2rem);word-break:break-all;background:var(--gelb);border-radius:12px;padding:12px 18px}
+.ptable{border-collapse:collapse;font-size:1.05rem}
+.ptable td{padding:6px 12px;border-bottom:1px solid var(--g1)}
+
 /* Scoreboard */
 .board{display:grid;gap:12px;align-content:start}
 .board h2{font-size:1.5rem;color:var(--rot)}
@@ -97,7 +118,7 @@ button,input,select{font:inherit;color:inherit}
 .team input.tname:hover,.team input.tname:focus{border-bottom-color:var(--g2)}
 .team .score{font-weight:700;font-size:1.8rem;min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
 .team .act{display:flex;gap:6px;align-items:center}
-.pts{font-weight:700;border-radius:999px;padding:4px 12px;font-size:.95rem}
+.pts{font-weight:700;border-radius:999px;padding:4px 12px;font-size:.95rem;white-space:nowrap}
 .pts.p3{background:var(--gelb)}.pts.p2{background:var(--gruen)}.pts.p0{background:var(--g1)}
 .mini{border:1px solid var(--g2);background:#fff;border-radius:8px;width:30px;height:30px;cursor:pointer;font-weight:700}
 .legend{font-size:.9rem;color:var(--g4)}
@@ -240,6 +261,13 @@ button,input,select{font:inherit;color:inherit}
 
   <!-- PROF -->
   <section id="vProf" hidden>
+    <div class="steps" id="steps" aria-label="Étapes du défi">
+      <div class="step"><span><b>Tourner</b> la roue</span></div>
+      <div class="step"><span><b>Lire la règle</b> ensemble, régler le temps</span></div>
+      <div class="step"><span><b>Lancer le chrono</b> : les équipes tapent le code</span></div>
+      <div class="step"><span>Cliquer <b>« Réussi »</b> dans l’ordre des mains levées</span></div>
+      <div class="step"><span><b>Solution</b> et défi suivant</span></div>
+    </div>
     <div class="prof">
       <div class="card">
         <div class="wheel-zone">
@@ -325,6 +353,52 @@ button,input,select{font:inherit;color:inherit}
   </div>
 </main>
 
+<div class="overlay" id="guideOv" hidden>
+  <div class="guide">
+    <div class="row" style="justify-content:space-between"><h2>Mode d’emploi</h2><button class="btn" id="guideClose">Fermer</button></div>
+    <div>
+      <h3>Pour les équipes : ouvrez ce lien sur l’ordi de votre équipe</h3>
+      <div class="biglink" id="teamLink"></div>
+      <p class="muted" style="margin:6px 0 0">Tapez le nom de l’équipe, choisissez <b>Facile</b> ou <b>Moyen</b>, puis attendez le code au tableau.</p>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h3>Avant de commencer</h3>
+        <ol>
+          <li>Formez les équipes (une équipe = un ordi).</li>
+          <li>Réglez le nombre d’équipes avec <b>−</b> et <b>+</b> dans le tableau des scores.</li>
+          <li>Cliquez sur un nom pour le changer (ex. « Les Pumas »).</li>
+          <li>Montrez le lien ci-dessus aux équipes.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Pour chaque défi</h3>
+        <ol>
+          <li>Cliquez sur <b>Tourner la roue</b>.</li>
+          <li>Lisez la règle à voix haute. Si besoin, changez le temps avec <b>−</b> / <b>+</b>.</li>
+          <li>Cliquez sur <b>Lancer le chrono</b>. Le code à 4 chiffres apparaît : les équipes le tapent.</li>
+          <li>Quand une équipe lève la main, regardez son écran « Réussi ! » puis cliquez sur <b>Réussi</b> à côté de son nom. Les points se calculent seuls.</li>
+          <li>À la fin du temps, cliquez sur <b>Montrer la solution</b>, puis tournez la roue pour le défi suivant.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Les points</h3>
+        <table class="ptable">
+          <tr><td><span class="pts p3">3 points</span></td><td>la première équipe qui réussit</td></tr>
+          <tr><td><span class="pts p2">2 points</span></td><td>les autres équipes qui réussissent à temps</td></tr>
+          <tr><td><span class="pts p0">0 point</span></td><td>réussi après la fin du chrono</td></tr>
+        </table>
+        <h3 style="margin-top:14px">Astuces</h3>
+        <ol>
+          <li>Erreur de clic ? Le bouton <b>↺</b> annule.</li>
+          <li>Pour vérifier, ouvrez « Pour le prof : codes de réussite ». L’écran de l’équipe doit montrer les mêmes 3 lettres.</li>
+          <li>Les scores restent enregistrés sur cet ordi, même si vous fermez la page.</li>
+          <li><b>Classement en grand</b> pour la fin du jeu.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="overlay" id="rankOv" hidden>
   <div class="podium" id="podium"></div>
 </div>
@@ -638,9 +712,14 @@ function initProf(){ if(profInit) return; profInit=true; load(); drawWheel(); re
   $('#teamMinus').onclick=()=>{ if(S.teams.length>2){ S.teams.pop(); save(); renderTeams(); } };
   let resetArm=0; $('#resetBtn').onclick=()=>{ if(Date.now()-resetArm<3000){ S.teams.forEach(t=>t.score=0); S.hist=[]; S.played=[]; S.round=null; save(); renderTeams(); renderPanel(); renderHist(); drawWheel(); $('#resetBtn').textContent='Remettre les scores à 0'; toast('Nouvelle partie !'); } else { resetArm=Date.now(); $('#resetBtn').textContent='Sûr ? Cliquez encore'; setTimeout(()=>$('#resetBtn').textContent='Remettre les scores à 0',3000); } };
   $('#rankBtn').onclick=showRank; $('#rankOv').onclick=()=>$('#rankOv').hidden=true;
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape') $('#rankOv').hidden=true; });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ $('#rankOv').hidden=true; $('#guideOv').hidden=true; } });
   tick=setInterval(updTimer,250);
+  const ta=$('#topActions'); const gb=el('button',{class:'btn'},'Mode d’emploi'); gb.onclick=openGuide; ta.appendChild(gb);
+  $('#teamLink').textContent = location.origin.startsWith('http') ? location.origin + location.pathname + '?equipe' : 'tonytonyfle.github.io/websites/roue-maths/?equipe';
+  $('#guideClose').onclick=()=>$('#guideOv').hidden=true; $('#guideOv').addEventListener('click',e=>{ if(e.target.id==='guideOv') $('#guideOv').hidden=true; });
+  if(!localStorage.getItem(KEY+'-guide')){ localStorage.setItem(KEY+'-guide','1'); openGuide(); }
 }
+function openGuide(){ $('#guideOv').hidden=false; }
 function drawWheel(){ const g=$('#wheel'); let h=''; const a=2*Math.PI/NG;
   GAMES.forEach((G,i)=>{ const a0=-Math.PI/2 + i*a - a/2, a1=a0+a; const x0=100*Math.cos(a0), y0=100*Math.sin(a0), x1=100*Math.cos(a1), y1=100*Math.sin(a1);
     const played = S.played.includes(i) && document.getElementById('noRepeat').checked;
@@ -663,14 +742,16 @@ function spin(){ if(spinning) return; if(S.round && S.round.start && !S.round.cl
 }
 function newCode(g){ let c; do{ c = 1000 + Math.floor(Math.random()*9000); } while(c % NG !== g); return c; }
 function remaining(){ const r=S.round; if(!r||!r.start) return r?r.dur:0; return r.dur - (Date.now()-r.start)/1000; }
-function renderPanel(){ const P=$('#gamePanel'); const r=S.round; if(!r){ P.innerHTML='<p class="muted" style="font-size:1.2rem">Tournez la roue pour choisir le premier défi.</p>'; return; }
+function setStep(n){ document.querySelectorAll('#steps .step').forEach((e,i)=>{ e.classList.toggle('now', i===n); e.classList.toggle('done', i<n); }); }
+function stepNow(){ const r=S.round; if(!r) return 0; if(!r.start) return 1; if(r.closed || remaining()<=0) return 4; return 3; }
+function renderPanel(){ const P=$('#gamePanel'); const r=S.round; setStep(stepNow()); if(!r){ P.innerHTML='<div class="next"><b>Étape 1 :</b> cliquez sur <b>Tourner la roue</b> pour choisir le premier défi.</div><p class="legend">Première fois ? Ouvrez le <b>Mode d’emploi</b> en haut à droite.</p>'; return; }
   const G=GAMES[r.g]; P.innerHTML='';
   P.appendChild(el('div',{},`<span class="chip" style="background:${G.color};${G.white?'color:#fff':''}">Défi ${S.hist.length + (r.closed?0:1)}</span>`));
   P.appendChild(el('h2',{class:'gtitle'},G.name)); P.appendChild(el('p',{class:'rule'},G.rule));
   if(!r.start){
     const d=el('div',{class:'dur'},'<span>Temps :</span>'); const m=el('button',{class:'mini'},'−'), o=el('output',{},fmt(r.dur)), p=el('button',{class:'mini'},'+');
     m.onclick=()=>{ r.dur=Math.max(30,r.dur-30); S.durs[r.g]=r.dur; o.textContent=fmt(r.dur); save(); }; p.onclick=()=>{ r.dur=Math.min(600,r.dur+30); S.durs[r.g]=r.dur; o.textContent=fmt(r.dur); save(); };
-    d.append(m,o,p); P.appendChild(d);
+    d.append(m,o,p); P.appendChild(el('div',{class:'next'},'<b>Étape 2 :</b> lisez la règle avec la classe. Changez le temps si besoin, puis lancez le chrono.')); P.appendChild(d);
     const b=el('button',{class:'btn big'},'Lancer le chrono'); b.onclick=()=>{ r.code=newCode(r.g); r.start=Date.now(); save(); renderPanel(); renderTeams(); }; P.appendChild(b);
     P.appendChild(el('p',{class:'legend'},'Le code du défi s’affiche au départ du chrono.'));
     return;
@@ -679,6 +760,7 @@ function renderPanel(){ const P=$('#gamePanel'); const r=S.round; if(!r){ P.inne
   P.appendChild(el('div',{class:'timer',id:'timer'},fmt(remaining())));
   P.appendChild(el('div',{class:'timebar'},'<i id="tbar" style="width:100%"></i>'));
   P.appendChild(el('div',{id:'overMsg'}));
+  P.appendChild(el('div',{class:'next',id:'nextMsg'}));
   const sec=el('details',{class:'secret'},`<summary>Pour le prof : codes de réussite</summary><p>L’écran de l’équipe affiche ce code quand c’est juste : <b>Facile ${okCode(r.code,0)}</b> · <b>Moyen ${okCode(r.code,1)}</b></p>`); P.appendChild(sec);
   const row=el('div',{class:'row'}); const sb=el('button',{class:'btn sec small'},'Montrer la solution'); const end=el('button',{class:'btn ghost small'}, r.closed?'Défi terminé':'Arrêter le chrono');
   end.disabled=!!r.closed; end.onclick=()=>{ r.closed=true; r.stopAt=Date.now(); closeRound(); };
@@ -690,6 +772,7 @@ function renderPanel(){ const P=$('#gamePanel'); const r=S.round; if(!r){ P.inne
 function closeRound(){ const r=S.round; if(!r || r.logged) return; r.logged=true; r.closed=true; S.hist.push({g:r.g, res:r.fin.map(f=>({n:S.teams[f.t]?S.teams[f.t].name:'?', p:f.p}))}); save(); renderPanel(); renderTeams(); renderHist(); }
 function updTimer(){ const r=S.round; const t=$('#timer'); if(!r||!r.start||!t) return; let rem = r.closed && r.stopAt ? r.dur-(r.stopAt-r.start)/1000 : remaining(); if(r.closed && !r.stopAt) rem=Math.min(rem,0);
   t.textContent=fmt(rem); t.classList.toggle('low', rem<=15); const bar=$('#tbar'); if(bar){ bar.style.width=Math.max(0,rem/r.dur*100)+'%'; bar.style.background = rem<=15 ? 'var(--pink)' : rem<=r.dur/3 ? 'var(--gelb)' : 'var(--gruen)'; }
+  const nm=$('#nextMsg'); if(nm){ const st=stepNow(); const txt = st===3 ? '<b>Étape 4 :</b> les équipes tapent le code <b>'+r.code+'</b>. Quand une équipe lève la main, vérifiez son écran « Réussi ! » et cliquez sur <b>Réussi</b> à côté de son nom.' : '<b>Étape 5 :</b> montrez la solution, puis cliquez sur <b>Tourner la roue</b> pour le défi suivant.'; if(nm.dataset.s!==String(st)){ nm.innerHTML=txt; nm.dataset.s=st; setStep(st); } }
   const om=$('#overMsg'); if(rem<=0 && om && !om.firstChild){ om.appendChild(el('div',{class:'over'},'Temps écoulé ! Les équipes qui finissent maintenant marquent 0 point.')); if(!r.beeped){ r.beeped=true; beep(); save(); } }
 }
 function beep(){ try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); [0,0.35,0.7].forEach((d,k)=>{ const o=ac.createOscillator(), g=ac.createGain(); o.frequency.value=k===2?660:880; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.2,ac.currentTime+d); g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+d+0.3); o.start(ac.currentTime+d); o.stop(ac.currentTime+d+0.32); }); }catch(e){} }
