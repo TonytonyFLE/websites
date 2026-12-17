@@ -78,6 +78,14 @@ button,input,select{font:inherit;color:inherit}
 .dur output{font-weight:700;font-size:1.2rem;min-width:64px;text-align:center}
 .code-box{display:flex;gap:20px;align-items:center;flex-wrap:wrap;background:var(--gelb);border-radius:var(--r);padding:16px 22px}
 .code-box .lab{font-weight:400;font-size:1.05rem}
+.code-box.hid .code{filter:blur(14px);user-select:none}
+.keybox{display:flex;gap:20px;align-items:center;flex-wrap:wrap;background:var(--pink);border-radius:var(--r);padding:14px 22px}
+.keybox .lab{font-weight:700;font-size:1.2rem}
+.keybox .key{font-weight:700;font-size:clamp(3rem,2rem + 4vw,5.5rem);line-height:1;background:#fff;border-radius:14px;padding:4px 26px}
+.keys{display:grid;grid-template-columns:repeat(5,minmax(0,80px));gap:10px;justify-content:center}
+.keys button{height:72px;border-radius:14px;border:2px solid #000;background:#fff;font-size:2rem;font-weight:700;cursor:pointer}
+.keys button:disabled{opacity:.35;cursor:default}
+.wait{display:grid;gap:14px;justify-items:center;text-align:center}
 .code-box .code{font-weight:700;font-size:clamp(2.6rem,2rem + 3vw,4.4rem);letter-spacing:.12em;line-height:1}
 .timer{font-weight:700;font-size:clamp(3rem,2rem + 5vw,6rem);line-height:1;font-variant-numeric:tabular-nums}
 .timer.low{color:var(--rot)}
@@ -254,7 +262,8 @@ button,input,select{font:inherit;color:inherit}
       <h2 style="font-size:1.25rem;margin-bottom:8px">Comment on joue ?</h2>
       <ol style="margin:0;padding-left:1.3em;display:grid;gap:4px">
         <li>La roue choisit le jeu. On lit la règle ensemble.</li>
-        <li>Le prof choisit le niveau et lance le chrono : un code à 4 chiffres s’affiche. Chaque équipe le tape sur son ordi.</li>
+        <li>Le prof choisit le niveau et montre un code à 4 chiffres. Chaque équipe le tape sur son ordi.</li>
+        <li>Au départ du chrono, un chiffre de départ s’affiche : on clique dessus et le défi apparaît.</li>
         <li>Quand l’ordi dit « Réussi ! », l’équipe lève la main et montre son écran.</li>
         <li><b>3 points</b> pour la première équipe, <b>2 points</b> pour les autres équipes à l’heure, <b>0 point</b> hors temps.</li>
       </ol>
@@ -266,9 +275,9 @@ button,input,select{font:inherit;color:inherit}
     <div class="steps" id="steps" aria-label="Étapes du défi">
       <div class="step"><span><b>Tourner</b> la roue</span></div>
       <div class="step"><span><b>Lire la règle</b>, choisir le niveau et le temps</span></div>
-      <div class="step"><span><b>Lancer le chrono</b> : les équipes tapent le code</span></div>
-      <div class="step"><span>Cliquer <b>« Réussi »</b> dans l’ordre des mains levées</span></div>
-      <div class="step"><span><b>Solution</b> et défi suivant</span></div>
+      <div class="step"><span><b>Montrer le code</b> : les équipes le tapent</span></div>
+      <div class="step"><span><b>Lancer le chrono</b> : chiffre de départ</span></div>
+      <div class="step"><span>Cliquer <b>« Réussi »</b>, puis <b>solution</b></span></div>
     </div>
     <div class="prof">
       <div class="card">
@@ -371,7 +380,8 @@ button,input,select{font:inherit;color:inherit}
         <ol>
           <li>Cliquez sur <b>Tourner la roue</b>.</li>
           <li>Lisez la règle à voix haute. Choisissez le niveau (<b>Facile</b>, <b>Moyen</b> ou <b>Difficile</b>) et, si besoin, changez le temps avec <b>−</b> / <b>+</b>.</li>
-          <li>Cliquez sur <b>Lancer le chrono</b>. Le code à 4 chiffres apparaît : les équipes le tapent.</li>
+          <li>Cliquez sur <b>Montrer le code</b>. Les équipes tapent le code à 4 chiffres : leur défi reste caché. Le bouton <b>Cacher le code</b> le floute.</li>
+          <li>Quand tout le monde est prêt, cliquez sur <b>Lancer le chrono</b>. Un <b>chiffre de départ</b> s’affiche : les équipes cliquent dessus et le défi apparaît. Un mauvais chiffre bloque l’équipe 5 secondes.</li>
           <li>Quand une équipe lève la main, regardez son écran « Réussi ! » puis cliquez sur <b>Réussi</b> à côté de son nom. Les points se calculent seuls.</li>
           <li>À la fin du temps, cliquez sur <b>Montrer la solution</b>, puis tournez la roue pour le défi suivant.</li>
         </ol>
@@ -432,7 +442,7 @@ const GAMES = [
   { id:'futo', name:'Futoshiki', short:'Futoshiki', color:'var(--blau)', hex:'#29B8D8', dur:180,
     rule:'Chaque <b>ligne</b> et chaque <b>colonne</b> contient chaque chiffre <b>une seule fois</b>. Respectez les signes <b>&lt;</b> et <b>&gt;</b> (la pointe montre le plus petit).' },
   { id:'kk', name:'Calcudoku', short:'Calcudoku', color:'var(--gruen)', hex:'#8CC63F', dur:180,
-    rule:'Chaque <b>ligne</b> et chaque <b>colonne</b> contient chaque chiffre une seule fois. Dans chaque zone, le calcul indiqué doit donner le nombre du coin.' },
+    rule:'<b>1.</b> Dans chaque <b>ligne</b> et chaque <b>colonne</b>, chaque chiffre apparaît <b>une seule fois</b> (comme un sudoku).<br><b>2.</b> Les traits épais forment des <b>zones</b>. Le petit nombre en haut à gauche donne le <b>résultat</b> des chiffres de la zone :<br>« 7+ » = on additionne et ça fait 7 (ex. 3 et 4) · « 6× » = on multiplie et ça fait 6 (ex. 2 et 3) · « 1− » = la différence est 1 (ex. 4 et 3) · « 2 » tout seul = écrivez 2.' },
   { id:'pyr', name:'Pyramide de nombres', short:'Pyramide', color:'var(--orange)', hex:'#F07D00', dur:120,
     rule:'Chaque brique est la <b>somme des deux briques</b> juste en dessous. Trouvez les briques vides.' },
   { id:'match', name:'Allumettes', short:'Allumettes', color:'var(--pink)', hex:'#E8507A', dur:120,
@@ -756,24 +766,35 @@ function spin(){ if(spinning) return; if(S.round && S.round.start && !S.round.cl
 function newCode(g, l){ let c; do{ c = 1000 + Math.floor(Math.random()*9000); } while(c % NG !== g || lvlOf(c) !== l); return c; }
 function remaining(){ const r=S.round; if(!r||!r.start) return r?r.dur:0; return r.dur - (Date.now()-r.start)/1000; }
 function setStep(n){ document.querySelectorAll('#steps .step').forEach((e,i)=>{ e.classList.toggle('now', i===n); e.classList.toggle('done', i<n); }); }
-function stepNow(){ const r=S.round; if(!r) return 0; if(!r.start) return 1; if(r.closed || remaining()<=0) return 4; return 3; }
+function stepNow(){ const r=S.round; if(!r) return 0; if(!r.code) return 1; if(!r.start) return 2; return 4; }
+const keyOf = code => hash('depart', code) % 10;
 function renderPanel(){ const P=$('#gamePanel'); const r=S.round; setStep(stepNow()); if(!r){ P.innerHTML='<div class="next"><b>Étape 1 :</b> cliquez sur <b>Tourner la roue</b> pour choisir le premier défi.</div><p class="legend">Première fois ? Ouvrez le <b>Mode d’emploi</b> en haut à droite.</p>'; return; }
   const G=GAMES[r.g]; P.innerHTML='';
   P.appendChild(el('div',{},`<span class="chip" style="background:${G.color};${G.white?'color:#fff':''}">Défi ${S.hist.length + (r.closed?0:1)}</span>`));
   P.appendChild(el('h2',{class:'gtitle'},G.name)); P.appendChild(el('p',{class:'rule'},G.rule));
-  if(!r.start){
+  const codeBox=()=>{ const cb=el('div',{class:'code-box'+(r.hideCode?' hid':'')},`<span class="lab">Code du défi<br><span class="chip" style="background:#fff;margin-top:6px">${LEVELS[r.lvl||0]}</span></span><span class="code">${r.code}</span>`); const t=el('button',{class:'btn ghost small'}, r.hideCode?'Montrer le code':'Cacher le code'); t.onclick=()=>{ r.hideCode=!r.hideCode; save(); renderPanel(); }; cb.appendChild(t); return cb; };
+  if(!r.code){
     const d=el('div',{class:'dur'},'<span>Temps :</span>'); const m=el('button',{class:'mini'},'−'), o=el('output',{},fmt(r.dur)), p=el('button',{class:'mini'},'+');
     m.onclick=()=>{ r.dur=Math.max(30,r.dur-30); S.durs[r.g]=r.dur; o.textContent=fmt(r.dur); save(); }; p.onclick=()=>{ r.dur=Math.min(600,r.dur+30); S.durs[r.g]=r.dur; o.textContent=fmt(r.dur); save(); };
-    d.append(m,o,p); P.appendChild(el('div',{class:'next'},'<b>Étape 2 :</b> lisez la règle avec la classe. Choisissez le niveau, changez le temps si besoin, puis lancez le chrono.'));
+    d.append(m,o,p); P.appendChild(el('div',{class:'next'},'<b>Étape 2 :</b> lisez la règle avec la classe. Choisissez le niveau et le temps, puis cliquez sur <b>Montrer le code</b>.'));
     const lv=el('div',{class:'dur'},'<span>Niveau :</span>'); const seg=el('div',{class:'seg'}); LEVELS.forEach((L,k)=>{ const b=el('button',{'aria-pressed':String((S.lvl||0)===k)},L); b.onclick=()=>{ S.lvl=k; save(); seg.querySelectorAll('button').forEach((x,j)=>x.setAttribute('aria-pressed',String(j===k))); }; seg.appendChild(b); }); lv.appendChild(seg); P.appendChild(lv);
     P.appendChild(d);
-    const b=el('button',{class:'btn big'},'Lancer le chrono'); b.onclick=()=>{ r.lvl=S.lvl||0; r.code=newCode(r.g, r.lvl); r.start=Date.now(); save(); renderPanel(); renderTeams(); }; P.appendChild(b);
-    P.appendChild(el('p',{class:'legend'},'Le code du défi s’affiche au départ du chrono.'));
+    const b=el('button',{class:'btn big'},'Montrer le code'); b.onclick=()=>{ r.lvl=S.lvl||0; r.code=newCode(r.g, r.lvl); r.hideCode=false; save(); renderPanel(); }; P.appendChild(b);
     return;
   }
-  P.appendChild(el('div',{class:'code-box'},`<span class="lab">Code du défi<br><span class="chip" style="background:#fff;margin-top:6px">${LEVELS[r.lvl||0]}</span></span><span class="code">${r.code}</span>`));
+  if(!r.start){
+    P.appendChild(el('div',{class:'next'},'<b>Étape 3 :</b> les équipes tapent ce code. Leur défi reste caché. Quand toutes les équipes sont prêtes, cliquez sur <b>Lancer le chrono</b>.'));
+    P.appendChild(codeBox());
+    const row=el('div',{class:'row'}); const b=el('button',{class:'btn big'},'Lancer le chrono'); b.onclick=()=>{ r.start=Date.now(); save(); renderPanel(); renderTeams(); };
+    const back=el('button',{class:'btn ghost small'},'Changer de niveau'); back.onclick=()=>{ r.code=null; save(); renderPanel(); };
+    row.append(b,back); P.appendChild(row);
+    P.appendChild(el('p',{class:'legend'},'Au départ, un chiffre de départ s’affiche : les équipes cliquent dessus et leur défi apparaît. Le chrono, c’est maintenant !'));
+    return;
+  }
   P.appendChild(el('div',{class:'timer',id:'timer'},fmt(remaining())));
   P.appendChild(el('div',{class:'timebar'},'<i id="tbar" style="width:100%"></i>'));
+  P.appendChild(el('div',{class:'keybox'},`<span class="lab">Chiffre de départ :<br>cliquez sur</span><span class="key">${keyOf(r.code)}</span>`));
+  P.appendChild(codeBox());
   P.appendChild(el('div',{id:'overMsg'}));
   P.appendChild(el('div',{class:'next',id:'nextMsg'}));
   const sec=el('details',{class:'secret'},`<summary>Pour le prof : codes de réussite</summary><p>L’écran de l’équipe affiche ce code quand c’est juste : <b style="font-size:1.2rem;letter-spacing:.1em">${okCode(r.code)}</b></p>`); P.appendChild(sec);
@@ -787,7 +808,7 @@ function renderPanel(){ const P=$('#gamePanel'); const r=S.round; setStep(stepNo
 function closeRound(){ const r=S.round; if(!r || r.logged) return; r.logged=true; r.closed=true; S.hist.push({g:r.g, res:r.fin.map(f=>({n:S.teams[f.t]?S.teams[f.t].name:'?', p:f.p}))}); save(); renderPanel(); renderTeams(); renderHist(); }
 function updTimer(){ const r=S.round; const t=$('#timer'); if(!r||!r.start||!t) return; let rem = r.closed && r.stopAt ? r.dur-(r.stopAt-r.start)/1000 : remaining(); if(r.closed && !r.stopAt) rem=Math.min(rem,0);
   t.textContent=fmt(rem); t.classList.toggle('low', rem<=15); const bar=$('#tbar'); if(bar){ bar.style.width=Math.max(0,rem/r.dur*100)+'%'; bar.style.background = rem<=15 ? 'var(--pink)' : rem<=r.dur/3 ? 'var(--gelb)' : 'var(--gruen)'; }
-  const nm=$('#nextMsg'); if(nm){ const st=stepNow(); const txt = st===3 ? '<b>Étape 4 :</b> les équipes tapent le code <b>'+r.code+'</b>. Quand une équipe lève la main, vérifiez son écran « Réussi ! » et cliquez sur <b>Réussi</b> à côté de son nom.' : '<b>Étape 5 :</b> montrez la solution, puis cliquez sur <b>Tourner la roue</b> pour le défi suivant.'; if(nm.dataset.s!==String(st)){ nm.innerHTML=txt; nm.dataset.s=st; setStep(st); } }
+  const nm=$('#nextMsg'); if(nm){ const st=stepNow(); const fin = r.closed || rem<=0; const txt = !fin ? '<b>Étape 5 :</b> quand une équipe lève la main, vérifiez son écran « Réussi ! » et cliquez sur <b>Réussi</b> à côté de son nom.' : '<b>Étape 5 :</b> montrez la solution, puis cliquez sur <b>Tourner la roue</b> pour le défi suivant.'; if(nm.dataset.s!==String(fin)){ nm.innerHTML=txt; nm.dataset.s=String(fin); setStep(st); } }
   const om=$('#overMsg'); if(rem<=0 && om && !om.firstChild){ om.appendChild(el('div',{class:'over'},'Temps écoulé ! Les équipes qui finissent maintenant marquent 0 point.')); if(!r.beeped){ r.beeped=true; beep(); save(); } }
 }
 function beep(){ try{ const ac=new (window.AudioContext||window.webkitAudioContext)(); [0,0.35,0.7].forEach((d,k)=>{ const o=ac.createOscillator(), g=ac.createGain(); o.frequency.value=k===2?660:880; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.2,ac.currentTime+d); g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+d+0.3); o.start(ac.currentTime+d); o.stop(ac.currentTime+d+0.32); }); }catch(e){} }
@@ -820,10 +841,17 @@ function initTeam(){ if(teamInit) return; teamInit=true; try{ T=Object.assign(T,
 function go(){ const code=+$('#tCode').value; const err=$('#tErr'); err.innerHTML='';
   if(!/^\d{4}$/.test($('#tCode').value)){ err.appendChild(el('div',{class:'msg warn'},'Le code a 4 chiffres. Regardez au tableau !')); return; }
   T.name=$('#tName').value.trim()||'Notre équipe'; localStorage.setItem(TKEY, JSON.stringify(T));
-  const {g,p,lvl}=puzzleFor(code); T.lvl=lvl; const G=GAMES[g];
+  const {g,p,lvl}=puzzleFor(code); T.lvl=lvl; const G=GAMES[g]; if(!p){ err.appendChild(el('div',{class:'msg warn'},'Code inconnu. Vérifiez au tableau !')); return; }
   play={code,g,p,t0:Date.now(),done:false}; play.state={p, cur: g===4 ? p.start.map(s=>({...s})) : null, sel:null, rerender:()=>renderPuzzle(g,p,$('#tPuzzle'),false,play.state)};
   $('#tSetup').hidden=true; $('#tPlay').hidden=false; $('#tWho').textContent=T.name; const lv=$('#tLvl'); lv.textContent=LEVELS[T.lvl]; lv.style.background=LVLCOL[T.lvl];
-  $('#tTitle').textContent=G.name; $('#tRule').innerHTML=G.rule; $('#tMsg').innerHTML=''; $('#tBtns').hidden=false;
+  $('#tTitle').textContent=G.name; $('#tRule').innerHTML=G.rule; $('#tMsg').innerHTML=''; $('#tBtns').hidden=true; clearInterval(tTick); $('#tElapsed').textContent='';
+  // attente du départ : le défi reste caché
+  const box=$('#tPuzzle'); box.innerHTML=''; const w=el('div',{class:'wait'}); w.appendChild(el('div',{class:'msg warn',style:'font-size:1.3rem'},'Code OK ! Lisez la règle. Au départ du chrono, cliquez sur le <b>chiffre de départ</b> affiché au tableau.'));
+  const ks=el('div',{class:'keys'}); const info=el('div',{class:'live'});
+  for(let k=1;k<=10;k++){ const d=k%10; const b=el('button',{type:'button'},String(d)); b.onclick=()=>{ if(d===keyOf(code)){ reveal(); } else { let n=5; ks.querySelectorAll('button').forEach(x=>x.disabled=true); info.textContent='Ce n’est pas le bon chiffre ! Attendez '+n+' s…'; const iv=setInterval(()=>{ n--; if(n<=0){ clearInterval(iv); ks.querySelectorAll('button').forEach(x=>x.disabled=false); info.textContent=''; } else info.textContent='Ce n’est pas le bon chiffre ! Attendez '+n+' s…'; },1000); } }; ks.appendChild(b); }
+  w.append(ks,info); box.appendChild(w);
+}
+function reveal(){ const {g,p}=play; play.t0=Date.now(); $('#tBtns').hidden=false;
   renderPuzzle(g,p,$('#tPuzzle'),false,play.state);
   const first=$('#tPuzzle').querySelector('input'); if(first) first.focus();
   $('#tPuzzle').querySelectorAll('.cell input, .brick input').forEach(inp=>inp.addEventListener('keydown',e=>{ if(e.key==='Enter') check(); }));
