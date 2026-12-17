@@ -211,6 +211,8 @@ button,input,select{font:inherit;color:inherit}
 .sols .cell,.sols .brick{width:46px;height:46px;font-size:1.3rem}
 .sols .brick{width:56px;height:40px}
 .sols .futo .sign{width:22px;height:22px;font-size:1.2rem}
+.sols .kk .cell{padding-top:12px}
+.sols .kk .lab{font-size:.7rem}
 .sols .num{min-width:50px;height:50px;font-size:1.3rem}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000;color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
 .toast.show{opacity:1}
@@ -252,7 +254,7 @@ button,input,select{font:inherit;color:inherit}
       <h2 style="font-size:1.25rem;margin-bottom:8px">Comment on joue ?</h2>
       <ol style="margin:0;padding-left:1.3em;display:grid;gap:4px">
         <li>La roue choisit le jeu. On lit la règle ensemble.</li>
-        <li>On lance le chrono : un code à 4 chiffres s’affiche. Chaque équipe le tape sur son ordi.</li>
+        <li>Le prof choisit le niveau et lance le chrono : un code à 4 chiffres s’affiche. Chaque équipe le tape sur son ordi.</li>
         <li>Quand l’ordi dit « Réussi ! », l’équipe lève la main et montre son écran.</li>
         <li><b>3 points</b> pour la première équipe, <b>2 points</b> pour les autres équipes à l’heure, <b>0 point</b> hors temps.</li>
       </ol>
@@ -263,7 +265,7 @@ button,input,select{font:inherit;color:inherit}
   <section id="vProf" hidden>
     <div class="steps" id="steps" aria-label="Étapes du défi">
       <div class="step"><span><b>Tourner</b> la roue</span></div>
-      <div class="step"><span><b>Lire la règle</b> ensemble, régler le temps</span></div>
+      <div class="step"><span><b>Lire la règle</b>, choisir le niveau et le temps</span></div>
       <div class="step"><span><b>Lancer le chrono</b> : les équipes tapent le code</span></div>
       <div class="step"><span>Cliquer <b>« Réussi »</b> dans l’ordre des mains levées</span></div>
       <div class="step"><span><b>Solution</b> et défi suivant</span></div>
@@ -319,13 +321,6 @@ button,input,select{font:inherit;color:inherit}
             <input id="tName" maxlength="24" placeholder="Équipe 1">
           </div>
           <div class="field">
-            <span style="font-weight:700">Niveau</span>
-            <div class="seg" id="tLevel">
-              <button data-l="0" aria-pressed="true">Facile</button>
-              <button data-l="1" aria-pressed="false">Moyen</button>
-            </div>
-          </div>
-          <div class="field">
             <label for="tCode">Code du défi (au tableau)</label>
             <input id="tCode" class="codein" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="····">
           </div>
@@ -359,7 +354,7 @@ button,input,select{font:inherit;color:inherit}
     <div>
       <h3>Pour les équipes : ouvrez ce lien sur l’ordi de votre équipe</h3>
       <div class="biglink" id="teamLink"></div>
-      <p class="muted" style="margin:6px 0 0">Tapez le nom de l’équipe, choisissez <b>Facile</b> ou <b>Moyen</b>, puis attendez le code au tableau.</p>
+      <p class="muted" style="margin:6px 0 0">Tapez le nom de l’équipe, puis attendez le code au tableau.</p>
     </div>
     <div class="cols">
       <div class="card">
@@ -375,7 +370,7 @@ button,input,select{font:inherit;color:inherit}
         <h3>Pour chaque défi</h3>
         <ol>
           <li>Cliquez sur <b>Tourner la roue</b>.</li>
-          <li>Lisez la règle à voix haute. Si besoin, changez le temps avec <b>−</b> / <b>+</b>.</li>
+          <li>Lisez la règle à voix haute. Choisissez le niveau (<b>Facile</b>, <b>Moyen</b> ou <b>Difficile</b>) et, si besoin, changez le temps avec <b>−</b> / <b>+</b>.</li>
           <li>Cliquez sur <b>Lancer le chrono</b>. Le code à 4 chiffres apparaît : les équipes le tapent.</li>
           <li>Quand une équipe lève la main, regardez son écran « Réussi ! » puis cliquez sur <b>Réussi</b> à côté de son nom. Les points se calculent seuls.</li>
           <li>À la fin du temps, cliquez sur <b>Montrer la solution</b>, puis tournez la roue pour le défi suivant.</li>
@@ -423,17 +418,19 @@ function R(seed){const r=mulberry32(seed);return{f:r,int:(a,b)=>a+Math.floor(r()
 const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove('show'),2200);}
 const chf = x => { const v = Math.round(x*100)/100; return (Number.isInteger(v) ? v.toFixed(0) + '.–' : v.toFixed(2)) ; };
-const LEVELS = ['Facile','Moyen'];
-const LVLCOL = ['var(--gruen)','var(--orange)'];
+const LEVELS = ['Facile','Moyen','Difficile'];
+const LVLCOL = ['var(--gruen)','var(--orange)','var(--pink)'];
+const NL = 3;
+const lvlOf = code => Math.floor(code / 7) % NL;
 const okLetters = 'ABCDEFGHJKLMNPRSTUVWXYZ';
-function okCode(code, lvl){ const h = hash('ok', code, lvl); let s=''; let x=h; for(let i=0;i<3;i++){ s += okLetters[x % okLetters.length]; x = Math.floor(x / okLetters.length); } return s; }
+function okCode(code){ const h = hash('ok', code); let s=''; let x=h; for(let i=0;i<3;i++){ s += okLetters[x % okLetters.length]; x = Math.floor(x / okLetters.length); } return s; }
 
 /* ================= Jeux : définitions ================= */
 const GAMES = [
   { id:'magic', name:'Carré magique', short:'Carré\nmagique', color:'var(--gelb)', hex:'#F5C300', dur:120,
     rule:'Complétez la grille : chaque <b>ligne</b>, chaque <b>colonne</b> et les deux <b>diagonales</b> ont la même somme.' },
   { id:'futo', name:'Futoshiki', short:'Futoshiki', color:'var(--blau)', hex:'#29B8D8', dur:180,
-    rule:'Chaque <b>ligne</b> et chaque <b>colonne</b> contient les chiffres <b>1, 2, 3 et 4</b> une seule fois. Respectez les signes <b>&lt;</b> et <b>&gt;</b>.' },
+    rule:'Chaque <b>ligne</b> et chaque <b>colonne</b> contient chaque chiffre <b>une seule fois</b>. Respectez les signes <b>&lt;</b> et <b>&gt;</b> (la pointe montre le plus petit).' },
   { id:'kk', name:'Calcudoku', short:'Calcudoku', color:'var(--gruen)', hex:'#8CC63F', dur:180,
     rule:'Chaque <b>ligne</b> et chaque <b>colonne</b> contient chaque chiffre une seule fois. Dans chaque zone, le calcul indiqué doit donner le nombre du coin.' },
   { id:'pyr', name:'Pyramide de nombres', short:'Pyramide', color:'var(--orange)', hex:'#F07D00', dur:120,
@@ -443,7 +440,7 @@ const GAMES = [
   { id:'compte', name:'Le compte est bon', short:'Le compte\nest bon', color:'var(--rot)', hex:'#88004A', dur:150, white:true,
     rule:'Atteignez le nombre cible avec les nombres donnés et <b>+ − × ÷</b>. Chaque nombre <b>une fois au maximum</b>.' },
   { id:'prix', name:'Le juste prix des soldes', short:'Juste prix\ndes soldes', color:'var(--g1)', hex:'#DADADA', dur:120,
-    rule:'C’est les soldes ! Calculez le <b>prix à payer</b> après le rabais.' },
+    rule:'C’est les soldes ! Lisez bien la question et calculez le prix demandé : <b>prix à payer</b> ou <b>prix d’origine</b>.' },
 ];
 const NG = GAMES.length;
 
@@ -454,19 +451,22 @@ function genMagic(rng, lvl){
   for(let k=rng.int(0,3);k>0;k--) b=rot(b);
   if(rng.f()<.5) b=b.map(r=>r.slice().reverse());
   let mul=1, add=0;
-  if(lvl===1){ mul=rng.pick([1,2,2,3]); add = rng.int(1,8); if(mul===1) add=rng.int(3,12); }
+  if(lvl===1){ mul=rng.pick([2,3]); add=rng.int(2,9); }
+  if(lvl===2){ mul=rng.pick([3,4,5,6]); add=rng.int(5,25); }
   const sol=b.flat().map(v=>v*mul+add);
   const sum=3*(5*mul+add);
   const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  const solvable=giv=>{const k=giv.slice();let ch=true;while(ch){ch=false;for(const l of lines){const u=l.filter(i=>!k[i]);if(u.length===1){k[u[0]]=true;ch=true;}}}return k.every(x=>x);};
-  const nGiv = lvl===0?5:4;
-  let giv;
-  for(let t=0;t<400;t++){ const idx=rng.shuffle([0,1,2,3,4,5,6,7,8]).slice(0,nGiv); giv=Array(9).fill(false); idx.forEach(i=>giv[i]=true); if(solvable(giv)) break; giv=null; }
-  if(!giv){ giv=Array(9).fill(false); [0,1,2,4,6].forEach(i=>giv[i]=true); }
-  return {sol, giv, sum, distinct: lvl===0};
+  const sumKnown = lvl<2;
+  const solvable=giv=>{ const k=giv.slice(); let known=sumKnown || lines.some(l=>l.every(i=>k[i])); let ch=true; while(ch){ ch=false; if(!known && lines.some(l=>l.every(i=>k[i]))) known=true; if(!known) break; for(const l of lines){ const u=l.filter(i=>!k[i]); if(u.length===1){ k[u[0]]=true; ch=true; } } } return k.every(x=>x); };
+  const nGiv = 4; let giv=null;
+  for(let t=0;t<600;t++){ const idx=rng.shuffle([0,1,2,3,4,5,6,7,8]).slice(0,nGiv); const g=Array(9).fill(false); idx.forEach(i=>g[i]=true);
+    if(lvl===2 && g[4]) continue; // pas le centre au niveau difficile
+    if(solvable(g)){ giv=g; break; } }
+  if(!giv){ giv=Array(9).fill(false); [0,1,2,4].forEach(i=>giv[i]=true); }
+  return {sol, giv, sum, sumKnown, distinct: lvl===0};
 }
 function renderMagic(p, box, show){
-  box.appendChild(el('div',{class:'target'},'Somme magique : <b>'+p.sum+'</b>'+(p.distinct?' · nombres de 1 à 9, une fois chacun':'')));
+  box.appendChild(el('div',{class:'target'},'Somme magique : <b>'+((p.sumKnown===false && !show)?'à trouver !':p.sum)+'</b>'+(p.distinct?' · nombres de 1 à 9, une fois chacun':'')));
   const g=el('div',{class:'grid magic'});
   p.sol.forEach((v,i)=>{ const c=el('div',{class:'cell'+(p.giv[i]?' given':'')});
     if(p.giv[i]||show) c.textContent=v; else { const inp=el('input',{inputmode:'numeric',maxlength:'3','aria-label':'case '+(i+1)}); inp.dataset.i=i; c.appendChild(inp);} g.appendChild(c); });
@@ -484,16 +484,18 @@ function solveCount(n, givens, check, limit=2){
   rec(0); return count;
 }
 function genFuto(rng, lvl){
-  const n=4, sol=latin(rng,n);
+  const n = lvl===2?5:4, sol=latin(rng,n), NN=n*n;
   const edges=[]; for(let r=0;r<n;r++)for(let c=0;c<n;c++){ if(c<n-1) edges.push([r*n+c, r*n+c+1]); if(r<n-1) edges.push([r*n+c,(r+1)*n+c]); }
-  const eOrder = rng.shuffle(edges); const order = rng.shuffle([...Array(16).keys()]);
-  let nS = lvl===0?3:5, nG = lvl===0?5:3, signs, giv;
-  const mk = () => { signs = eOrder.slice(0,nS); giv = Array(16).fill(0); order.slice(0,nG).forEach(i=>giv[i]=sol[i]); };
+  const eOrder = rng.shuffle(edges); const order = rng.shuffle([...Array(NN).keys()]);
+  const S0 = [4,6,8][lvl], G0 = [3,1,2][lvl], SMAX=[8,11,24][lvl];
+  let nS = S0, nG = G0, signs, giv;
+  const mk = () => { signs = eOrder.slice(0,nS); giv = Array(NN).fill(0); order.slice(0,nG).forEach(i=>giv[i]=sol[i]); };
   const check=(a,i)=>{ for(const [x,y] of signs){ if(x!==i && y!==i) continue; if(a[x]&&a[y]){ if((sol[x]<sol[y]) !== (a[x]<a[y])) return false; } } return true; };
-  while(true){ mk(); if(solveCount(n,giv,check)===1) break; if(nS < (lvl===0?7:10)) nS++; else { nG++; nS = lvl===0?3:5; } if(nG>=16) break; }
+  while(true){ mk(); if(solveCount(n,giv,check)===1) break; if(nS < SMAX) nS++; else { nG++; nS = S0; } if(nG>=NN) break; }
   return {n, sol, giv:giv.map(v=>v>0), signs};
 }
 function renderFuto(p, box, show){
+  box.appendChild(el('div',{class:'target'}, 'Chiffres de <b>1</b> à <b>'+p.n+'</b>'));
   const n=p.n, N=2*n-1; const g=el('div',{class:'futo',style:`grid-template-columns:repeat(${n-1},auto 34px) auto`});
   const sg={}; for(const [x,y] of p.signs) sg[x+'-'+y] = p.sol[x]<p.sol[y] ? '<' : '>';
   for(let R2=0;R2<N;R2++) for(let C=0;C<N;C++){
@@ -508,20 +510,20 @@ function renderFuto(p, box, show){
 
 /* ---------- Calcudoku ---------- */
 function genKK(rng, lvl){
-  const n = lvl===0?3:4;
-  for(let tries=0; tries<500; tries++){
+  const n = lvl===2?5:4;
+  for(let tries=0; tries<800; tries++){
     const sol=latin(rng,n); const cage=Array(n*n).fill(-1); const cages=[];
     for(const start of rng.shuffle([...Array(n*n).keys()])){
       if(cage[start]>=0) continue;
-      const size = rng.pick(lvl===0?[1,2,2,3]:[1,2,2,2,3,3]);
+      const size = rng.pick(lvl===0?[1,2,2,3,3]:[1,2,2,2,3,3]);
       const cells=[start]; cage[start]=cages.length;
       while(cells.length<size){ const nb=[]; for(const c of cells){ const r=Math.floor(c/n), k=c%n; [[r-1,k],[r+1,k],[r,k-1],[r,k+1]].forEach(([a,b])=>{ if(a>=0&&b>=0&&a<n&&b<n&&cage[a*n+b]<0) nb.push(a*n+b); }); } if(!nb.length) break; const x=rng.pick(nb); cage[x]=cages.length; cells.push(x); }
       cages.push({cells});
     }
-    if(cages.filter(c=>c.cells.length===1).length > (lvl===0?2:3)) continue;
+    if(cages.filter(c=>c.cells.length===1).length > [2,2,3][lvl]) continue;
     for(const cg of cages){ const v=cg.cells.map(i=>sol[i]);
       if(v.length===1){ cg.op=''; cg.t=v[0]; continue; }
-      let ops = lvl===0 ? ['+'] : (v.length===2 ? ['+','−','×','×'] : ['+','×']);
+      let ops = lvl===0 ? (v.length===2?['+','+','−']:['+']) : (v.length===2 ? ['+','−','×','×'] : ['+','×']);
       cg.op = rng.pick(ops);
       cg.t = cg.op==='+' ? v.reduce((a,b)=>a+b,0) : cg.op==='×' ? v.reduce((a,b)=>a*b,1) : Math.abs(v[0]-v[1]);
     }
@@ -547,17 +549,17 @@ function renderKK(p, box, show){
 
 /* ---------- Pyramide ---------- */
 function genPyr(rng, lvl){
-  const n = lvl===0?3:4;
-  const base=[]; for(let i=0;i<n;i++) base.push(lvl===0?rng.int(2,15):rng.int(2,14));
+  const n = [4,4,5][lvl];
+  const base=[]; for(let i=0;i<n;i++) base.push(lvl===0?rng.int(2,12):lvl===1?rng.int(5,25):rng.int(3,20));
   const rows=[base]; while(rows[rows.length-1].length>1){ const p=rows[rows.length-1]; rows.push(p.slice(1).map((v,i)=>v+p[i])); }
   const cells=[]; rows.forEach((row,r)=>row.forEach((v,c)=>cells.push({r,c,v})));
   const idx=(r,c)=>{ let k=0; for(let i=0;i<r;i++) k+=n-i; return k+c; };
   const tri=[]; for(let r=1;r<n;r++) for(let c=0;c<n-r;c++) tri.push([idx(r-1,c), idx(r-1,c+1), idx(r,c)]);
   const solvable=known=>{ const k=known.slice(); let ch=true; while(ch){ ch=false; for(const t of tri){ const u=t.filter(i=>!k[i]); if(u.length===1){ k[u[0]]=true; ch=true; } } } return k.every(x=>x); };
-  const nHide = lvl===0?3:6; let hide=null;
-  for(let t=0;t<500;t++){ const h=rng.shuffle([...cells.keys()]).slice(0,nHide); const known=cells.map((_,i)=>!h.includes(i)); if(!solvable(known)) continue;
-    const baseHidden = h.some(i=>cells[i].r===0); if(!baseHidden) continue; hide=h; break; }
-  if(!hide) hide=[idx(n-1,0), idx(0,0), idx(1,1)].slice(0,nHide);
+  const nHide = [5,6,8][lvl]; const minBase=[1,2,3][lvl]; let hide=null;
+  for(let t=0;t<2000;t++){ const h=rng.shuffle([...cells.keys()]).slice(0,nHide); const known=cells.map((_,i)=>!h.includes(i)); if(!solvable(known)) continue;
+    if(h.filter(i=>cells[i].r===0).length < minBase) continue; hide=h; break; }
+  if(!hide){ const h=[]; for(let c=0;c<n;c+=2) h.push(idx(0,c)); hide=h; }
   return {n, rows, cells, giv: cells.map((_,i)=>!hide.includes(i)), sol: cells.map(c=>c.v)};
 }
 function renderPyr(p, box, show){
@@ -586,14 +588,17 @@ function allMoves(sl){ const res=[];
     sl.forEach((B,ib)=>{ for(const pb of slotPositions(B.t)){ if(ia===ib && pa===pb) continue; const bHas = (ia===ib) ? A.s.replace(pa,'').includes(pb) : B.s.includes(pb); if(bHas) continue;
       const ns=sl.map(s=>({...s})); ns[ia].s=ns[ia].s.replace(pa,''); ns[ib].s = ns[ib].s + pb; if(ns[ib].t==='o') ns[ib].s = ns[ib].s.includes('h')&&ns[ib].s.includes('v') ? 'hv' : ns[ib].s; res.push(ns); } }); } }); return res; }
 function genMatch(rng, lvl){
-  for(let t=0;t<800;t++){
-    let a,b,op,c;
-    if(lvl===0){ op=rng.pick(['+','-']); if(op==='+'){ a=rng.int(0,9); b=rng.int(0,9-a); c=a+b; } else { a=rng.int(1,9); b=rng.int(0,a); c=a-b; } }
-    else { op=rng.pick(['+','-']); if(op==='+'){ a=rng.int(10,49); b=rng.int(2,9); c=a+b; } else { a=rng.int(12,59); b=rng.int(2,9); c=a-b; } }
+  for(let t=0;t<1500;t++){
+    let a,b,op,c; op=rng.pick(['+','-']);
+    if(lvl===0){ if(op==='+'){ a=rng.int(10,49); b=rng.int(2,9); c=a+b; } else { a=rng.int(12,59); b=rng.int(2,9); c=a-b; } }
+    else { if(op==='+'){ a=rng.int(10,59); b=rng.int(10,39); c=a+b; } else { a=rng.int(30,99); b=rng.int(10,a-10); c=a-b; } }
     const good=eqSlots(a,op,b,c);
     const cand=allMoves(good).filter(ns=>{ const e=evalSlots(ns); return e.valid && !e.true; });
     if(!cand.length) continue;
     const puz = rng.pick(cand);
+    if(lvl===2){ const sols = allMoves(puz).filter(ns=>{ const e=evalSlots(ns); return e.valid && e.true; }); if(sols.length!==1) continue;
+      // la bonne allumette doit changer de nombre (plus difficile à voir)
+      let from=-1,to=-1; good.forEach((s,i)=>{ if(s.t==='='||s.t==='o'&&false) return; if(norm(s.s)!==norm(puz[i].s)) { if(from<0) from=i; else to=i; } }); if(to<0) continue; }
     return {start: puz, answer: a+' '+(op==='+'?'+':'−')+' '+b+' = '+c};
   }
 }
@@ -623,21 +628,21 @@ function matchDiff(a,b){ let n=0; a.forEach((s,i)=>{ for(const k of slotPosition
 
 /* ---------- Le compte est bon ---------- */
 function genCompte(rng, lvl){
-  for(let t=0;t<2000;t++){
-    let nums = lvl===0 ? [rng.int(1,10),rng.int(1,10),rng.int(2,10),rng.int(1,10)] : [rng.int(1,10),rng.int(2,10),rng.int(3,10),rng.pick([10,25,50,15,20])];
+  for(let t=0;t<4000;t++){
+    let nums = lvl===0 ? [rng.int(2,10),rng.int(2,10),rng.int(2,10),rng.int(1,10)] : lvl===1 ? [rng.int(1,10),rng.int(2,10),rng.int(3,10),rng.pick([10,25,50,15,20])] : [rng.int(2,10),rng.int(3,10),rng.int(3,10),rng.pick([25,50,75,100])];
     nums = rng.shuffle(nums);
-    const k = lvl===0 ? 3 : rng.pick([3,4,4]);
-    let val=nums[0], ex=String(nums[0]), lastOp=null;
-    let okk=true;
-    for(let i=1;i<k;i++){ const x=nums[i]; const ops=['+','−','×']; if(lvl===1 && val%x===0 && x>1 && lastOp!=='×') ops.push('÷'); const op=rng.pick(ops);
+    const k = lvl===0 ? 3 : 4;
+    let val=nums[0], ex=String(nums[0]), lastOp=null, okk=true, nMul=0;
+    for(let i=1;i<k;i++){ const x=nums[i]; const ops=['+','−','×']; if(lvl>=1 && val%x===0 && x>1 && lastOp!=='×') ops.push('÷'); const op=rng.pick(ops);
       const needPar = (op==='×'||op==='÷') && (lastOp==='+'||lastOp==='−');
-      if(op==='+') val+=x; else if(op==='−'){ if(val-x<=0){okk=false;break;} val-=x; } else if(op==='×') val*=x; else val/=x;
+      if(op==='+') val+=x; else if(op==='−'){ if(val-x<=0){okk=false;break;} val-=x; } else if(op==='×'){ val*=x; nMul++; } else val/=x;
       ex = (needPar?'('+ex+')':ex) + ' ' + op + ' ' + x; lastOp=op; }
     if(!okk) continue;
-    const lo = lvl===0?12:25, hi = lvl===0?60:99;
+    const lo = [20,25,101][lvl], hi = [60,99,300][lvl];
     if(val<lo || val>hi || nums.includes(val)) continue;
-    if(lvl===0 && !ex.includes('×')) continue;
-    return {nums: lvl===0 ? nums.slice(0,4) : nums, target: val, ex};
+    if(!nMul) continue;
+    if(lvl===2 && !ex.startsWith('(')) continue; // il faut des parenthèses
+    return {nums, target: val, ex};
   }
 }
 function parseExpr(str){ // renvoie {value, used:[...]} ou {err}
@@ -668,12 +673,20 @@ function checkCompte(p, box){ const inp=box.querySelector('.expr'); const r=pars
 const ITEMS = [['Un sweat à capuche',[40,90]],['Des baskets',[60,160]],['Un sac à dos',[40,120]],['Un casque audio',[50,200]],['Une veste d’hiver',[80,240]],['Un jean',[40,110]],['Une montre',[60,180]],['Un jeu vidéo',[30,80]],['Une trottinette',[90,250]],['Des écouteurs',[30,120]],['Une enceinte',[40,150]],['Un bonnet',[20,40]],['Une console',[200,400]],['Des lunettes de soleil',[30,120]]];
 function genPrix(rng, lvl){
   const its=rng.shuffle(ITEMS);
-  if(lvl===0){ const p=rng.pick([10,20,25,50]); let base; for(let t=0;t<50;t++){ const [lo,hi]=its[0][1]; base=Math.round(rng.int(lo,hi)/10)*10; if((base*p)%100===0 || (base*p*2)%100===0) break; }
-    const ans=base*(100-p)/100; return {items:[{n:its[0][0], price:base}], p, ans}; }
-  const p=rng.pick([15,20,25,30,40]); const items=[0,1].map(i=>{ const [lo,hi]=its[i][1]; return {n:its[i][0], price: Math.round(rng.int(lo,hi)/10)*10}; });
-  const tot=items.reduce((s,x)=>s+x.price,0); const ans=Math.round(tot*(100-p))/100; return {items, p, ans};
+  const r10=([lo,hi])=>Math.round(rng.int(lo,hi)/10)*10;
+  if(lvl===0){ const p=rng.pick([10,20,25,30,40,50]); const items=[0,1].map(i=>({n:its[i][0], price:r10(its[i][1])})); const tot=items.reduce((s,x)=>s+x.price,0); return {mode:'tot', items, p, ans:Math.round(tot*(100-p))/100}; }
+  if(lvl===1){ const p=rng.pick([15,35,45,12,8,35]); const items=[0,1,2].map(i=>({n:its[i][0], price:r10(its[i][1])})); const tot=items.reduce((s,x)=>s+x.price,0); return {mode:'tot', items, p, ans:Math.round(tot*(100-p))/100}; }
+  // difficile : retrouver le prix d'origine
+  for(let t=0;t<200;t++){ const p=rng.pick([10,20,25,40,50,30,15]); const orig=r10(its[0][1]); const sale=orig*(100-p)/100; if(Math.abs(sale*20-Math.round(sale*20))>1e-9) continue; return {mode:'orig', items:[{n:its[0][0], price:orig}], p, sale, ans:orig}; }
 }
 function renderPrix(p, box, show){
+  if(p.mode==='orig'){
+    box.appendChild(el('div',{class:'tags'}, `<div class="tag"><span class="it">${p.items[0].n}</span><span class="badge">− ${p.p} %</span><span class="old">Prix soldé : ${chf(p.sale)} CHF</span></div>`));
+    if(show){ box.appendChild(el('div',{style:'font-size:1.3rem;font-weight:700'}, `Prix d’origine : ${chf(p.ans)} CHF`)); return; }
+    box.appendChild(el('div',{class:'ansrow'}, `<label for="prixIn">Prix d’origine (avant les soldes) :</label><input id="prixIn" inputmode="decimal" autocomplete="off"> CHF`));
+    setTimeout(()=>{ const i=box.querySelector('#prixIn'); if(i) i.addEventListener('keydown',e=>{ if(e.key==='Enter') $('#tCheck').click(); }); },0);
+    return;
+  }
   const tags=el('div',{class:'tags'}); p.items.forEach(it=>{ tags.appendChild(el('div',{class:'tag'}, `<span class="it">${it.n}</span><span class="old">${chf(it.price)} CHF</span>`)); }); box.appendChild(tags);
   box.appendChild(el('div',{class:'row',style:'justify-content:center'}, `<span class="badge">− ${p.p} % sur ${p.items.length>1?'tout':'l’article'}</span>`));
   if(show){ box.appendChild(el('div',{style:'font-size:1.3rem;font-weight:700'}, `À payer : ${chf(p.ans)} CHF`)); return; }
@@ -682,10 +695,10 @@ function renderPrix(p, box, show){
 }
 
 /* ---------- Génération à partir du code ---------- */
-function puzzleFor(code, lvl){ const g = code % NG; const rng = R(hash('defi', code, lvl));
+function puzzleFor(code){ const g = code % NG; const lvl = lvlOf(code); const rng = R(hash('defi', code, lvl));
   const id=GAMES[g].id; let p;
   if(id==='magic') p=genMagic(rng,lvl); else if(id==='futo') p=genFuto(rng,lvl); else if(id==='kk') p=genKK(rng,lvl); else if(id==='pyr') p=genPyr(rng,lvl); else if(id==='match') p=genMatch(rng,lvl); else if(id==='compte') p=genCompte(rng,lvl); else p=genPrix(rng,lvl);
-  return {g, p}; }
+  return {g, p, lvl}; }
 function renderPuzzle(g, p, box, show, state){ const id=GAMES[g].id; box.innerHTML='';
   if(id==='magic') renderMagic(p,box,show); else if(id==='futo') renderFuto(p,box,show); else if(id==='kk') renderKK(p,box,show); else if(id==='pyr') renderPyr(p,box,show); else if(id==='match') renderMatch(p,box,show,state); else if(id==='compte') renderCompte(p,box,show); else renderPrix(p,box,show); }
 function checkPuzzle(g, p, box, state){ const id=GAMES[g].id;
@@ -740,7 +753,7 @@ function spin(){ if(spinning) return; if(S.round && S.round.start && !S.round.cl
   setTimeout(()=>{ spinning=false; if(!S.played.includes(pick)) S.played.push(pick);
     S.round={g:pick, code:null, start:null, dur: S.durs[pick]||GAMES[pick].dur, fin:[], closed:false}; save(); drawWheel(); renderPanel(); renderTeams(); }, matchMedia('(prefers-reduced-motion: reduce)').matches?500:4300);
 }
-function newCode(g){ let c; do{ c = 1000 + Math.floor(Math.random()*9000); } while(c % NG !== g); return c; }
+function newCode(g, l){ let c; do{ c = 1000 + Math.floor(Math.random()*9000); } while(c % NG !== g || lvlOf(c) !== l); return c; }
 function remaining(){ const r=S.round; if(!r||!r.start) return r?r.dur:0; return r.dur - (Date.now()-r.start)/1000; }
 function setStep(n){ document.querySelectorAll('#steps .step').forEach((e,i)=>{ e.classList.toggle('now', i===n); e.classList.toggle('done', i<n); }); }
 function stepNow(){ const r=S.round; if(!r) return 0; if(!r.start) return 1; if(r.closed || remaining()<=0) return 4; return 3; }
@@ -751,21 +764,23 @@ function renderPanel(){ const P=$('#gamePanel'); const r=S.round; setStep(stepNo
   if(!r.start){
     const d=el('div',{class:'dur'},'<span>Temps :</span>'); const m=el('button',{class:'mini'},'−'), o=el('output',{},fmt(r.dur)), p=el('button',{class:'mini'},'+');
     m.onclick=()=>{ r.dur=Math.max(30,r.dur-30); S.durs[r.g]=r.dur; o.textContent=fmt(r.dur); save(); }; p.onclick=()=>{ r.dur=Math.min(600,r.dur+30); S.durs[r.g]=r.dur; o.textContent=fmt(r.dur); save(); };
-    d.append(m,o,p); P.appendChild(el('div',{class:'next'},'<b>Étape 2 :</b> lisez la règle avec la classe. Changez le temps si besoin, puis lancez le chrono.')); P.appendChild(d);
-    const b=el('button',{class:'btn big'},'Lancer le chrono'); b.onclick=()=>{ r.code=newCode(r.g); r.start=Date.now(); save(); renderPanel(); renderTeams(); }; P.appendChild(b);
+    d.append(m,o,p); P.appendChild(el('div',{class:'next'},'<b>Étape 2 :</b> lisez la règle avec la classe. Choisissez le niveau, changez le temps si besoin, puis lancez le chrono.'));
+    const lv=el('div',{class:'dur'},'<span>Niveau :</span>'); const seg=el('div',{class:'seg'}); LEVELS.forEach((L,k)=>{ const b=el('button',{'aria-pressed':String((S.lvl||0)===k)},L); b.onclick=()=>{ S.lvl=k; save(); seg.querySelectorAll('button').forEach((x,j)=>x.setAttribute('aria-pressed',String(j===k))); }; seg.appendChild(b); }); lv.appendChild(seg); P.appendChild(lv);
+    P.appendChild(d);
+    const b=el('button',{class:'btn big'},'Lancer le chrono'); b.onclick=()=>{ r.lvl=S.lvl||0; r.code=newCode(r.g, r.lvl); r.start=Date.now(); save(); renderPanel(); renderTeams(); }; P.appendChild(b);
     P.appendChild(el('p',{class:'legend'},'Le code du défi s’affiche au départ du chrono.'));
     return;
   }
-  P.appendChild(el('div',{class:'code-box'},`<span class="lab">Code du défi</span><span class="code">${r.code}</span>`));
+  P.appendChild(el('div',{class:'code-box'},`<span class="lab">Code du défi<br><span class="chip" style="background:#fff;margin-top:6px">${LEVELS[r.lvl||0]}</span></span><span class="code">${r.code}</span>`));
   P.appendChild(el('div',{class:'timer',id:'timer'},fmt(remaining())));
   P.appendChild(el('div',{class:'timebar'},'<i id="tbar" style="width:100%"></i>'));
   P.appendChild(el('div',{id:'overMsg'}));
   P.appendChild(el('div',{class:'next',id:'nextMsg'}));
-  const sec=el('details',{class:'secret'},`<summary>Pour le prof : codes de réussite</summary><p>L’écran de l’équipe affiche ce code quand c’est juste : <b>Facile ${okCode(r.code,0)}</b> · <b>Moyen ${okCode(r.code,1)}</b></p>`); P.appendChild(sec);
+  const sec=el('details',{class:'secret'},`<summary>Pour le prof : codes de réussite</summary><p>L’écran de l’équipe affiche ce code quand c’est juste : <b style="font-size:1.2rem;letter-spacing:.1em">${okCode(r.code)}</b></p>`); P.appendChild(sec);
   const row=el('div',{class:'row'}); const sb=el('button',{class:'btn sec small'},'Montrer la solution'); const end=el('button',{class:'btn ghost small'}, r.closed?'Défi terminé':'Arrêter le chrono');
   end.disabled=!!r.closed; end.onclick=()=>{ r.closed=true; r.stopAt=Date.now(); closeRound(); };
   const solBox=el('div',{class:'sols',hidden:''});
-  sb.onclick=()=>{ if(!solBox.hidden){ solBox.hidden=true; sb.textContent='Montrer la solution'; return; } solBox.innerHTML=''; [0,1].forEach(l=>{ const {g,p}=puzzleFor(r.code,l); const c=el('div',{}); c.appendChild(el('h3',{},LEVELS[l])); const b2=el('div',{class:'puzzle',style:'justify-items:start'}); renderPuzzle(g,p,b2,true,{}); c.appendChild(b2); solBox.appendChild(c); }); solBox.hidden=false; sb.textContent='Cacher la solution'; };
+  sb.onclick=()=>{ if(!solBox.hidden){ solBox.hidden=true; sb.textContent='Montrer la solution'; return; } solBox.innerHTML=''; [0].forEach(()=>{ const {g,p,lvl}=puzzleFor(r.code); const c=el('div',{}); c.appendChild(el('h3',{},LEVELS[lvl])); const b2=el('div',{class:'puzzle',style:'justify-items:start'}); renderPuzzle(g,p,b2,true,{}); c.appendChild(b2); solBox.appendChild(c); }); solBox.hidden=false; sb.textContent='Cacher la solution'; };
   row.append(sb,end); P.appendChild(row); P.appendChild(solBox);
   updTimer();
 }
@@ -797,17 +812,15 @@ function showRank(){ const P=$('#podium'); P.innerHTML='<h2>Classement</h2>'; co
 const TKEY='didac-roue-maths-equipe';
 let T={name:'',lvl:0}, teamInit=false, play=null, tTick=null;
 function initTeam(){ if(teamInit) return; teamInit=true; try{ T=Object.assign(T, JSON.parse(localStorage.getItem(TKEY))||{}); }catch(e){}
-  $('#tName').value=T.name; setLvl(T.lvl);
-  $('#tLevel').querySelectorAll('button').forEach(b=>b.onclick=()=>setLvl(+b.dataset.l));
+  $('#tName').value=T.name;
   $('#tGo').onclick=go; $('#tCode').addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
   $('#tCode').addEventListener('input',e=>{ e.target.value=e.target.value.replace(/\D/g,'').slice(0,4); });
   $('#tCheck').onclick=check; $('#tQuit').onclick=()=>{ clearInterval(tTick); play=null; $('#tPlay').hidden=true; $('#tSetup').hidden=false; $('#tCode').value=''; $('#tCode').focus(); };
 }
-function setLvl(l){ T.lvl=l; $('#tLevel').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.l===l)); }
 function go(){ const code=+$('#tCode').value; const err=$('#tErr'); err.innerHTML='';
   if(!/^\d{4}$/.test($('#tCode').value)){ err.appendChild(el('div',{class:'msg warn'},'Le code a 4 chiffres. Regardez au tableau !')); return; }
   T.name=$('#tName').value.trim()||'Notre équipe'; localStorage.setItem(TKEY, JSON.stringify(T));
-  const {g,p}=puzzleFor(code,T.lvl); const G=GAMES[g];
+  const {g,p,lvl}=puzzleFor(code); T.lvl=lvl; const G=GAMES[g];
   play={code,g,p,t0:Date.now(),done:false}; play.state={p, cur: g===4 ? p.start.map(s=>({...s})) : null, sel:null, rerender:()=>renderPuzzle(g,p,$('#tPuzzle'),false,play.state)};
   $('#tSetup').hidden=true; $('#tPlay').hidden=false; $('#tWho').textContent=T.name; const lv=$('#tLvl'); lv.textContent=LEVELS[T.lvl]; lv.style.background=LVLCOL[T.lvl];
   $('#tTitle').textContent=G.name; $('#tRule').innerHTML=G.rule; $('#tMsg').innerHTML=''; $('#tBtns').hidden=false;
@@ -819,7 +832,7 @@ function go(){ const code=+$('#tCode').value; const err=$('#tErr'); err.innerHTM
 function check(){ if(!play||play.done) return; const r=checkPuzzle(play.g, play.p, $('#tPuzzle'), play.state); const m=$('#tMsg'); m.innerHTML='';
   if(!r.ok){ m.appendChild(el('div',{class:'msg '+(r.warn?'warn':'no')}, r.msg)); return; }
   play.done=true; const t=fmt((Date.now()-play.t0)/1000); $('#tBtns').hidden=true; $('#tPuzzle').querySelectorAll('input').forEach(i=>i.disabled=true);
-  m.appendChild(el('div',{class:'win'},`<h2>Réussi !</h2><p style="font-size:1.3rem;margin:0">Levez la main et montrez cet écran au prof.</p><div class="okcode">${okCode(play.code,T.lvl)}</div><p style="margin:0">${T.name.replace(/</g,'&lt;')} · ${LEVELS[T.lvl]} · en ${t}</p>`));
+  m.appendChild(el('div',{class:'win'},`<h2>Réussi !</h2><p style="font-size:1.3rem;margin:0">Levez la main et montrez cet écran au prof.</p><div class="okcode">${okCode(play.code)}</div><p style="margin:0">${T.name.replace(/</g,'&lt;')} · ${LEVELS[T.lvl]} · en ${t}</p>`));
   const again=el('button',{class:'btn sec',style:'margin-top:12px'},'Défi suivant'); again.onclick=()=>$('#tQuit').click(); m.appendChild(el('div',{class:'row',style:'justify-content:center'})).appendChild(again);
   window.scrollTo({top:m.getBoundingClientRect().top+scrollY-120, behavior:'smooth'});
 }
