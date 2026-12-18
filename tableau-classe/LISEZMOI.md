@@ -558,3 +558,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.81.8 (16.12.2026)
 - Groupes (Tony) : « Supprimer ce groupe » dans le dialogue du nom ; ses membres passent dans « À répartir » (à glisser dans les autres groupes).
+
+## v1.81.9 (18.12.2026)
+- Outil agrandi « sur la trame » ou « sans fond » (Tony : texte agrandi impossible à réduire) : fond blanc qui couvre la page, en-tête (Réduire, couleur, ×) toujours visible en haut à droite DANS l’outil, barre de texte en haut à gauche (plus cachée sous la barre d’outils). .w-head a container-type inline-size : il faut container-type normal pour une largeur max-content. Échap réduit aussi l’outil agrandi.

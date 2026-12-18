@@ -2404,6 +2404,13 @@ button.tag[aria-pressed="true"] { border-color: var(--d-noir); box-shadow: 0 0 0
 .gcol-sw { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--d-gris2); background: var(--d-blanc); font: inherit; font-weight: 700; cursor: pointer; }
 .gcol-sw[aria-pressed="true"] { border: 3px solid var(--d-noir); box-shadow: 0 0 0 2px var(--d-blanc), 0 0 0 4px var(--d-noir); }
 .gacts { display: inline-flex; gap: 6px; flex: none; margin-left: auto; }
+/* v1.81.9 : outil agrandi sur la trame ou sans fond (Tony 18.12) : fond blanc qui couvre la page, en-tête (Réduire, ×) et barre de texte toujours visibles à l'intérieur */
+.w.is-max.w--trame, .w.is-max.w--clear { background: var(--d-blanc) !important; box-shadow: 0 10px 40px rgba(0,0,0,.28) !important; border-radius: 12px; outline: 2px solid var(--d-gris1) !important; }
+.w.is-max.w--trame > .w-head, .w.is-max.w--clear > .w-head { position: absolute; top: 8px; right: 8px; left: auto !important; bottom: auto !important; width: max-content !important; max-width: none; container-type: normal; opacity: 1 !important; pointer-events: auto; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 6; }
+.w.is-max.w--trame .w-body, .w.is-max.w--clear .w-body { padding-top: 60px; }
+.w.is-max.w--trame .tx-tools { top: 8px !important; bottom: auto !important; left: 8px; right: auto; height: auto; max-width: calc(100% - 240px); opacity: 1; pointer-events: auto; border-radius: 10px; }
+.w.is-max.w--trame .tx-area { padding-bottom: 16px; }
+.w.is-max .w-max { background: var(--d-rot); color: var(--d-blanc); border-color: var(--d-rot); }
 
 .brand-t { font-weight: 700; font-size: 20px; line-height: 1; white-space: nowrap; letter-spacing: .01em; }
 

@@ -5684,6 +5684,8 @@ function dragify(handle, move, getStart, onEnd) {
     handle.addEventListener('pointermove', mv); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
   });
 }
+// v1.81.9 : Échap réduit l'outil agrandi (sauf dialogue ou visualiseur PDF ouvert)
+document.addEventListener('keydown', e => { if (e.key !== 'Escape' || HOME || document.querySelector('dialog[open], .pdfv')) return; const p = page(), wd = p && p.widgets.find(w => w.max); if (!wd) return; wd.max = false; save(); remount(wd); });
 function remount(wd) {
   const m = mounted.get(wd.id); if (m) { try { m.cleanup && m.cleanup(); } catch (e) { } m.el.remove(); mounted.delete(wd.id); }
   mountWidget(wd);
