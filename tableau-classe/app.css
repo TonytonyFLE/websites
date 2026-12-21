@@ -2417,3 +2417,6 @@ button.tag[aria-pressed="true"] { border-color: var(--d-noir); box-shadow: 0 0 0
 .w.is-max.w--trame .tx-tools { top: 8px !important; bottom: auto !important; left: 8px; right: auto; height: auto; max-width: calc(100% - 240px); opacity: 1; pointer-events: auto; border-radius: 10px; }
 .w.is-max.w--trame .tx-area { padding-bottom: 16px; }
 .w.is-max .w-max { background: var(--d-rot); color: var(--d-blanc); border-color: var(--d-rot); }
+/* v1.81.11 : À répartir plus compact (43 élèves) + tri A→Z */
+.grp.grp-pool ol { font-size: clamp(13px, 2.6cqi, 19px); }
+.gsort { width: auto; padding: 0 10px; background: var(--d-gris1); border: 1.5px solid var(--d-noir); }

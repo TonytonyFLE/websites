@@ -564,3 +564,6 @@ pauses calculées automatiquement, fonctionne tous les jours. Choix gardé dans 
 
 ## v1.81.10 (21.12.2026)
 - Groupes : bouton visible « ✋ À la main » à côté de « Former » (Tony ne trouvait pas l’option dans le menu déroulant) ; le message d’accueil du widget le mentionne.
+
+## v1.81.11 (21.12.2026)
+- Groupes (Tony) : « À répartir » trié par ordre alphabétique quand on forme à la main, bouton A→Z pour retrier ; noms plus petits dans cette zone (grandes classes).

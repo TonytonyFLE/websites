@@ -353,6 +353,7 @@ window.DIDAC_I18N.it = {
   grEdit: 'Nome e colore del gruppo', grName: 'Nome', grColor: 'Colore', grColAuto: 'Automatico',
   grDel: 'Elimina questo gruppo',
   grManualBtn: 'A mano', grManualHint: 'Gruppi vuoti + elenco degli allievi da trascinare nei gruppi',
+  grSortAZ: 'Ordina in ordine alfabetico',
   pagesTitle: 'Pagine', pinnedPages: '★ Fissate', otherPages: 'Altre pagine', filterPages: 'Filtra le pagine…', toggleSide: 'Mostra / nascondi il pannello delle pagine', hideSide: 'Nascondi il pannello delle pagine',
   allPages: 'Tutte le pagine', pinTab: 'Fissa in cima al pannello', unpinTab: 'Non fissare più', nTools: '{n} strumento/i', openedOn: 'aperta il', noPageFound: 'Nessuna pagina trovata.',
   pageSearchPh: 'Cerca una pagina (nome, data, contenuto)…', sortBy: 'Ordina', sort_recent: 'Aperte di recente', sort_name: 'Nome A → Z', sort_nameDesc: 'Nome Z → A', sort_order: 'Ordine delle schede',
