@@ -7,5 +7,8 @@
  {"id": "adj-accord", "titre": "L’accord de l’adjectif", "de": "Die Angleichung des Adjektivs", "fichier": "le-chat-vendeur-accord-adjectif.mp4", "trous": "le-chat-vendeur-accord-adjectif-a-trous.mp4", "langue": "fr"},
  {"id": "adj-place", "titre": "La place de l’adjectif", "de": "Die Stellung des Adjektivs", "fichier": "le-chat-vendeur-place-adjectif.mp4", "trous": "le-chat-vendeur-place-adjectif-a-trous.mp4", "langue": "fr"},
  {"id": "prepositions", "titre": "Où est le chat ? Les prépositions de lieu", "de": "Präpositionen des Ortes", "fichier": "ou-est-le-chat.mp4", "trous": "ou-est-le-chat-a-trous.mp4", "langue": "fr"},
+ {"id": "temps", "titre": "il y a, pendant, depuis", "de": "Zeitangaben: vor, während, seit", "fichier": "le-chat-attend-un-colis-expressions-de-temps.mp4", "trous": "le-chat-attend-un-colis-expressions-de-temps-a-trous.mp4", "langue": "fr"},
+ {"id": "relatifs", "titre": "Les pronoms relatifs qui, que, dont", "de": "Relativpronomen", "fichier": "le-chat-conseiller-pronoms-relatifs.mp4", "trous": "le-chat-conseiller-pronoms-relatifs-a-trous.mp4", "langue": "fr"},
+ {"id": "hypothese", "titre": "Si + présent, futur", "de": "Bedingungssätze (reale Bedingung)", "fichier": "le-chat-reclame-hypotheses.mp4", "trous": "le-chat-reclame-hypotheses-a-trous.mp4", "langue": "fr"},
  {"id": "praepositionen", "titre": "Wo ist die Katze?", "de": "Präpositionen (Deutsch)", "fichier": "wo-ist-die-katze.mp4", "trous": "wo-ist-die-katze-lueckentext.mp4", "langue": "de"}
 ]
