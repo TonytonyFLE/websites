@@ -1,0 +1,11 @@
+[
+ {"id": "pcimp", "titre": "Passé composé ou imparfait ?", "de": "Passé composé oder Imparfait?", "fichier": "passe-compose-imparfait.mp4", "trous": "passe-compose-imparfait-a-trous.mp4", "langue": "fr"},
+ {"id": "futur-simple", "titre": "Le futur simple", "de": "Das Futur simple", "fichier": "le-chat-au-bureau-futur-simple.mp4", "trous": "le-chat-au-bureau-futur-simple-a-trous.mp4", "langue": "fr"},
+ {"id": "futur-proche", "titre": "Passé récent, présent progressif, futur proche", "de": "venir de, être en train de, aller + Infinitiv", "fichier": "le-chat-et-le-vase.mp4", "trous": "le-chat-et-le-vase-a-trous.mp4", "langue": "fr"},
+ {"id": "y-en", "titre": "Les pronoms y et en", "de": "Die Pronomen y und en", "fichier": "il-y-va-il-en-sort.mp4", "trous": "il-y-va-il-en-sort-a-trous.mp4", "langue": "fr"},
+ {"id": "partitif", "titre": "du, de la, des… et pas de", "de": "Teilungsartikel", "fichier": "le-chat-et-le-frigo.mp4", "trous": "le-chat-et-le-frigo-a-trous.mp4", "langue": "fr"},
+ {"id": "adj-accord", "titre": "L’accord de l’adjectif", "de": "Die Angleichung des Adjektivs", "fichier": "le-chat-vendeur-accord-adjectif.mp4", "trous": "le-chat-vendeur-accord-adjectif-a-trous.mp4", "langue": "fr"},
+ {"id": "adj-place", "titre": "La place de l’adjectif", "de": "Die Stellung des Adjektivs", "fichier": "le-chat-vendeur-place-adjectif.mp4", "trous": "le-chat-vendeur-place-adjectif-a-trous.mp4", "langue": "fr"},
+ {"id": "prepositions", "titre": "Où est le chat ? Les prépositions de lieu", "de": "Präpositionen des Ortes", "fichier": "ou-est-le-chat.mp4", "trous": "ou-est-le-chat-a-trous.mp4", "langue": "fr"},
+ {"id": "praepositionen", "titre": "Wo ist die Katze?", "de": "Präpositionen (Deutsch)", "fichier": "wo-ist-die-katze.mp4", "trous": "wo-ist-die-katze-lueckentext.mp4", "langue": "de"}
+]

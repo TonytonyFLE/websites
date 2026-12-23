@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidéos de grammaire · Didac</title>
+<link rel="icon" href="../conjugaison/assets/favicon.png">
+<style>
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("../conjugaison/fonts/atkinson-next-400-latin.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+:root { --rot: #88004A; --g0: #F2F2F2; --g1: #DADADA; --g4: #575757; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Atkinson Hyperlegible Next", Verdana, sans-serif; color: #000; background: #fff; line-height: 1.45; }
+header { border-bottom: 1px solid var(--g1); }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+header .wrap { display: flex; align-items: center; gap: 14px; min-height: 64px; }
+header img { height: 30px; }
+h1 { color: var(--rot); font-size: clamp(1.6rem, 4vw, 2.2rem); margin: 24px 0 4px; }
+.de { display: block; color: var(--g4); font-size: .9em; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; margin: 20px 0 40px; }
+.card { background: var(--g0); border-radius: 16px; padding: 12px; }
+.card h2 { font-size: 1.1rem; margin: 2px 2px 8px; }
+video { width: 100%; border-radius: 10px; background: #000; display: block; aspect-ratio: 16 / 9; }
+.tabs { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.tabs button { font: inherit; font-weight: 700; font-size: .9rem; border: 2px solid var(--g1); background: #fff; border-radius: 999px; padding: 6px 14px; cursor: pointer; min-height: 40px; }
+.tabs button[aria-pressed="true"] { background: #000; color: #fff; border-color: #000; }
+.tabs button:focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
+.one .grid { grid-template-columns: 1fr; max-width: 860px; }
+.back { display: inline-block; margin-top: 8px; color: #000; font-weight: 700; }
+footer { color: var(--g4); font-size: .85rem; padding: 20px 0 30px; border-top: 1px solid var(--g1); }
+</style>
+</head>
+<body>
+<header><div class="wrap"><img src="../conjugaison/assets/logo.png" alt="Didac"><b>Vidéos de grammaire</b></div></header>
+<main class="wrap">
+  <h1 id="t">Revoir la règle en vidéo</h1>
+  <p id="st">Une courte vidéo pour comprendre, puis la version à trous pour t’entraîner.<span class="de">Ein kurzes Video zum Verstehen, dann die Version mit Lücken zum Üben.</span></p>
+  <div class="grid" id="list"></div>
+</main>
+<footer><div class="wrap">Didac Schulen | Effingerstrasse 31 | 3008 Bern</div></footer>
+<script>
+(function () {
+  'use strict';
+  var p = new URLSearchParams(location.search), only = p.get('v'), lang = p.get('lang') || 'fr';
+  function el(tag, attrs, text) { var e = document.createElement(tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text) e.textContent = text; return e; }
+  fetch('videos.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (V) {
+    var list = document.getElementById('list');
+    V = V.filter(function (v) { return only ? v.id === only : v.langue === lang; });
+    if (only && V.length) { document.body.classList.add('one'); document.getElementById('t').textContent = V[0].titre; }
+    V.forEach(function (v) {
+      var c = el('section', { 'class': 'card' }), h = el('h2', {}, v.titre), d = el('span', { 'class': 'de' }, v.de);
+      h.appendChild(d); c.appendChild(h);
+      var vid = el('video', { controls: '', preload: 'metadata', playsinline: '', src: v.fichier }); c.appendChild(vid);
+      if (v.trous) {
+        var tabs = el('div', { 'class': 'tabs', role: 'group', 'aria-label': 'Version' });
+        [['Comprendre', v.fichier], ['S’entraîner (à trous)', v.trous]].forEach(function (t, i) {
+          var b = el('button', { type: 'button', 'aria-pressed': String(i === 0) }, t[0]);
+          b.addEventListener('click', function () { vid.src = t[1]; tabs.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); });
+          tabs.appendChild(b);
+        });
+        c.appendChild(tabs);
+      }
+      list.appendChild(c);
+    });
+    if (only) { var a = el('a', { href: './', 'class': 'back' }, '← Toutes les vidéos'); list.after(a); }
+  });
+})();
+</script>
+</body>
+</html>
