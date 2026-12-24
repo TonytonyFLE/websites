@@ -1,0 +1,58 @@
+[
+ {
+  "id": "fre-s2-u1-piste1",
+  "unite": 1,
+  "semaine": 1,
+  "titre": "La première réunion de Vélo Futé",
+  "fichier": "fre-s2-u1-piste1.mp3",
+  "cours": "FrE S2"
+ },
+ {
+  "id": "fre-s2-u1-piste2",
+  "unite": 1,
+  "semaine": 3,
+  "titre": "Le pitch de Vélo Futé",
+  "fichier": "fre-s2-u1-piste2.mp3",
+  "cours": "FrE S2"
+ },
+ {
+  "id": "fre-s2-u2-piste1",
+  "unite": 2,
+  "semaine": 2,
+  "titre": "« Made in Bern » à la radio",
+  "fichier": "fre-s2-u2-piste1.mp3",
+  "cours": "FrE S2"
+ },
+ {
+  "id": "fre-s2-u3-piste1",
+  "unite": 3,
+  "semaine": 1,
+  "titre": "Je peux vous aider ?",
+  "fichier": "fre-s2-u3-piste1.mp3",
+  "cours": "FrE S2"
+ },
+ {
+  "id": "fre-s2-u3-piste2",
+  "unite": 3,
+  "semaine": 3,
+  "titre": "Je le prends !",
+  "fichier": "fre-s2-u3-piste2.mp3",
+  "cours": "FrE S2"
+ },
+ {
+  "id": "fre-s2-u4-piste1",
+  "unite": 4,
+  "semaine": 2,
+  "titre": "Vous êtes bien chez Vélo Futé",
+  "fichier": "fre-s2-u4-piste1.mp3",
+  "cours": "FrE S2"
+ },
+ {
+  "id": "fre-s2-u5-piste1",
+  "unite": 5,
+  "semaine": 1,
+  "titre": "Il manque une poche !",
+  "fichier": "fre-s2-u5-piste1.mp3",
+  "cours": "FrE S2"
+ }
+]

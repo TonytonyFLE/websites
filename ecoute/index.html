@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Écouter · Manuel FrE · Didac</title>
+<link rel="icon" href="../conjugaison/assets/favicon.png">
+<style>
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url("../conjugaison/fonts/atkinson-next-400-latin.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+:root { --rot: #88004A; --g0: #F2F2F2; --g1: #DADADA; --g4: #575757; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Atkinson Hyperlegible Next", Verdana, sans-serif; color: #000; background: #fff; line-height: 1.45; }
+header { border-bottom: 1px solid var(--g1); }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+header .wrap { display: flex; align-items: center; gap: 14px; min-height: 64px; }
+header img { height: 30px; }
+h1 { color: var(--rot); font-size: clamp(1.5rem, 4vw, 2rem); margin: 24px 0 4px; }
+.de { display: block; color: var(--g4); font-size: .9em; }
+.card { background: var(--g0); border-radius: 16px; padding: 14px; margin: 14px 0; }
+.card h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.card .u { font-weight: 400; color: var(--g4); display: block; font-size: .9rem; }
+audio { width: 100%; display: block; }
+.tools { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.tools button { font: inherit; font-weight: 700; font-size: .9rem; border: 2px solid var(--g1); background: #fff; border-radius: 999px; padding: 6px 14px; cursor: pointer; min-height: 44px; color: #000; }
+.tools button[aria-pressed="true"] { background: #000; color: #fff; border-color: #000; }
+.tools button:focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
+.back { display: inline-block; margin: 8px 0 24px; color: #000; font-weight: 700; }
+footer { color: var(--g4); font-size: .85rem; padding: 20px 0 30px; border-top: 1px solid var(--g1); margin-top: 30px; }
+</style>
+</head>
+<body>
+<header><div class="wrap"><img src="../conjugaison/assets/logo.png" alt="Didac"><b>Écouter</b></div></header>
+<main class="wrap">
+  <h1 id="t">Les pistes audio du manuel</h1>
+  <p id="st">Écoute la piste avant de lire la transcription (à la fin de l’unité).<span class="de">Hör zuerst zu. Die Transkription findest du am Ende der Einheit.</span></p>
+  <div id="list"></div>
+</main>
+<footer><div class="wrap">Didac Schulen | Effingerstrasse 31 | 3008 Bern</div></footer>
+<script>
+(function () {
+  'use strict';
+  var only = new URLSearchParams(location.search).get('p');
+  function el(tag, attrs, text) { var e = document.createElement(tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text) e.textContent = text; return e; }
+  fetch('pistes.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (P) {
+    var list = document.getElementById('list');
+    if (only) {
+      P = P.filter(function (x) { return x.id === only; });
+      if (!P.length) { document.getElementById('t').textContent = 'Piste introuvable'; }
+      else { document.getElementById('t').textContent = P[0].titre; }
+    }
+    P.forEach(function (x) {
+      var c = el('section', { 'class': 'card' }), h = el('h2', {}, only ? '' : x.titre);
+      h.appendChild(el('span', { 'class': 'u' }, x.cours + ' · Unité ' + x.unite + ' · Semaine ' + x.semaine));
+      c.appendChild(h);
+      var a = el('audio', { controls: '', preload: 'metadata', src: x.fichier }); c.appendChild(a);
+      var t = el('div', { 'class': 'tools', role: 'group', 'aria-label': 'Vitesse' });
+      var back = el('button', { type: 'button' }, '↺ 5 secondes');
+      back.addEventListener('click', function () { a.currentTime = Math.max(0, a.currentTime - 5); });
+      t.appendChild(back);
+      [['Normal', 1], ['Plus lent', 0.8]].forEach(function (s, i) {
+        var b = el('button', { type: 'button', 'aria-pressed': String(i === 0) }, s[0]);
+        b.addEventListener('click', function () { a.playbackRate = s[1]; t.querySelectorAll('[aria-pressed]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); }); });
+        t.appendChild(b);
+      });
+      c.appendChild(t); list.appendChild(c);
+    });
+    if (only) { var l = el('a', { 'class': 'back', href: './' }, '← Toutes les pistes'); list.appendChild(l); }
+  });
+})();
+</script>
+</body>
+</html>
