@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>SEPI : définir les besoins du site</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body{font-family:'Schibsted Grotesk',system-ui,sans-serif;color:#0A1F44;background:#fff;font-size:18px;line-height:1.5}
+.w{max-width:760px;margin:0 auto;padding:0 20px}
+.head{background:#1240D6;color:#fff;padding:clamp(36px,6vw,64px) 0}
+h1{margin:0;font-size:clamp(36px,6vw,56px);line-height:1.05;letter-spacing:-.025em;font-weight:800;text-wrap:balance}
+.head p{margin:18px 0 0;font-size:20px;max-width:46ch}
+form section{padding:44px 0 12px;border-bottom:1px solid #D9E1F2}
+h2{margin:0;font-size:32px;line-height:1.1;letter-spacing:-.02em;font-weight:800}
+.why{margin:8px 0 0;color:#4A5A7A}
+fieldset{border:0;margin:32px 0;padding:0;min-width:0}
+legend,.q{display:block;padding:0;font-size:20px;font-weight:700;line-height:1.3}
+.hint{display:block;margin-top:4px;font-size:16px;color:#4A5A7A;font-weight:400}
+.opts{display:grid;gap:8px;margin-top:14px}
+.opts label{display:flex;gap:12px;align-items:flex-start;border:2px solid #D9E1F2;border-radius:10px;padding:12px 14px;cursor:pointer}
+.opts label:hover{border-color:#A9BBEF}
+.opts label:has(:checked){border-color:#1240D6;background:#E6ECFC}
+.opts label:focus-within{outline:3px solid #1240D6;outline-offset:2px}
+.opts input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:#1240D6;outline:0}
+textarea{display:block;width:100%;box-sizing:border-box;margin-top:12px;font:inherit;color:inherit;border:2px solid #A9BBEF;border-radius:10px;padding:12px 14px;min-height:88px;resize:vertical;background:#fff}
+textarea:focus{outline:3px solid #1240D6;outline-offset:1px}
+.end{background:#F1F4FC;padding:44px 0 64px}
+.end textarea{min-height:300px;font-size:16px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px;align-items:center}
+.btns button{font:inherit;font-weight:700;border-radius:10px;padding:14px 22px;cursor:pointer;border:2px solid #1240D6;background:#fff;color:#1240D6}
+.btns .main{background:#1240D6;color:#fff}
+.btns .main:focus-visible,.btns button:focus-visible{outline-color:#0A1F44}
+#msg{font-weight:700;color:#1F7A2E;min-height:27px;margin:14px 0 0}
+</style>
+</head>
+<body>
+<header class="head"><div class="w">
+<h1>De quoi le site SEPI a-t-il vraiment besoin ?</h1>
+<p>26 questions, une dizaine de minutes, pour choisir le bon outil et le bon hébergement. Laisse vide ce que tu ne sais pas encore : c’est aussi une information.</p>
+</div></header>
+<main>
+<form class="w" id="f" autocomplete="off"></form>
+<div class="end"><div class="w">
+<h2>Tes réponses</h2>
+<p class="why">Rien n’est envoyé automatiquement. Copie le résumé et colle-le dans un message.</p>
+<label class="q" for="out" style="margin-top:20px">Résumé</label>
+<textarea id="out" readonly></textarea>
+<div class="btns"><button type="button" class="main" id="copy">Copier le résumé</button><button type="button" id="share" hidden>Partager</button><button type="button" id="reset">Tout effacer</button></div>
+<p id="msg" role="status"></p>
+</div></div>
+</main>
+<script>
+// type : 1 = un seul choix, n = plusieurs choix, t = texte libre
+const Q = [
+['Le but du site', 'Ce qui doit se passer quand quelqu’un arrive sur la page.', [
+  ['1', 'Que doit être le site, au fond ?', '', ['Une vitrine qui présente le projet', 'Une vitrine, avec la plateforme à une adresse séparée', 'La plateforme elle-même, avec les données consultables', 'Je ne sais pas encore']],
+  ['n', 'À qui s’adresse-t-il en priorité ?', 'Deux choix au maximum, si possible.', ['Entreprises évaluées', 'Investisseurs et institutions financières', 'Autorités publiques', 'Chercheurs', 'ONG', 'Journalistes', 'Grand public']],
+  ['n', 'Que doit faire un visiteur ?', '', ['Comprendre ce qu’est SEPI', 'Demander un briefing', 'Tester la plateforme', 'Lire la méthodologie', 'Signaler une erreur', 'Télécharger des documents']],
+  ['t', 'Quelle est la chose la plus importante à retenir après 10 secondes ?', '']]],
+['Les données', 'C’est ce qui sépare un site simple d’une vraie application.', [
+  ['n', 'Que faut-il montrer sur le site public ?', '', ['Aucune donnée réelle, seulement des exemples', 'Quelques chiffres clés, changés à la main', 'Des classements ou graphiques à jour', 'Une recherche par entreprise', 'Une fiche complète par entreprise', 'Les pages de rapports sources']],
+  ['1', 'Où sont les données aujourd’hui ?', '', ['Fichiers Excel ou CSV', 'Base de données', 'Dans la plateforme, déjà en ligne', 'Réparties à plusieurs endroits', 'Je ne sais pas']],
+  ['t', 'Où tourne la plateforme aujourd’hui, et avec quels outils ?', 'Par exemple : hébergeur, langage, base de données.'],
+  ['n', 'Des données externes sont-elles nécessaires ?', '', ['Non', 'Rapports publiés par les entreprises', 'Données financières (chiffre d’affaires, ISIN)', 'Autre service ou API', 'Je ne sais pas']],
+  ['1', 'À quel rythme les données changent-elles ?', '', ['Une fois par an, à chaque édition', 'Plusieurs fois par an', 'Chaque mois ou plus souvent', 'En continu']],
+  ['1', 'Les droits d’afficher les extraits de rapports sont-ils clarifiés ?', '', ['Oui', 'En cours', 'Non', 'Pas concerné']]]],
+['Les comptes', 'Un espace avec connexion demande plus de travail, de sécurité et de suivi.', [
+  ['1', 'Faut-il un espace avec connexion ?', '', ['Non', 'Plus tard, peut-être', 'Oui, dès la première publication']],
+  ['n', 'Si oui, qui se connecterait ?', '', ['L’équipe SEPI', 'Entreprises, pour leur droit de réponse', 'Investisseurs', 'Partenaires et relecteurs scientifiques', 'Toute personne inscrite']],
+  ['n', 'Pour faire quoi ?', '', ['Consulter des données réservées', 'Enregistrer un portefeuille', 'Demander une correction et suivre la réponse', 'Télécharger des exports', 'Gérer un abonnement payant']]]],
+['Les mises à jour', 'La réponse la plus importante pour choisir l’outil.', [
+  ['1', 'Qui modifiera le site au quotidien ?', '', ['Moi, sans toucher au code', 'Moi, avec l’aide d’une IA', 'Un ou une collègue sans connaissances techniques', 'Un développeur ou une agence']],
+  ['1', 'À quelle fréquence ?', '', ['Plusieurs fois par semaine', 'Quelques fois par mois', 'Quelques fois par an']],
+  ['n', 'Qu’est-ce qui changera le plus ?', '', ['Textes', 'Chiffres', 'Captures et images', 'Actualités', 'Documents à télécharger', 'Équipe et partenaires', 'Structure des pages']],
+  ['1', 'Es-tu à l’aise avec un outil comme Squarespace ?', '', ['Oui, tout à fait', 'Ça va, mais je perds du temps', 'Non, je préférerais plus simple', 'Je préférerais plus de liberté']]]],
+['Le cadre', 'Les contraintes qui peuvent exclure une solution.', [
+  ['n', 'En quelles langues ?', '', ['Anglais', 'Français', 'Allemand', 'Italien']],
+  ['1', 'Les données doivent-elles être hébergées en Suisse ?', '', ['Oui, c’est obligatoire', 'De préférence', 'Peu importe']],
+  ['1', 'Quel abonnement Squarespace as-tu ?', '', ['Basic ou Personal', 'Core ou Business', 'Plus, Advanced ou Commerce', 'Je ne sais pas']],
+  ['1', 'Quel budget par mois pour l’outil et l’hébergement ?', '', ['Moins de CHF 20', 'CHF 20 à 50', 'CHF 50 à 200', 'Plus de CHF 200']],
+  ['t', 'Y a-t-il une date à respecter ?', 'La première publication est annoncée pour mi-2027.']]],
+['La maquette', 'Ton avis sur la proposition.', [
+  ['1', 'Le bleu proposé, plus franc ?', '', ['Je le garde', 'Bonne direction, à ajuster', 'Je préfère le bleu actuel']],
+  ['1', 'La démo animée en haut de Platform ?', '', ['Oui, à faire avec les vrais écrans', 'Oui, mais plus discrète', 'Non, une image suffit']],
+  ['t', 'Que faut-il absolument garder du site actuel ?', ''],
+  ['t', 'Qu’est-ce qui manque ou te dérange dans la maquette ?', '']]]];
+
+const f = document.getElementById('f'), out = document.getElementById('out'), msg = document.getElementById('msg'), KEY = 'sepi-besoins';
+const el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
+const items = [];
+Q.forEach(([title, why, qs], s) => {
+  const sec = el('section', {}, el('h2', { textContent: title }), el('p', { className: 'why', textContent: why }));
+  qs.forEach(([type, text, hint, opts], n) => {
+    const id = `q${s}_${n}`, h = hint || (type === 'n' ? 'Plusieurs réponses possibles.' : '');
+    const label = [text, ...(h ? [el('span', { className: 'hint', textContent: h })] : [])];
+    const box = el('fieldset');
+    if (type === 't') box.append(el('label', { className: 'q', htmlFor: id }, ...label), el('textarea', { id, name: id }));
+    else {
+      box.append(el('legend', {}, ...label));
+      const list = el('div', { className: 'opts' });
+      opts.forEach((o) => list.append(el('label', {}, el('input', { type: type === '1' ? 'radio' : 'checkbox', name: id, value: o }), el('span', { textContent: o }))));
+      const c = el('textarea', { name: id + 'c' });
+      c.setAttribute('aria-label', 'Précision : ' + text);
+      c.placeholder = 'Précision ou autre réponse (facultatif)';
+      c.style.minHeight = '54px';
+      c.rows = 1;
+      box.append(list, c);
+    }
+    sec.append(box);
+    items.push({ s, type, text, id });
+  });
+  f.append(sec);
+});
+const read = () => {
+  const d = new FormData(f), r = {};
+  items.forEach(({ id }) => { r[id] = d.getAll(id).filter(Boolean); r[id + 'c'] = (d.get(id + 'c') || '').trim(); });
+  return r;
+};
+const update = () => {
+  const r = read();
+  let text = 'SEPI : besoins du site\n', last = -1, done = 0;
+  items.forEach(({ s, text: q, id }) => {
+    if (s !== last) { text += `\n== ${Q[s][0]} ==\n`; last = s; }
+    const a = [...r[id].map((x) => x.trim()).filter(Boolean)];
+    if (r[id + 'c']) a.push('Précision : ' + r[id + 'c']);
+    if (a.length) done++;
+    text += `- ${q}\n  ${a.length ? a.join(' ; ') : '(sans réponse)'}\n`;
+  });
+  out.value = text + `\n${done} réponses sur ${items.length}`;
+  try { localStorage.setItem(KEY, JSON.stringify(r)); } catch {}
+};
+try {
+  const r = JSON.parse(localStorage.getItem(KEY) || '{}');
+  [...f.elements].forEach((e) => {
+    if (!e.name || r[e.name] === undefined) return;
+    if (e.type === 'radio' || e.type === 'checkbox') e.checked = r[e.name].includes(e.value);
+    else e.value = Array.isArray(r[e.name]) ? (r[e.name][0] || '') : r[e.name];
+  });
+} catch {}
+f.addEventListener('input', () => { msg.textContent = ''; update(); });
+f.addEventListener('submit', (e) => e.preventDefault());
+document.getElementById('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(out.value); msg.textContent = 'Résumé copié. Tu peux le coller dans un message.'; }
+  catch { out.focus(); out.select(); msg.textContent = 'Le texte est sélectionné : copie-le avec Ctrl+C ou Cmd+C.'; }
+};
+const share = document.getElementById('share');
+if (navigator.share) { share.hidden = false; share.onclick = () => navigator.share({ title: 'SEPI : besoins du site', text: out.value }).catch(() => {}); }
+document.getElementById('reset').onclick = () => { if (confirm('Effacer toutes les réponses ?')) { f.reset(); update(); msg.textContent = 'Réponses effacées.'; } };
+update();
+</script>
+</body>
+</html>
