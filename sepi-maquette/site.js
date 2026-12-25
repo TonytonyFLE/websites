@@ -45,6 +45,41 @@
     why.replaceChildren(b, ' ' + texts[i][1]);
   }));
 
+  // Sommaire : la section lue est mise en avant
+  const toc = $$('.toc a');
+  if (toc.length) {
+    const secs = toc.map((a) => $(a.getAttribute('href')));
+    const mark = () => {
+      let n = 0;
+      secs.forEach((x, k) => { if (x.getBoundingClientRect().top < 160) n = k; });
+      toc.forEach((a, k) => a.classList.toggle('on', k === n));
+    };
+    addEventListener('scroll', mark, { passive: true });
+    mark();
+  }
+
+  // FAQ : recherche dans les questions et les réponses
+  const fq = $('#faq-q');
+  if (fq) fq.addEventListener('input', () => {
+    const t = fq.value.trim().toLowerCase();
+    let n = 0;
+    $$('#faq section').forEach((x) => {
+      let m = 0;
+      $$('details', x).forEach((d) => { const ok = d.textContent.toLowerCase().includes(t); d.hidden = !ok; if (ok) m++; if (t) d.open = ok; });
+      x.hidden = !m;
+      n += m;
+    });
+    if (!t) $$('#faq details').forEach((d) => { d.open = false; });
+    $('#faq-n').textContent = n ? '' : 'No answer found. Try another word, or ask us directly.';
+  });
+
+  // Contact : démonstration, rien n'est envoyé
+  const form = $('#form');
+  if (form) {
+    $('#type').addEventListener('change', (e) => { $('#corr').hidden = e.target.value !== 'Factual correction'; });
+    form.addEventListener('submit', (e) => { e.preventDefault(); $('#sent').textContent = 'Démonstration : rien n’a été envoyé.'; });
+  }
+
   // Platform : démo animée. z = zoom, x/y = point centré (écran 800 x 500), cx/cy = curseur, ms = durée
   const box = $('#tour-box');
   if (!box) return;
@@ -74,17 +109,17 @@
     $('#tour-press').style.opacity = s.press ? .35 : 0;
     $$('[data-view]', cam).forEach((v) => { v.hidden = v.dataset.view !== s.view; });
     q.textContent = s.typed ? 'Company X' : 'Name or ISIN';
-    q.style.borderColor = s.typed ? '#1240D6' : '#A9BBEF';
+    q.style.borderColor = s.typed ? 'var(--blue)' : 'var(--mid)';
     $$('.tour-row').forEach((r, n) => {
       r.style.opacity = s.typed && n !== 4 ? .35 : 1;
-      r.style.background = s.hover && n === 4 ? '#E6ECFC' : '#FFFFFF';
+      r.style.background = s.hover && n === 4 ? 'var(--soft)' : '#FFFFFF';
     });
-    $('#tour-scope').style.background = s.hover ? '#E6ECFC' : '#FFFFFF';
+    $('#tour-scope').style.background = s.hover ? 'var(--soft)' : '#FFFFFF';
     $('#tour-ch').style.minHeight = small ? '94px' : '46px';
     $('#tour-cap').textContent = captions[s.step];
     dots.forEach((d, n) => {
       d.setAttribute('aria-current', n === s.step);
-      d.firstElementChild.style.background = n === s.step ? '#1240D6' : '#A9BBEF';
+      d.firstElementChild.style.background = n === s.step ? 'var(--blue)' : 'var(--mid)';
     });
     play.setAttribute('aria-label', playing ? 'Pause the tour' : 'Play the tour');
     $('path', play).setAttribute('d', playing ? 'M3 2h4v14H3zM11 2h4v14h-4z' : 'M4 1.5 16 9 4 16.5z');
